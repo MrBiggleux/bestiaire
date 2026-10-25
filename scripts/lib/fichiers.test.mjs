@@ -1,0 +1,111 @@
+import { describe, expect, it } from 'vitest';
+import { comparerFichiers, comparerVersions, decrireFichier, MOTIF_VERSION } from './fichiers.mjs';
+
+describe('decrireFichier', () => {
+  it('reconnaît les noms produits par Tauri', () => {
+    expect(decrireFichier('Gitsune_0.3.0_x64-setup.exe')).toEqual({
+      os: 'windows',
+      arch: 'x64',
+      format: 'exe',
+      nature: 'installateur',
+    });
+    expect(decrireFichier('Gitsune_0.3.0_x64_fr-FR.msi')).toMatchObject({
+      os: 'windows',
+      format: 'msi',
+      nature: 'installateur',
+    });
+    expect(decrireFichier('Loginu_0.2.0_aarch64.dmg')).toEqual({
+      os: 'macos',
+      arch: 'arm64',
+      format: 'dmg',
+      nature: 'image-disque',
+    });
+    expect(decrireFichier('Loginu_0.2.0_amd64.AppImage')).toMatchObject({
+      os: 'linux',
+      arch: 'x64',
+      nature: 'appimage',
+    });
+    expect(decrireFichier('loginu_0.2.0_amd64.deb')).toMatchObject({ os: 'linux', format: 'deb' });
+    expect(decrireFichier('Loginu-0.2.0-1.x86_64.rpm')).toMatchObject({
+      os: 'linux',
+      arch: 'x64',
+      format: 'rpm',
+    });
+  });
+
+  it('déduit le système d’une archive de son nom ou de son dossier', () => {
+    expect(decrireFichier('Galerisu_0.3.0_windows_x64-portable.zip')).toEqual({
+      os: 'windows',
+      arch: 'x64',
+      format: 'zip',
+      nature: 'portable',
+    });
+    expect(decrireFichier('windows/Galerisu-portable.zip')).toMatchObject({
+      os: 'windows',
+      nature: 'portable',
+    });
+    expect(decrireFichier('loggy-server-0.2.0-linux-x64.tar.gz')).toMatchObject({
+      os: 'linux',
+      format: 'tar.gz',
+      nature: 'serveur',
+    });
+    // « darwin » ne doit pas être pris pour « win ».
+    expect(decrireFichier('outil-darwin-arm64.zip')).toMatchObject({ os: 'macos', arch: 'arm64' });
+    expect(decrireFichier('archive.zip')).toMatchObject({ os: null, nature: 'archive' });
+  });
+
+  it('distingue un exécutable portable d’un installateur', () => {
+    expect(decrireFichier('Makeneko.exe')).toMatchObject({ nature: 'executable' });
+  });
+
+  it('ignore les signatures, notes et formats inconnus', () => {
+    expect(decrireFichier('Gitsune_0.3.0_x64-setup.exe.sig')).toBeNull();
+    expect(decrireFichier('Gitsune.app.tar.gz')).toBeNull();
+    expect(decrireFichier('notes.md')).toBeNull();
+    expect(decrireFichier('.DS_Store')).toBeNull();
+    expect(decrireFichier('photo.png')).toBeNull();
+  });
+});
+
+describe('comparerVersions', () => {
+  it('suit l’ordre semver', () => {
+    const versions = ['0.9.2', '0.10.0', '1.0.0-beta.2', '1.0.0', '1.0.0-beta.10', '0.10.0-rc.1'];
+    expect(versions.sort(comparerVersions)).toEqual([
+      '0.9.2',
+      '0.10.0-rc.1',
+      '0.10.0',
+      '1.0.0-beta.2',
+      '1.0.0-beta.10',
+      '1.0.0',
+    ]);
+  });
+
+  it('reconnaît les noms de dossier de version', () => {
+    expect(MOTIF_VERSION.test('0.3.0')).toBe(true);
+    expect(MOTIF_VERSION.test('1.0.0-beta.1')).toBe(true);
+    expect(MOTIF_VERSION.test('v0.3.0')).toBe(false);
+    expect(MOTIF_VERSION.test('latest')).toBe(false);
+  });
+});
+
+describe('comparerFichiers', () => {
+  it('range par système puis met l’installateur en premier', () => {
+    const noms = [
+      'Gitsune-0.3.0-1.x86_64.rpm',
+      'gitsune_0.3.0_amd64.deb',
+      'Gitsune_0.3.0_amd64.AppImage',
+      'Gitsune_0.3.0_aarch64.dmg',
+      'Gitsune_0.3.0_x64_fr-FR.msi',
+      'Gitsune_0.3.0_x64-setup.exe',
+    ];
+    const fichiers = noms.map((nom) => ({ nom, ...decrireFichier(nom) }));
+    expect(fichiers.sort(comparerFichiers).map((f) => f.nom)).toEqual([
+      'Gitsune_0.3.0_x64-setup.exe',
+      'Gitsune_0.3.0_x64_fr-FR.msi',
+      'Gitsune_0.3.0_aarch64.dmg',
+      'Gitsune_0.3.0_amd64.AppImage',
+      'gitsune_0.3.0_amd64.deb',
+      'Gitsune-0.3.0-1.x86_64.rpm',
+    ]);
+  });
+});

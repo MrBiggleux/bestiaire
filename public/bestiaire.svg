@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-32 -32 64 64">
+  <!-- Emblème du Bestiaire : un pétale par application, à la couleur de son icône
+       (Gitsune, Datanuki, Loginu, Makeneko, Snapitachi, Galerisu). Version animée et
+       thémée : src/components/LogoBestiaire.tsx. -->
+  <g opacity="0.95">
+    <ellipse cx="0" cy="-15" rx="8.5" ry="14" fill="#f0663b"/>
+    <ellipse cx="0" cy="-15" rx="8.5" ry="14" fill="#3d82f0" transform="rotate(60)"/>
+    <ellipse cx="0" cy="-15" rx="8.5" ry="14" fill="#22b3c9" transform="rotate(120)"/>
+    <ellipse cx="0" cy="-15" rx="8.5" ry="14" fill="#8460f2" transform="rotate(180)"/>
+    <ellipse cx="0" cy="-15" rx="8.5" ry="14" fill="#e0478a" transform="rotate(240)"/>
+    <ellipse cx="0" cy="-15" rx="8.5" ry="14" fill="#2fbf71" transform="rotate(300)"/>
+  </g>
+  <circle r="6" fill="#f5c45a"/>
+</svg>
