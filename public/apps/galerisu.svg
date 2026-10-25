@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!--
+    Galerisu : un écureuil (galerie + risu, l'écureuil, qui amasse et range ses trésors), queue
+    en panache, qui tient un tirage photo. Fond « jade », une couleur par application du
+    Bestiaire ; mêmes aplats, même rayon et même dégradé diagonal que Gitsune et Datanuki.
+
+    Source unique : src-tauri/icons/icon.svg en est une copie. Après modification, régénérer
+    les icônes de l'application et ne garder que les fichiers déjà suivis :
+        npx tauri icon public/galerisu.svg -o /tmp/icones
+  -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2fbf71"/>
+      <stop offset="1" stop-color="#11643f"/>
+    </linearGradient>
+    <linearGradient id="fur" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f09a4a"/>
+      <stop offset="1" stop-color="#cc6a2a"/>
+    </linearGradient>
+    <linearGradient id="tail" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0" stop-color="#c25a24"/>
+      <stop offset="1" stop-color="#f0a050"/>
+    </linearGradient>
+    <clipPath id="cliche"><rect x="164" y="344" width="152" height="100" rx="4"/></clipPath>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <g transform="translate(256 260) scale(0.9) translate(-286 -258)">
+  <!-- Queue en panache, enroulée au-dessus de la tête -->
+  <path fill="url(#tail)" d="M286 442 C404 448 462 370 458 276 C454 190 420 118 356 96 C300 78 262 112 270 154 C276 186 314 194 336 172 C346 162 344 146 336 140 C372 160 392 214 392 270 C392 336 356 378 290 384 Z"/>
+  <path fill="#f6b26b" opacity="0.6" d="M410 360 C440 320 446 260 432 204 C420 158 392 124 360 112 C394 140 414 190 418 246 C422 296 416 330 410 360 Z"/>
+  <!-- Oreilles -->
+  <path d="M146 170 L140 76 Q150 66 160 74 L208 150 Z" fill="#cc6a2a"/>
+  <path d="M316 170 L322 76 Q312 66 302 74 L254 150 Z" fill="#cc6a2a"/>
+  <path d="M158 156 L156 104 L190 150 Z" fill="#fbe3c8"/>
+  <path d="M304 156 L306 104 L272 150 Z" fill="#fbe3c8"/>
+  <path d="M140 76 C130 58 136 42 146 34 C148 52 156 62 160 74 Z" fill="#8a3f1a"/>
+  <path d="M322 76 C332 58 326 42 316 34 C314 52 306 62 302 74 Z" fill="#8a3f1a"/>
+  <!-- Tête -->
+  <path fill="url(#fur)" d="M231 134 C306 134 352 184 352 250 C352 312 300 352 231 352 C162 352 110 312 110 250 C110 184 156 134 231 134 Z"/>
+  <!-- Joues crème -->
+  <path fill="#fbf3e6" d="M124 278 C140 246 190 244 216 272 C224 280 238 280 246 272 C272 244 322 246 338 278 C332 326 288 352 231 352 C174 352 130 326 124 278 Z"/>
+  <ellipse cx="148" cy="290" rx="18" ry="11" fill="#f7b4b4" opacity="0.8"/>
+  <ellipse cx="314" cy="290" rx="18" ry="11" fill="#f7b4b4" opacity="0.8"/>
+  <!-- Yeux -->
+  <circle cx="186" cy="236" r="18" fill="#11172e"/>
+  <circle cx="276" cy="236" r="18" fill="#11172e"/>
+  <circle cx="192" cy="229" r="6" fill="#fff"/>
+  <circle cx="282" cy="229" r="6" fill="#fff"/>
+  <!-- Truffe, bouche, dents -->
+  <path fill="#2a2238" d="M215 270 C223 263 239 263 247 270 C244 283 218 283 215 270 Z"/>
+  <path fill="#fff" stroke="#2a2238" stroke-width="3" d="M222 296 h18 v14 q0 4 -4 4 h-10 q-4 0 -4 -4 Z"/>
+  <path fill="none" stroke="#2a2238" stroke-width="6" stroke-linecap="round" d="M231 282 L231 292 M213 296 C221 302 227 300 231 292 C235 300 241 302 249 296"/>
+  <!-- Tirage photo tenu dans les pattes -->
+  <g transform="rotate(-6 240 410)">
+    <rect x="150" y="330" width="180" height="152" rx="10" fill="#ffffff"/>
+    <g clip-path="url(#cliche)">
+      <rect x="164" y="344" width="152" height="100" fill="#bfe9ff"/>
+      <circle cx="284" cy="370" r="15" fill="#f5b700"/>
+      <path d="M150 450 L222 378 L320 450 Z" fill="#11643f"/>
+      <path d="M150 450 L196 410 L250 450 Z" fill="#2fbf71"/>
+    </g>
+    <ellipse cx="190" cy="332" rx="28" ry="18" fill="#cc6a2a"/>
+    <ellipse cx="290" cy="332" rx="28" ry="18" fill="#cc6a2a"/>
+    <path fill="none" stroke="#8a3f1a" stroke-width="5" stroke-linecap="round" d="M180 340 V348 M200 340 V348 M280 340 V348 M300 340 V348"/>
+  </g>
+  </g>
+</svg>

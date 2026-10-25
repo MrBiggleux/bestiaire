@@ -1,0 +1,191 @@
+/**
+ * Catalogue de la suite : une entrée par application, dans l'ordre d'affichage. Ici, ce qui
+ * ne dépend pas de la langue ; les textes (accroche, points forts, légendes…) sont dans
+ * src/i18n/applications/<langue>.ts, réunis par `useCatalogue()` (src/i18n/index.ts).
+ *
+ * Les couleurs de chaque application (le dégradé de fond de son icône) ne sont pas ici mais
+ * dans src/styles/themes.css (`[data-app='gitsune']`) : jamais de couleur en dur hors des
+ * feuilles de thème.
+ *
+ * Nouvelle application : son entrée ici, ses textes dans les trois langues, son icône dans
+ * public/apps/<id>.svg, ses couleurs dans themes.css, son dépôt dans scripts/depots.json.
+ */
+import type { Systeme } from '../lib/telechargements';
+
+export type AppId = 'gitsune' | 'datanuki' | 'loginu' | 'makeneko' | 'snapitachi' | 'galerisu';
+
+/** Nom d'une icône de src/components/IconePoint.tsx. */
+export type IconePoint =
+  | 'branches'
+  | 'blocs'
+  | 'pull-request'
+  | 'cle'
+  | 'signature'
+  | 'ia'
+  | 'base'
+  | 'feuille'
+  | 'plan'
+  | 'conception'
+  | 'diagramme'
+  | 'entites'
+  | 'rapide'
+  | 'direct'
+  | 'sources'
+  | 'formats'
+  | 'filtres'
+  | 'profil'
+  | 'arbre'
+  | 'parallele'
+  | 'outils'
+  | 'deploiement'
+  | 'coffre'
+  | 'ci'
+  | 'capture'
+  | 'modes'
+  | 'loupe'
+  | 'editeur'
+  | 'bibliotheque'
+  | 'hors-ligne'
+  | 'import'
+  | 'doublons'
+  | 'regles'
+  | 'personnes'
+  | 'chiffrement'
+  | 'portable';
+
+/** Ce qui ne dépend pas de la langue. */
+export interface DonneesApplication {
+  id: AppId;
+  nom: string;
+  /** Le mot technique et l'animal qui forment le nom. */
+  mot: string;
+  animal: string;
+  kanji: string;
+  /** Icônes des six points forts, dans l'ordre des textes. */
+  icones: IconePoint[];
+  plateformes: Systeme[];
+  statut: 'disponible' | 'developpement';
+  /** Fichiers de public/captures/, dans l'ordre des légendes. */
+  captures: string[];
+}
+
+/** Textes d'une application dans une langue. */
+export interface TextesApplication {
+  /** Traduction du nom de l'animal (« le renard »). */
+  traduction: string;
+  /** Ce que montre l'icône. */
+  embleme: string;
+  categorie: string;
+  accroche: string;
+  description: string;
+  /** Un par icône de `icones`. */
+  points: { titre: string; texte: string }[];
+  /** Une par fichier de `captures`. */
+  legendes: string[];
+}
+
+export type TextesApplications = Record<AppId, TextesApplication>;
+
+export interface PointFort {
+  icone: IconePoint;
+  titre: string;
+  texte: string;
+}
+
+export interface Capture {
+  fichier: string;
+  legende: string;
+}
+
+/** Une application avec ses textes dans la langue courante. */
+export interface Application
+  extends
+    Omit<DonneesApplication, 'icones' | 'captures'>,
+    Omit<TextesApplication, 'points' | 'legendes'> {
+  points: PointFort[];
+  captures: Capture[];
+}
+
+export const APPLICATIONS: DonneesApplication[] = [
+  {
+    id: 'gitsune',
+    nom: 'Gitsune',
+    mot: 'Git',
+    animal: 'kitsune',
+    kanji: '狐',
+    icones: ['branches', 'blocs', 'pull-request', 'cle', 'signature', 'ia'],
+    plateformes: ['windows', 'macos', 'linux'],
+    statut: 'disponible',
+    captures: ['gitsune-graphe.webp', 'gitsune-pull-requests.webp'],
+  },
+  {
+    id: 'datanuki',
+    nom: 'Datanuki',
+    mot: 'data',
+    animal: 'tanuki',
+    kanji: '狸',
+    icones: ['base', 'feuille', 'plan', 'conception', 'diagramme', 'entites'],
+    plateformes: ['windows', 'macos', 'linux'],
+    statut: 'disponible',
+    captures: ['datanuki-accueil.webp', 'datanuki-diagramme.webp', 'datanuki-plan.webp'],
+  },
+  {
+    id: 'loginu',
+    nom: 'Loginu',
+    mot: 'log',
+    animal: 'inu',
+    kanji: '犬',
+    icones: ['rapide', 'direct', 'sources', 'formats', 'filtres', 'profil'],
+    plateformes: ['windows', 'macos', 'linux'],
+    statut: 'disponible',
+    captures: ['loginu-vue-multi-sources.webp', 'loginu-detail.webp'],
+  },
+  {
+    id: 'makeneko',
+    nom: 'Makeneko',
+    mot: 'make',
+    animal: 'neko',
+    kanji: '猫',
+    icones: ['arbre', 'parallele', 'outils', 'deploiement', 'coffre', 'ci'],
+    plateformes: ['windows', 'macos', 'linux'],
+    statut: 'disponible',
+    captures: ['makeneko-arbre.webp', 'makeneko-diagramme.webp', 'makeneko-parallele.webp'],
+  },
+  {
+    id: 'snapitachi',
+    nom: 'Snapitachi',
+    mot: 'snap',
+    animal: 'itachi',
+    kanji: '鼬',
+    icones: ['capture', 'modes', 'loupe', 'editeur', 'bibliotheque', 'hors-ligne'],
+    plateformes: ['windows', 'macos', 'linux'],
+    statut: 'developpement',
+    captures: [],
+  },
+  {
+    id: 'galerisu',
+    nom: 'Galerisu',
+    mot: 'galerie',
+    animal: 'risu',
+    kanji: '栗鼠',
+    icones: ['import', 'doublons', 'regles', 'personnes', 'chiffrement', 'portable'],
+    plateformes: ['windows', 'macos'],
+    statut: 'disponible',
+    captures: [],
+  },
+];
+
+/** Réunit les données d'une application et ses textes dans une langue. */
+export function avecTextes(donnees: DonneesApplication, textes: TextesApplication): Application {
+  const { icones, captures, ...reste } = donnees;
+  return {
+    ...reste,
+    traduction: textes.traduction,
+    embleme: textes.embleme,
+    categorie: textes.categorie,
+    accroche: textes.accroche,
+    description: textes.description,
+    points: icones.map((icone, i) => ({ icone, ...textes.points[i] })),
+    captures: captures.map((fichier, i) => ({ fichier, legende: textes.legendes[i] ?? '' })),
+  };
+}

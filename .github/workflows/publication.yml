@@ -1,0 +1,102 @@
+# Publication du site sur GitHub Pages, installateurs compris :
+# 1. les installateurs des releases des applications sont recopiés dans
+#    public/telechargements/ (scripts/recuperer-releases.mjs, dépôts : scripts/depots.json) ;
+# 2. le site est construit (le manifeste des téléchargements avec lui) et déployé.
+#
+# Déclenchée par un tag de version du site (`v1.2.0`), à la main (onglet Actions), ou par une
+# application qui vient de publier une release (événement `release-publiee`, voir README.md).
+#
+# Réglages du dépôt (une seule fois, voir README.md, « Publication ») :
+# - Settings → Pages → Source : « GitHub Actions » ;
+# - Settings → Environments → github-pages : autoriser les tags `v*` à déployer ;
+# - secret RELEASES_TOKEN : jeton à grain fin, lecture du contenu des dépôts des applications ;
+# - variable MAX_VERSIONS (facultative) : versions gardées par application, 1 par défaut
+#   (GitHub Pages refuse un site de plus de 1 Go).
+name: Publication
+
+on:
+  push:
+    tags: ['v*.*.*']
+  workflow_dispatch:
+    inputs:
+      versions:
+        description: 'Versions gardées par application (vide : variable MAX_VERSIONS, ou 1)'
+        required: false
+        default: ''
+  repository_dispatch:
+    types: [release-publiee]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Une publication à la fois ; celle en cours va au bout.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  construire:
+    name: Construire le site
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Vérifications
+        run: npm run format:check && npm run lint && npm run typecheck && npm test
+
+      - name: Installateurs des releases
+        env:
+          GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
+          MAX_VERSIONS: ${{ inputs.versions || vars.MAX_VERSIONS || '1' }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error::Secret RELEASES_TOKEN absent : les dépôts des applications sont privés (voir README.md, « Publication »)."
+            exit 1
+          fi
+          node scripts/recuperer-releases.mjs
+
+      - name: Construire
+        run: npm run build
+
+      - name: Taille du site
+        run: |
+          taille=$(du -sb dist | cut -f1)
+          {
+            echo "### Site publié : $((taille / 1000000)) Mo"
+            echo
+            echo '```'
+            du -sh dist/telechargements/*/ 2>/dev/null || echo "aucun installateur"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$taille" -gt 1000000000 ]; then
+            echo "::error::Le site dépasse 1 Go, la limite de GitHub Pages : réduire MAX_VERSIONS."
+            exit 1
+          fi
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deployer:
+    name: Déployer sur GitHub Pages
+    needs: construire
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deploiement.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: deploiement

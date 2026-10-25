@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="fr" data-kind="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Bestiaire : Gitsune, Datanuki, Loginu, Makeneko, Snapitachi et Galerisu, des applications de bureau rapides, élégantes et locales pour Windows, macOS et Linux."
+    />
+    <meta name="color-scheme" content="dark light" />
+    <link rel="icon" type="image/svg+xml" href="./bestiaire.svg" />
+    <title>Bestiaire — suite d’applications de bureau</title>
+    <script>
+      // Thème posé avant le premier affichage (même logique que src/hooks/useTheme.ts).
+      (function () {
+        var choix = null;
+        try {
+          choix = localStorage.getItem('bestiaire-theme');
+        } catch (e) {}
+        var sombre =
+          choix === 'sombre' ||
+          (choix !== 'clair' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.dataset.kind = sombre ? 'dark' : 'light';
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

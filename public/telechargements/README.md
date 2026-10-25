@@ -1,0 +1,73 @@
+# Téléchargements
+
+Les installateurs proposés par le site. **Rien ici n'est suivi par Git** (sauf ce fichier) :
+les installateurs sont trop lourds pour un dépôt, et les dépôts des applications sont privés,
+donc leurs releases GitHub ne sont pas téléchargeables par les visiteurs.
+
+## Arborescence
+
+```
+telechargements/
+├── manifeste.json                     produit par `npm run manifeste` (ne pas modifier)
+├── gitsune/
+│   ├── historique.json                notes de toutes les releases (`npm run releases`)
+│   ├── 0.3.0/
+│   │   ├── notes.md                   notes de version (facultatif, Markdown simple)
+│   │   ├── Gitsune_0.3.0_x64-setup.exe
+│   │   ├── Gitsune_0.3.0_x64_fr-FR.msi
+│   │   ├── Gitsune_0.3.0_aarch64.dmg
+│   │   ├── Gitsune_0.3.0_amd64.AppImage
+│   │   ├── gitsune_0.3.0_amd64.deb
+│   │   └── Gitsune-0.3.0-1.x86_64.rpm
+│   └── 0.2.0/
+│       └── …
+├── datanuki/<version>/…
+├── loginu/<version>/…
+├── makeneko/<version>/…
+├── snapitachi/<version>/…
+└── galerisu/<version>/…
+```
+
+- **Dossier d'application** : l'identifiant de `src/data/applications.ts` (`gitsune`,
+  `datanuki`, `loginu`, `makeneko`, `snapitachi`, `galerisu`).
+- **Dossier de version** : `1.2.3` ou `1.2.3-beta.1` (sans `v`). Le site propose la plus
+  récente version finale, et à défaut la plus récente préversion ; les autres sont listées dans
+  « Versions précédentes ».
+- **Fichiers** : tels que Tauri les produit (`src-tauri/target/release/bundle/…` ou les
+  releases GitHub). Système, architecture et format sont lus dans le nom :
+
+  | Fichier                        | Reconnu comme                     |
+  | ------------------------------ | --------------------------------- |
+  | `*-setup.exe`, `*.msi`         | Windows, installateur             |
+  | `*.exe` (sans `setup`)         | Windows, exécutable portable      |
+  | `*.dmg`, `*.pkg`               | macOS                             |
+  | `*.AppImage`, `*.deb`, `*.rpm` | Linux                             |
+  | `*.zip`, `*.tar.gz`, `*.7z`    | archive ; `portable` ou `server` dans le nom en font une version portable ou un serveur |
+
+  Une version portable sans système dans son nom (`PixManager-0.3.0-portable.zip`) est
+  rangée sous Windows. Toute autre archive doit nommer son système (`Galerisu_0.3.0_windows_x64-portable.zip`,
+  `…-linux-x64.tar.gz`) ou être rangée dans un sous-dossier `windows/`, `macos/` ou `linux/`.
+  Architectures : `x64` / `amd64` / `x86_64`, `aarch64` / `arm64`, `universal`.
+- **Ignorés** : signatures du programme de mise à jour (`*.sig`), `*.app.tar.gz`, `*.md`,
+  `*.txt`, `*.json`, fichiers cachés.
+
+## Publier une version
+
+Automatiquement : le workflow de publication (README.md à la racine, « Publication »)
+recopie les installateurs des releases GitHub de chaque application
+(`scripts/recuperer-releases.mjs`, le texte nettoyé de la release devient `notes.md`) et
+écrit `historique.json`, les notes de **toutes** ses releases (même celles dont les
+installateurs ne sont plus gardés), puis construit et déploie le site. Ces notes s'affichent
+sur la page de l'application (« Nouveautés ») et sur sa page « Notes de version »
+(`#/<application>/notes`).
+
+À la main :
+
+1. Copier les installateurs dans `telechargements/<application>/<version>/` (et, si l'on veut,
+   un `notes.md`).
+2. Mettre à jour le manifeste : `npm run manifeste` (empreintes SHA-256 calculées pour les
+   nouveaux fichiers seulement). `npm run dev` et `npm run build` le font aussi.
+
+Sur un site déjà déployé, inutile de reconstruire : copier les fichiers dans le dossier
+`telechargements/` du serveur, puis `node scripts/manifeste.mjs /chemin/vers/telechargements`.
+Le site lit le manifeste à chaque visite.

@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Snapitachi : un itachi qui surgit d'une sélection en cours, pattes
+       posées sur le bord du cadre, comme dans l'overlay de capture. Cadre plein et épais,
+       poignées larges : lisible jusqu'en 16 px. Fond « framboise », propre à Snapitachi dans
+       la suite (un dégradé par application, même dessin et mêmes aplats). -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#e0478a"/>
+      <stop offset="1" stop-color="#7d1849"/>
+    </linearGradient>
+    <linearGradient id="fur" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f4a640"/>
+      <stop offset="1" stop-color="#d0652a"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <clipPath id="frame"><rect x="0" y="0" width="512" height="398"/></clipPath>
+  <!-- Zone sélectionnée, éclaircie -->
+  <rect x="78" y="88" width="356" height="310" fill="#38c6f4" fill-opacity="0.14"/>
+  <!-- Itachi coupé par le bas du cadre, sous le museau -->
+  <g clip-path="url(#frame)">
+    <g transform="translate(0 14)">
+    <circle cx="166" cy="186" r="40" fill="#c25a24"/>
+    <circle cx="346" cy="186" r="40" fill="#c25a24"/>
+    <circle cx="168" cy="190" r="21" fill="#fbe9d2"/>
+    <circle cx="344" cy="190" r="21" fill="#fbe9d2"/>
+    <path fill="url(#fur)" d="M256 150 C336 150 388 200 390 262 C392 326 330 384 256 414 C182 384 120 326 122 262 C124 200 176 150 256 150 Z"/>
+    <path fill="#5a2a1a" d="M136 256 C150 228 186 220 218 234 C238 243 246 262 240 280 C226 288 196 290 170 284 C150 279 138 270 136 256 Z"/>
+    <path fill="#5a2a1a" d="M376 256 C362 228 326 220 294 234 C274 243 266 262 272 280 C286 288 316 290 342 284 C362 279 374 270 376 256 Z"/>
+    <path fill="#fbe9d2" d="M160 300 C190 292 226 300 256 304 C286 300 322 292 352 300 C346 342 306 380 256 402 C206 380 166 342 160 300 Z"/>
+    <circle cx="200" cy="258" r="16" fill="#11172e"/>
+    <circle cx="312" cy="258" r="16" fill="#11172e"/>
+    <circle cx="205" cy="252" r="5" fill="#fff"/>
+    <circle cx="317" cy="252" r="5" fill="#fff"/>
+    <path fill="#2a2238" d="M238 316 C246 308 266 308 274 316 C270 332 242 332 238 316 Z"/>
+    <path fill="none" stroke="#2a2238" stroke-width="6" stroke-linecap="round" d="M256 330 L256 344 M240 352 C248 358 252 356 256 348 C260 356 264 358 272 352"/>
+    </g>
+  </g>
+  <!-- Cadre -->
+  <rect x="78" y="88" width="356" height="310" fill="none" stroke="#38c6f4" stroke-width="16"/>
+  <!-- Pattes posées sur le bord -->
+  <ellipse cx="200" cy="396" rx="32" ry="20" fill="#d0652a"/>
+  <ellipse cx="312" cy="396" rx="32" ry="20" fill="#d0652a"/>
+  <path fill="none" stroke="#8a3f1a" stroke-width="5" stroke-linecap="round" d="M190 404 V412 M210 404 V412 M302 404 V412 M322 404 V412"/>
+  <!-- Poignées -->
+  <g fill="#e6f8ff" stroke="#38c6f4" stroke-width="10">
+    <rect x="56" y="66" width="44" height="44" rx="8"/>
+    <rect x="412" y="66" width="44" height="44" rx="8"/>
+    <rect x="56" y="376" width="44" height="44" rx="8"/>
+    <rect x="412" y="376" width="44" height="44" rx="8"/>
+  </g>
+</svg>

@@ -1,0 +1,208 @@
+import { ArrowDown, Cpu, Download, HardDrive, Laptop, Palette } from 'lucide-react';
+import type { CSSProperties, ReactNode } from 'react';
+import { CarteApp } from '../components/CarteApp';
+import { IconeApp } from '../components/IconeApp';
+import { Lien } from '../components/Lien';
+import { LogoBestiaire } from '../components/LogoBestiaire';
+import type { Application } from '../data/applications';
+import { useRevele } from '../hooks/useRevele';
+import { useCatalogue, useT, type CleMessage } from '../i18n';
+
+const VALEURS: { icone: ReactNode; titre: CleMessage; texte: CleMessage }[] = [
+  {
+    icone: <HardDrive size={22} aria-hidden />,
+    titre: 'accueil.localTitre',
+    texte: 'accueil.localTexte',
+  },
+  {
+    icone: <Cpu size={22} aria-hidden />,
+    titre: 'accueil.natifTitre',
+    texte: 'accueil.natifTexte',
+  },
+  {
+    icone: <Laptop size={22} aria-hidden />,
+    titre: 'accueil.multiTitre',
+    texte: 'accueil.multiTexte',
+  },
+  {
+    icone: <Palette size={22} aria-hidden />,
+    titre: 'accueil.familleTitre',
+    texte: 'accueil.familleTexte',
+  },
+];
+
+function Section({
+  id,
+  titre,
+  sousTitre,
+  children,
+}: {
+  id?: string;
+  titre: string;
+  sousTitre?: string;
+  children: ReactNode;
+}) {
+  const ref = useRevele<HTMLDivElement>();
+  return (
+    <section id={id} className="section">
+      <div ref={ref} className="section-tete a-reveler">
+        <h2>{titre}</h2>
+        {sousTitre && <p>{sousTitre}</p>}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+/** Une ligne « Git + 狐 kitsune = Gitsune ». */
+function Equation({ app, rang }: { app: Application; rang: number }) {
+  const ref = useRevele<HTMLLIElement>();
+  return (
+    <li
+      ref={ref}
+      className="equation a-reveler"
+      data-app={app.id}
+      style={{ '--delai': `${rang * 60}ms` } as CSSProperties}
+    >
+      <span className="equation-mot">{app.mot}</span>
+      <span className="equation-signe">+</span>
+      <span className="equation-animal">
+        <span className="equation-kanji" lang="ja">
+          {app.kanji}
+        </span>
+        <span>
+          <em>{app.animal}</em>
+          <small>{app.traduction}</small>
+        </span>
+      </span>
+      <span className="equation-signe">=</span>
+      <Lien href={`#/${app.id}`} className="equation-nom">
+        <IconeApp app={app} taille={28} />
+        {app.nom}
+      </Lien>
+    </li>
+  );
+}
+
+function Valeur({
+  icone,
+  titre,
+  texte,
+  rang,
+}: {
+  icone: ReactNode;
+  titre: string;
+  texte: string;
+  rang: number;
+}) {
+  const ref = useRevele<HTMLDivElement>();
+  return (
+    <div
+      ref={ref}
+      className="valeur a-reveler"
+      style={{ '--delai': `${rang * 80}ms` } as CSSProperties}
+    >
+      <span className="valeur-icone">{icone}</span>
+      <h3>{titre}</h3>
+      <p>{texte}</p>
+    </div>
+  );
+}
+
+export function Accueil() {
+  const t = useT();
+  const applications = useCatalogue();
+  const versApplications = () =>
+    document.getElementById('applications')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+  return (
+    <>
+      <section className="heros">
+        <div className="heros-fond" aria-hidden />
+        <div className="heros-texte">
+          <p className="surtitre">{t('accueil.surtitre')}</p>
+          <h1>
+            Bestiaire<span className="point">.</span>
+          </h1>
+          <p className="heros-accroche">{t('accueil.accroche')}</p>
+          <div className="heros-actions">
+            <button
+              type="button"
+              className="bouton bouton-principal bouton-grand"
+              onClick={versApplications}
+            >
+              <ArrowDown size={18} aria-hidden />
+              <span>{t('accueil.decouvrir')}</span>
+            </button>
+            <Lien href="#/telechargements" className="bouton bouton-grand">
+              <Download size={18} aria-hidden />
+              <span>{t('accueil.telechargements')}</span>
+            </Lien>
+          </div>
+        </div>
+        <nav className="heros-ronde" aria-label={t('accueil.ronde')}>
+          <div className="ronde-centre" aria-hidden>
+            <LogoBestiaire taille={120} anime />
+          </div>
+          {applications.map((app, i) => (
+            <Lien
+              key={app.id}
+              href={`#/${app.id}`}
+              className="ronde-icone"
+              data-app={app.id}
+              aria-label={`${app.nom}, ${app.categorie}`}
+              title={app.nom}
+              style={{ '--angle': `${i * 60 - 90}deg`, '--rang': i } as CSSProperties}
+            >
+              <IconeApp app={app} taille={76} />
+            </Lien>
+          ))}
+        </nav>
+      </section>
+
+      <Section
+        id="applications"
+        titre={t('accueil.menagerieTitre')}
+        sousTitre={t('accueil.menagerieSousTitre')}
+      >
+        <div className="grille-apps">
+          {applications.map((app, i) => (
+            <CarteApp key={app.id} app={app} rang={i} />
+          ))}
+        </div>
+      </Section>
+
+      <Section titre={t('accueil.nomsTitre')} sousTitre={t('accueil.nomsSousTitre')}>
+        <ul className="equations">
+          {applications.map((app, i) => (
+            <Equation key={app.id} app={app} rang={i} />
+          ))}
+        </ul>
+      </Section>
+
+      <Section titre={t('accueil.espritTitre')}>
+        <div className="grille-valeurs">
+          {VALEURS.map((valeur, i) => (
+            <Valeur
+              key={valeur.titre}
+              rang={i}
+              icone={valeur.icone}
+              titre={t(valeur.titre)}
+              texte={t(valeur.texte)}
+            />
+          ))}
+        </div>
+      </Section>
+
+      <section className="appel">
+        <LogoBestiaire taille={56} />
+        <h2>{t('accueil.appelTitre')}</h2>
+        <p>{t('accueil.appelTexte')}</p>
+        <Lien href="#/telechargements" className="bouton bouton-principal bouton-grand">
+          <Download size={18} aria-hidden />
+          <span>{t('accueil.appelBouton')}</span>
+        </Lien>
+      </section>
+    </>
+  );
+}
