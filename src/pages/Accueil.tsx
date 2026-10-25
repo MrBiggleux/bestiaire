@@ -172,7 +172,7 @@ export function Accueil() {
 
       <section className="appel">
         <LogoBestiaire taille={56} />
-        <h2>Prêt à adopter un animal ?</h2>
+        <h2>Prêt à adopter un compagnon ?</h2>
         <p>
           Les installateurs pour Windows, macOS et Linux, avec leurs empreintes de vérification.
         </p>

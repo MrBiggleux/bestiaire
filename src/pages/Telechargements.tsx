@@ -22,7 +22,7 @@ export function Telechargements({ cible }: { cible?: string }) {
     <div className="page-telechargements">
       <header className="tele-tete">
         <p className="surtitre">Téléchargements</p>
-        <h1>Choisissez votre animal</h1>
+        <h1>Choisissez votre compagnon</h1>
         <p>
           Les dernières versions de chaque application, pour Windows, macOS et Linux. Chaque fichier
           est accompagné de son empreinte SHA-256.
