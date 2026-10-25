@@ -129,11 +129,17 @@ const ORDRE_NATURE = {
 /** À nature égale : setup.exe avant .msi, .deb avant .rpm. */
 const ORDRE_FORMAT = { exe: 0, msi: 1, msix: 2, deb: 0, rpm: 1, flatpak: 2 };
 
+/** Puis par architecture : la plus répandue d'abord (sur Mac, Apple Silicon avant Intel). */
+const ORDRE_ARCH = { x64: 0, universel: 1, arm64: 2, x86: 3 };
+const ORDRE_ARCH_MAC = { arm64: 0, universel: 1, x64: 2 };
+const rangArch = (f) => (f.os === 'macos' ? ORDRE_ARCH_MAC : ORDRE_ARCH)[f.arch] ?? 9;
+
 export function comparerFichiers(a, b) {
   return (
     (ORDRE_OS[a.os] ?? 9) - (ORDRE_OS[b.os] ?? 9) ||
     (ORDRE_NATURE[a.nature] ?? 9) - (ORDRE_NATURE[b.nature] ?? 9) ||
     (ORDRE_FORMAT[a.format] ?? 9) - (ORDRE_FORMAT[b.format] ?? 9) ||
+    rangArch(a) - rangArch(b) ||
     a.nom.localeCompare(b.nom)
   );
 }

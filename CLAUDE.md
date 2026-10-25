@@ -14,6 +14,11 @@ statique, aucune ressource extérieure chargée à l'exécution. Voir README.md.
   chargement par `src/lib/telechargements.ts` (`use()` + `<Suspense>`). Reconnaissance des
   fichiers : `scripts/lib/fichiers.mjs` (testé) ; convention dans
   `public/telechargements/README.md` (garder les deux alignés).
+- Publication : `.github/workflows/publication.yml` (tag `v*`, manuel, `repository_dispatch`
+  `release-publiee`) → `scripts/recuperer-releases.mjs` (releases des dépôts de
+  `scripts/depots.json`, choix dans `scripts/lib/releases.mjs`, testé) → build → GitHub
+  Pages (1 Go au plus : `MAX_VERSIONS`). Dépôt privé, minutes Actions comptées : pas
+  d'autre déclencheur sans demande.
 - Thèmes : `data-kind` (`dark` / `light`) sur <html>, comme les applications de la suite ;
   couleurs uniquement dans `src/styles/themes.css` (palette, `[data-app]` pour le dégradé de
   chaque application), jamais dans les composants ni dans `site.css`.

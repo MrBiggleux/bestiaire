@@ -9,6 +9,7 @@
     "build": "tsc -b && node scripts/manifeste.mjs && vite build",
     "preview": "vite preview",
     "manifeste": "node scripts/manifeste.mjs",
+    "releases": "node scripts/recuperer-releases.mjs",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",

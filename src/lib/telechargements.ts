@@ -148,7 +148,8 @@ const ARCHITECTURES: Record<NonNullable<Fichier['arch']>, string> = {
 export function libelleFichier(fichier: Fichier): string {
   const parties = [NATURES[fichier.nature]];
   if (fichier.nature !== 'appimage') parties.push(`.${fichier.format}`);
-  if (fichier.arch === 'arm64' && fichier.os === 'macos') parties.push('Apple Silicon');
+  if (fichier.os === 'macos' && fichier.arch === 'arm64') parties.push('Apple Silicon');
+  else if (fichier.os === 'macos' && fichier.arch === 'x64') parties.push('Intel');
   else if (fichier.arch) parties.push(ARCHITECTURES[fichier.arch]);
   return parties.join(' · ');
 }

@@ -109,3 +109,38 @@ describe('comparerFichiers', () => {
     ]);
   });
 });
+
+describe('noms réels des releases de la suite', () => {
+  it('reconnaît les fichiers de Loginu 0.2.0', () => {
+    expect(decrireFichier('loggy-server-aarch64-apple-darwin.tar.gz')).toEqual({
+      os: 'macos',
+      arch: 'arm64',
+      format: 'tar.gz',
+      nature: 'serveur',
+    });
+    expect(decrireFichier('loggy-server-x86_64-pc-windows-msvc.zip')).toMatchObject({
+      os: 'windows',
+      arch: 'x64',
+      nature: 'serveur',
+    });
+    expect(decrireFichier('loggy-server-x86_64-unknown-linux-gnu.tar.gz')).toMatchObject({
+      os: 'linux',
+      nature: 'serveur',
+    });
+    expect(decrireFichier('Loggy_aarch64.app.tar.gz')).toBeNull();
+  });
+
+  it('propose Apple Silicon avant Intel sur Mac, puis le serveur en dernier', () => {
+    const noms = [
+      'loggy-server-aarch64-apple-darwin.tar.gz',
+      'Loggy_0.2.0_x64.dmg',
+      'Loggy_0.2.0_aarch64.dmg',
+    ];
+    const fichiers = noms.map((nom) => ({ nom, ...decrireFichier(nom) }));
+    expect(fichiers.sort(comparerFichiers).map((f) => f.nom)).toEqual([
+      'Loggy_0.2.0_aarch64.dmg',
+      'Loggy_0.2.0_x64.dmg',
+      'loggy-server-aarch64-apple-darwin.tar.gz',
+    ]);
+  });
+});

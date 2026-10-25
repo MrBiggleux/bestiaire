@@ -103,6 +103,9 @@ describe('présentation', () => {
     expect(libelleFichier(FICHIERS[0])).toBe('Installateur · .exe · 64 bits');
     expect(libelleFichier(FICHIERS[2])).toBe('Image disque · .dmg · Apple Silicon');
     expect(libelleFichier(FICHIERS[4])).toBe('AppImage · 64 bits');
+    expect(
+      libelleFichier(fichier('Loggy_0.2.0_x64.dmg', { os: 'macos', nature: 'image-disque' })),
+    ).toBe('Image disque · .dmg · Intel');
   });
 
   it('formate les tailles', () => {

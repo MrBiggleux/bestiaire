@@ -119,7 +119,7 @@ export function NotesVersion({ texte }: { texte: string }) {
       {blocs
         .filter((b) => b.lignes.length > 0)
         .map((bloc, i) => {
-          if (bloc.type === 'titre') return <h5 key={i}>{bloc.lignes[0]}</h5>;
+          if (bloc.type === 'titre') return <h5 key={i}>{texteSimple(bloc.lignes[0])}</h5>;
           if (bloc.type === 'liste')
             return (
               <ul key={i}>
@@ -134,9 +134,13 @@ export function NotesVersion({ texte }: { texte: string }) {
   );
 }
 
-/** Retire le balisage en ligne le plus courant (**gras**, `code`, liens). */
+/**
+ * Retire le balisage en ligne le plus courant (**gras**, `code`, liens) et les références de
+ * commits que release-please ajoute à chaque ligne (`([5f40059](…/commit/…))`).
+ */
 function texteSimple(texte: string) {
   return texte
+    .replace(/\s*\(\[[0-9a-f]{7,40}\]\([^)]+\)\)/g, '')
     .replace(/\*\*([^*]+)\*\*/g, '$1')
     .replace(/`([^`]+)`/g, '$1')
     .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1');

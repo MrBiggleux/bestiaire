@@ -51,6 +51,13 @@ telechargements/
 
 ## Publier une version
 
+Automatiquement : le workflow de publication (README.md à la racine, « Publication »)
+recopie les installateurs des releases GitHub de chaque application
+(`scripts/recuperer-releases.mjs`, le texte de la release devient `notes.md`), puis
+construit et déploie le site.
+
+À la main :
+
 1. Copier les installateurs dans `telechargements/<application>/<version>/` (et, si l'on veut,
    un `notes.md`).
 2. Mettre à jour le manifeste : `npm run manifeste` (empreintes SHA-256 calculées pour les
