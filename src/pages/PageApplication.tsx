@@ -6,14 +6,17 @@ import { IconePoint } from '../components/IconePoint';
 import { IconeSysteme } from '../components/IconeSysteme';
 import { Lien } from '../components/Lien';
 import { PanneauTelechargement } from '../components/PanneauTelechargement';
-import { APPLICATIONS, type Application } from '../data/applications';
+import type { Application } from '../data/applications';
 import { useRevele } from '../hooks/useRevele';
+import { useCatalogue, useT } from '../i18n';
 import { NOMS_SYSTEMES } from '../lib/telechargements';
 
 export function PageApplication({ app }: { app: Application }) {
-  const rang = APPLICATIONS.indexOf(app);
-  const precedente = APPLICATIONS[(rang - 1 + APPLICATIONS.length) % APPLICATIONS.length];
-  const suivante = APPLICATIONS[(rang + 1) % APPLICATIONS.length];
+  const t = useT();
+  const applications = useCatalogue();
+  const rang = applications.findIndex((a) => a.id === app.id);
+  const precedente = applications[(rang - 1 + applications.length) % applications.length];
+  const suivante = applications[(rang + 1) % applications.length];
   const points = useRevele<HTMLDivElement>();
   const nom = useRevele<HTMLDivElement>();
 
@@ -27,7 +30,7 @@ export function PageApplication({ app }: { app: Application }) {
         </div>
         <div className="app-heros-contenu">
           <Lien href="#/" className="retour">
-            <ArrowLeft size={16} aria-hidden /> Toutes les applications
+            <ArrowLeft size={16} aria-hidden /> {t('application.retour')}
           </Lien>
           <div className="app-identite">
             <IconeApp app={app} taille={112} transition className="app-icone" />
@@ -38,7 +41,7 @@ export function PageApplication({ app }: { app: Application }) {
           </div>
           <p className="app-accroche">{app.accroche}</p>
           <p className="app-description">{app.description}</p>
-          <ul className="app-systemes" aria-label="Systèmes pris en charge">
+          <ul className="app-systemes" aria-label={t('application.systemes')}>
             {app.plateformes.map((systeme) => (
               <li key={systeme}>
                 <IconeSysteme systeme={systeme} taille={16} />
@@ -75,7 +78,7 @@ export function PageApplication({ app }: { app: Application }) {
             {app.kanji}
           </span>
           <div>
-            <p className="surtitre">D’où vient le nom</p>
+            <p className="surtitre">{t('application.origineNom')}</p>
             <p className="carte-nom-formule">
               <strong>{app.mot}</strong> + <em>{app.animal}</em>, {app.traduction}
             </p>
@@ -84,18 +87,18 @@ export function PageApplication({ app }: { app: Application }) {
         </div>
       </section>
 
-      <nav className="voisines" aria-label="Autres applications">
+      <nav className="voisines" aria-label={t('application.autres')}>
         <Lien href={`#/${precedente.id}`} className="voisine" data-app={precedente.id}>
           <ArrowLeft size={18} aria-hidden />
           <IconeApp app={precedente} taille={36} />
           <span>
-            <small>Précédente</small>
+            <small>{t('application.precedente')}</small>
             {precedente.nom}
           </span>
         </Lien>
         <Lien href={`#/${suivante.id}`} className="voisine voisine-suivante" data-app={suivante.id}>
           <span>
-            <small>Suivante</small>
+            <small>{t('application.suivante')}</small>
             {suivante.nom}
           </span>
           <IconeApp app={suivante} taille={36} />

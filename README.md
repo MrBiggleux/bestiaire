@@ -26,7 +26,8 @@ Netlify, un NAS, un partage IIS…), à la racine d'un domaine ou dans un sous-d
   la dernière version de chaque application, leurs empreintes SHA-256, les notes et les
   versions précédentes.
 
-Thème clair ou sombre (suit le système, ou au choix), animations (désactivées si le système
+En français, en anglais et en serbe (alphabet latin), comme les applications : la langue du
+navigateur, ou celle choisie dans l'en-tête (mémorisée). Thème clair ou sombre (suit le système, ou au choix), animations (désactivées si le système
 demande moins de mouvement), transitions entre pages avec l'API View Transitions : l'icône
 d'une application glisse de sa carte jusqu'à l'en-tête de sa page.
 
@@ -102,8 +103,9 @@ npm run dev
 
 ## Ajouter une application à la suite
 
-1. Son entrée dans `src/data/applications.ts` (textes, points forts, systèmes, captures) et
-   son dépôt dans `scripts/depots.json`.
+1. Son entrée dans `src/data/applications.ts` (icônes des points forts, systèmes,
+   captures), ses textes dans les trois langues (`src/i18n/applications/fr.ts`, `en.ts`,
+   `sr.ts`) et son dépôt dans `scripts/depots.json`.
 2. Son icône : `public/apps/<id>.svg` (copie de `public/<id>.svg` de son dépôt).
 3. Ses couleurs : le dégradé de son icône dans `src/styles/themes.css` (`[data-app='<id>']`).
 4. Ses captures d'écran (WebP, 1440 × 900) dans `public/captures/`.

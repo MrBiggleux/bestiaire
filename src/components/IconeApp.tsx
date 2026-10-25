@@ -1,7 +1,7 @@
-import type { Application } from '../data/applications';
+import type { AppId } from '../data/applications';
 
 interface Props {
-  app: Application;
+  app: { id: AppId };
   taille?: number;
   /**
    * Nom de transition partagé entre la carte de l'application et l'en-tête de sa page :

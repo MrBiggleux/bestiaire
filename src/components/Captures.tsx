@@ -1,6 +1,7 @@
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { Application } from '../data/applications';
+import { useT } from '../i18n';
 import { IconeApp } from './IconeApp';
 
 /**
@@ -9,6 +10,7 @@ import { IconeApp } from './IconeApp';
  * navigateur).
  */
 export function Captures({ app }: { app: Application }) {
+  const t = useT();
   const [active, setActive] = useState(0);
   const [agrandie, setAgrandie] = useState(false);
   const dialogue = useRef<HTMLDialogElement>(null);
@@ -25,7 +27,7 @@ export function Captures({ app }: { app: Application }) {
     return (
       <div className="captures-vide" data-app={app.id}>
         <IconeApp app={app} taille={96} />
-        <p>Captures d’écran à venir.</p>
+        <p>{t('captures.aVenir')}</p>
       </div>
     );
   }
@@ -39,7 +41,7 @@ export function Captures({ app }: { app: Application }) {
         type="button"
         className="capture-principale"
         onClick={() => setAgrandie(true)}
-        aria-label={`Agrandir : ${capture.legende}`}
+        aria-label={t('captures.agrandir', { legende: capture.legende })}
       >
         {/* Astuce React : changer la `key` recrée l'élément, ce qui rejoue l'animation CSS
             d'apparition à chaque nouvelle image. */}
@@ -47,7 +49,7 @@ export function Captures({ app }: { app: Application }) {
       </button>
       <p className="capture-legende">{capture.legende}</p>
       {captures.length > 1 && (
-        <div className="capture-miniatures" role="tablist" aria-label="Captures d’écran">
+        <div className="capture-miniatures" role="tablist" aria-label={t('captures.liste')}>
           {captures.map((c, i) => (
             <button
               key={c.fichier}
@@ -83,7 +85,7 @@ export function Captures({ app }: { app: Application }) {
               type="button"
               className="bouton-icone"
               onClick={() => decaler(-1)}
-              aria-label="Précédente"
+              aria-label={t('captures.precedente')}
             >
               <ChevronLeft size={20} aria-hidden />
             </button>
@@ -94,7 +96,7 @@ export function Captures({ app }: { app: Application }) {
               type="button"
               className="bouton-icone"
               onClick={() => decaler(1)}
-              aria-label="Suivante"
+              aria-label={t('captures.suivante')}
             >
               <ChevronRight size={20} aria-hidden />
             </button>
@@ -103,7 +105,7 @@ export function Captures({ app }: { app: Application }) {
             type="button"
             className="bouton-icone"
             onClick={() => setAgrandie(false)}
-            aria-label="Fermer"
+            aria-label={t('captures.fermer')}
           >
             <X size={20} aria-hidden />
           </button>

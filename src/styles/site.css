@@ -294,6 +294,95 @@ main {
   background: var(--bg-hover);
 }
 
+/* Choix de la langue. */
+.langue {
+  position: relative;
+}
+.langue-bouton {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 38px;
+  padding: 0 10px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
+  font-weight: 700;
+  font-size: 0.82rem;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease;
+}
+.langue-bouton:hover,
+.langue-bouton[aria-expanded='true'] {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+.langue-bouton svg:last-child {
+  transition: transform 0.2s ease;
+}
+.langue-bouton[aria-expanded='true'] svg:last-child {
+  transform: rotate(180deg);
+}
+.drapeau {
+  width: 20px;
+  height: auto;
+  border-radius: 3px;
+  box-shadow: 0 0 0 1px var(--border);
+  flex: none;
+}
+.langue-liste {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  z-index: 60;
+  min-width: 170px;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  border-radius: 14px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-elev);
+  box-shadow: var(--ombre);
+  transform-origin: top right;
+  animation: deplier 0.18s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.langue-liste button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border: none;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text);
+  font-size: 0.92rem;
+  text-align: left;
+  cursor: pointer;
+}
+.langue-liste button span {
+  flex: 1;
+}
+.langue-liste button:hover {
+  background: var(--bg-hover);
+}
+.langue-liste [aria-selected='true'] button {
+  font-weight: 700;
+}
+.langue-liste [aria-selected='true'] svg:last-child {
+  color: var(--accent);
+}
+@keyframes deplier {
+  from {
+    opacity: 0;
+    transform: scale(0.94) translateY(-4px);
+  }
+}
+
 /* ── Emblème ───────────────────────────────────────────────────────────────── */
 
 .logo-bestiaire {

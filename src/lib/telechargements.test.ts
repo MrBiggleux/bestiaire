@@ -3,6 +3,7 @@ import {
   derniereVersion,
   detecterSysteme,
   fichierRecommande,
+  formaterDate,
   formaterTaille,
   libelleFichier,
   parSysteme,
@@ -10,6 +11,11 @@ import {
   type Fichier,
   type VersionPubliee,
 } from './telechargements';
+import { traduire, type CleMessage } from '../i18n';
+
+const tFr = (cle: CleMessage) => traduire('fr', cle);
+const tEn = (cle: CleMessage) => traduire('en', cle);
+const tSr = (cle: CleMessage) => traduire('sr', cle);
 
 function fichier(nom: string, partiel: Partial<Fichier>): Fichier {
   return {
@@ -100,18 +106,28 @@ describe('présentation', () => {
   });
 
   it('décrit un fichier', () => {
-    expect(libelleFichier(FICHIERS[0])).toBe('Installateur · .exe · 64 bits');
-    expect(libelleFichier(FICHIERS[2])).toBe('Image disque · .dmg · Apple Silicon');
-    expect(libelleFichier(FICHIERS[4])).toBe('AppImage · 64 bits');
+    expect(libelleFichier(FICHIERS[0], tFr)).toBe('Installateur · .exe · 64 bits');
+    expect(libelleFichier(FICHIERS[2], tFr)).toBe('Image disque · .dmg · Apple Silicon');
+    expect(libelleFichier(FICHIERS[4], tFr)).toBe('AppImage · 64 bits');
     expect(
-      libelleFichier(fichier('Loggy_0.2.0_x64.dmg', { os: 'macos', nature: 'image-disque' })),
+      libelleFichier(fichier('Loggy_0.2.0_x64.dmg', { os: 'macos', nature: 'image-disque' }), tFr),
     ).toBe('Image disque · .dmg · Intel');
+    expect(libelleFichier(FICHIERS[0], tEn)).toBe('Installer · .exe · 64-bit');
+    expect(libelleFichier(FICHIERS[0], tSr)).toBe('Instalacioni program · .exe · 64-bitni');
+  });
+
+  it('formate les dates', () => {
+    expect(formaterDate('2026-10-20', 'fr-FR')).toBe('20 octobre 2026');
+    expect(formaterDate('2026-10-20', 'en-GB')).toBe('20 October 2026');
+    expect(formaterDate('2026-10-20', 'sr-Latn-RS')).toMatch(/^20\. oktobar 2026/);
   });
 
   it('formate les tailles', () => {
-    expect(formaterTaille(512)).toBe('512 octets');
-    expect(formaterTaille(84_200_000)).toBe('84,2 Mo');
-    expect(formaterTaille(1_500_000_000)).toBe('1,5 Go');
+    expect(formaterTaille(512, 'fr-FR', tFr)).toBe('512 octets');
+    expect(formaterTaille(84_200_000, 'fr-FR', tFr)).toBe('84,2 Mo');
+    expect(formaterTaille(1_500_000_000, 'fr-FR', tFr)).toBe('1,5 Go');
+    expect(formaterTaille(84_200_000, 'en-GB', tEn)).toBe('84.2 MB');
+    expect(formaterTaille(84_200_000, 'sr-Latn-RS', tSr)).toBe('84,2 MB');
   });
 
   it('encode les chemins', () => {

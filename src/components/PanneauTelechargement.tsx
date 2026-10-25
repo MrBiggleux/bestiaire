@@ -1,6 +1,7 @@
 import { ChevronDown, Download, Hourglass } from 'lucide-react';
 import { use, useMemo } from 'react';
 import type { Application } from '../data/applications';
+import { useLocale, useT } from '../i18n';
 import {
   NOMS_SYSTEMES,
   chargerManifeste,
@@ -22,6 +23,8 @@ import { Lien } from './Lien';
  * un clic, les autres systèmes et formats juste dessous.
  */
 export function PanneauTelechargement({ app }: { app: Application }) {
+  const t = useT();
+  const locale = useLocale();
   // Astuce React : `use()` lit une promesse ; tant qu'elle n'est pas résolue, React affiche
   // le `fallback` du <Suspense> le plus proche (voir PageApplication).
   const manifeste = use(chargerManifeste());
@@ -34,11 +37,13 @@ export function PanneauTelechargement({ app }: { app: Application }) {
         <Hourglass size={18} aria-hidden />
         <div>
           <strong>
-            {app.statut === 'developpement' ? 'En cours de développement' : 'Bientôt disponible'}
+            {app.statut === 'developpement'
+              ? t('telechargement.enDeveloppement')
+              : t('telechargement.bientot')}
           </strong>
           <p>
-            Aucune version n’est encore publiée ici.
-            {app.statut === 'developpement' && ' La première arrive avec la fin du MVP.'}
+            {t('telechargement.aucune')}
+            {app.statut === 'developpement' && ` ${t('telechargement.premiere')}`}
           </p>
         </div>
       </div>
@@ -53,27 +58,30 @@ export function PanneauTelechargement({ app }: { app: Application }) {
         <a className="bouton bouton-principal bouton-grand" href={urlFichier(recommande)} download>
           <Download size={20} aria-hidden />
           <span>
-            Télécharger pour {NOMS_SYSTEMES[systeme]}
+            {t('telechargement.pour', { systeme: NOMS_SYSTEMES[systeme] })}
             <small>
-              {libelleFichier(recommande)} · {formaterTaille(recommande.taille)}
+              {libelleFichier(recommande, t)} · {formaterTaille(recommande.taille, locale, t)}
             </small>
           </span>
         </a>
       ) : (
         systeme && (
           <p className="panneau-absent">
-            <IconeSysteme systeme={systeme} taille={16} /> Pas encore de version pour{' '}
-            {NOMS_SYSTEMES[systeme]}.
+            <IconeSysteme systeme={systeme} taille={16} />{' '}
+            {t('telechargement.absent', { systeme: NOMS_SYSTEMES[systeme] })}
           </p>
         )
       )}
       <p className="panneau-version">
-        Version {version.version} · {formaterDate(version.date)} ·{' '}
-        <Lien href={`#/telechargements/${app.id}`}>notes et versions précédentes</Lien>
+        {t('telechargement.version', {
+          version: version.version,
+          date: formaterDate(version.date, locale),
+        })}{' '}
+        · <Lien href={`#/telechargements/${app.id}`}>{t('telechargement.notesEtVersions')}</Lien>
       </p>
       <details className="panneau-autres" open={!recommande}>
         <summary>
-          Tous les systèmes et formats <ChevronDown size={16} aria-hidden />
+          {t('telechargement.tousFormats')} <ChevronDown size={16} aria-hidden />
         </summary>
         <ListeFichiers fichiers={version.fichiers} />
       </details>

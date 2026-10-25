@@ -4,7 +4,8 @@ Site vitrine de la suite Bestiaire (Gitsune, Datanuki, Loginu, Makeneko, Snapita
 Galerisu) et page de téléchargement de ses applications : React 19 / TypeScript (Vite), site
 statique, aucune ressource extérieure chargée à l'exécution. Voir README.md.
 
-- Catalogue : `src/data/applications.ts` (textes, points forts, captures). Icônes :
+- Catalogue : `src/data/applications.ts` (données sans texte : icônes des points forts,
+  systèmes, captures ; les textes sont traduits, voir Langues). Icônes :
   `public/apps/<id>.svg`, copies des `public/<id>.svg` des dépôts des applications (ne pas
   les redessiner ici). Captures : `public/captures/*.webp` (1440 × 900).
 - Navigation par l'ancre (`#/gitsune`) : `src/lib/navigation.ts` (View Transitions +
@@ -24,6 +25,11 @@ statique, aucune ressource extérieure chargée à l'exécution. Voir README.md.
   chaque application), jamais dans les composants ni dans `site.css`.
 - Ne jamais affirmer une fonction qu'une application n'a pas : vérifier dans son README.
 - Vérifications : `npm run format:check && npm run lint && npm run typecheck && npm test`.
+- Langues : français (référence typée), anglais et serbe en alphabet latin, comme les
+  applications : `src/i18n/locales/` (interface) et `src/i18n/applications/` (textes des
+  applications) ; une clé ou un texte manquant ne compile pas, `i18n.test.ts` vérifie le
+  reste. Tout nouveau texte visible : les trois langues. Lecture : `useT()`, `useCatalogue()`,
+  `useLocale()` (nombres et dates).
 - Textes, commentaires et docs en français. Quelques « astuce React : … » en commentaire sont
   bienvenus (l'auteur apprend React).
 - Titres de PR / commits en Conventional Commits.

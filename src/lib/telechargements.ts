@@ -4,6 +4,8 @@
  * visiteur et le choix du fichier à lui proposer.
  */
 
+import type { CleMessage } from '../i18n';
+
 export type Systeme = 'windows' | 'macos' | 'linux';
 
 export type Nature =
@@ -126,52 +128,54 @@ export function parSysteme(fichiers: Fichier[]) {
   return { groupes, autres: fichiers.filter((f) => f.os === null) };
 }
 
-const NATURES: Record<Nature, string> = {
-  installateur: 'Installateur',
-  'image-disque': 'Image disque',
-  appimage: 'AppImage',
-  paquet: 'Paquet',
-  portable: 'Version portable',
-  executable: 'Exécutable',
-  archive: 'Archive',
-  serveur: 'Serveur',
+/** Clé de traduction (zone `fichiers`) de chaque nature de fichier. */
+const NATURES: Record<Nature, CleMessage> = {
+  installateur: 'fichiers.installateur',
+  'image-disque': 'fichiers.imageDisque',
+  appimage: 'fichiers.appimage',
+  paquet: 'fichiers.paquet',
+  portable: 'fichiers.portable',
+  executable: 'fichiers.executable',
+  archive: 'fichiers.archive',
+  serveur: 'fichiers.serveur',
 };
 
-const ARCHITECTURES: Record<NonNullable<Fichier['arch']>, string> = {
-  x64: '64 bits',
-  arm64: 'ARM64',
-  x86: '32 bits',
-  universel: 'universel',
+const ARCHITECTURES: Record<NonNullable<Fichier['arch']>, CleMessage> = {
+  x64: 'fichiers.x64',
+  arm64: 'fichiers.arm64',
+  x86: 'fichiers.x86',
+  universel: 'fichiers.universel',
 };
 
-/** « Installateur · .exe · 64 bits », « Image disque · Apple Silicon ». */
-export function libelleFichier(fichier: Fichier): string {
-  const parties = [NATURES[fichier.nature]];
+type Traduction = (cle: CleMessage) => string;
+
+/** « Installateur · .exe · 64 bits », « Image disque · .dmg · Apple Silicon ». */
+export function libelleFichier(fichier: Fichier, t: Traduction): string {
+  const parties = [t(NATURES[fichier.nature])];
   if (fichier.nature !== 'appimage') parties.push(`.${fichier.format}`);
-  if (fichier.os === 'macos' && fichier.arch === 'arm64') parties.push('Apple Silicon');
-  else if (fichier.os === 'macos' && fichier.arch === 'x64') parties.push('Intel');
-  else if (fichier.arch) parties.push(ARCHITECTURES[fichier.arch]);
+  if (fichier.os === 'macos' && fichier.arch === 'arm64') parties.push(t('fichiers.appleSilicon'));
+  else if (fichier.os === 'macos' && fichier.arch === 'x64') parties.push(t('fichiers.intel'));
+  else if (fichier.arch) parties.push(t(ARCHITECTURES[fichier.arch]));
   return parties.join(' · ');
 }
 
-const OCTETS = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1 });
-
-/** « 84,2 Mo » (unités du système international, comme les explorateurs de fichiers). */
-export function formaterTaille(octets: number): string {
-  const unites = ['octets', 'Ko', 'Mo', 'Go'];
+/** « 84,2 Mo », « 84.2 MB » (unités du système international, comme les explorateurs). */
+export function formaterTaille(octets: number, locale: string, t: Traduction): string {
+  const unites: CleMessage[] = ['fichiers.octets', 'fichiers.ko', 'fichiers.mo', 'fichiers.go'];
   let valeur = octets;
   let i = 0;
   while (valeur >= 1000 && i < unites.length - 1) {
     valeur /= 1000;
     i++;
   }
-  return `${OCTETS.format(valeur)} ${unites[i]}`;
+  const nombre = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(valeur);
+  return `${nombre} ${t(unites[i])}`;
 }
 
-const DATES = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
-
-/** « 20 octobre 2026 » depuis « 2026-10-20 ». */
-export function formaterDate(iso: string): string {
+/** « 20 octobre 2026 », « 20 October 2026 », « 20. oktobar 2026. » depuis « 2026-10-20 ». */
+export function formaterDate(iso: string, locale: string): string {
   const [annee, mois, jour] = iso.split('-').map(Number);
-  return DATES.format(new Date(annee, mois - 1, jour));
+  return new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', year: 'numeric' }).format(
+    new Date(annee, mois - 1, jour),
+  );
 }
