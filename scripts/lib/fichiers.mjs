@@ -95,7 +95,15 @@ export function decrireFichier(chemin) {
     else nature = 'archive';
   }
 
-  return { os, arch: architecture(base), format: connu.format, nature };
+  // Une version portable sans système dans son nom est celle de Windows
+  // (`PixManager-0.3.0-portable.zip` de Galerisu) : sur Mac et Linux, l'image disque et
+  // l'AppImage sont déjà portables.
+  return {
+    os: os ?? (nature === 'portable' ? 'windows' : null),
+    arch: architecture(base),
+    format: connu.format,
+    nature,
+  };
 }
 
 /** Compare deux versions semver (`0.10.0` > `0.9.2`, `1.0.0` > `1.0.0-beta.2`). */

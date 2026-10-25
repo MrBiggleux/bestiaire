@@ -14,6 +14,7 @@
  *     <application>/          gitsune, datanuki, loginu, makeneko, snapitachi, galerisu
  *       <version>/            0.3.0, 1.0.0-beta.1…
  *         notes.md            notes de version (facultatif)
+ *       historique.json       notes de toutes les releases (recuperer-releases.mjs, facultatif)
  *         <installateurs>     noms produits par Tauri, ou rangés dans windows/, macos/, linux/
  *     manifeste.json          produit par ce script
  *
@@ -86,6 +87,26 @@ async function empreintesConnues() {
   return connues;
 }
 
+/** `<application>/historique.json`, écrit par recuperer-releases.mjs ; `null` s'il n'existe pas. */
+async function historiqueDe(app) {
+  try {
+    const lu = JSON.parse(await readFile(path.join(dossier, app, 'historique.json'), 'utf8'));
+    return Array.isArray(lu) ? lu : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Historique tiré des versions présentes (installateurs déposés à la main avec un notes.md). */
+function historiqueDesVersions(versions) {
+  return versions.map(({ version, date, notes }) => ({
+    version,
+    date,
+    prerelease: version.includes('-'),
+    notes: notes ?? '',
+  }));
+}
+
 async function main() {
   const manifeste = { genere: new Date().toISOString(), applications: {} };
   if (!(await existe(dossier))) {
@@ -147,9 +168,17 @@ async function main() {
         fichiers,
       });
     }
-    if (versions.length === 0) continue;
     versions.sort((a, b) => comparerVersions(b.version, a.version));
-    manifeste.applications[app] = { versions };
+
+    // Notes de version : l'historique des releases (recuperer-releases.mjs), sinon les
+    // notes.md des versions présentes. La date d'une release est plus juste que celle des
+    // fichiers, qui est celle de leur téléchargement.
+    const historique = (await historiqueDe(app)) ?? historiqueDesVersions(versions);
+    const dates = new Map(historique.map((h) => [h.version, h.date]));
+    for (const v of versions) v.date = dates.get(v.version) || v.date;
+
+    if (versions.length === 0 && historique.length === 0) continue;
+    manifeste.applications[app] = { versions, historique };
   }
 
   await writeFile(sortie, `${JSON.stringify(manifeste, null, 2)}\n`);

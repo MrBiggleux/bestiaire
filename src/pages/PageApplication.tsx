@@ -1,15 +1,21 @@
-import { ArrowLeft, ArrowRight } from 'lucide-react';
-import { Suspense } from 'react';
+import { ArrowLeft, ArrowRight, ScrollText } from 'lucide-react';
+import { Suspense, use } from 'react';
 import { Captures } from '../components/Captures';
 import { IconeApp } from '../components/IconeApp';
 import { IconePoint } from '../components/IconePoint';
 import { IconeSysteme } from '../components/IconeSysteme';
 import { Lien } from '../components/Lien';
+import { NotesVersion } from '../components/NotesVersion';
 import { PanneauTelechargement } from '../components/PanneauTelechargement';
 import type { Application } from '../data/applications';
 import { useRevele } from '../hooks/useRevele';
-import { useCatalogue, useT } from '../i18n';
-import { NOMS_SYSTEMES } from '../lib/telechargements';
+import { useCatalogue, useLocale, useT } from '../i18n';
+import {
+  NOMS_SYSTEMES,
+  chargerManifeste,
+  formaterDate,
+  historiqueDe,
+} from '../lib/telechargements';
 
 export function PageApplication({ app }: { app: Application }) {
   const t = useT();
@@ -72,6 +78,10 @@ export function PageApplication({ app }: { app: Application }) {
         </div>
       </section>
 
+      <Suspense fallback={null}>
+        <Nouveautes app={app} />
+      </Suspense>
+
       <section className="section">
         <div ref={nom} className="carte-nom a-reveler">
           <span className="carte-nom-kanji" lang="ja">
@@ -106,5 +116,43 @@ export function PageApplication({ app }: { app: Application }) {
         </Lien>
       </nav>
     </article>
+  );
+}
+
+/** Notes de la dernière version, lues dans le manifeste ; rien tant qu'aucune n'est publiée. */
+function Nouveautes({ app }: { app: Application }) {
+  const t = useT();
+  const locale = useLocale();
+  const ref = useRevele<HTMLDivElement>();
+  const derniere = historiqueDe(use(chargerManifeste()), app.id)[0];
+  if (!derniere) return null;
+
+  return (
+    <section className="section">
+      <div ref={ref} className="nouveautes a-reveler">
+        <header className="nouveautes-tete">
+          <span className="point-icone">
+            <ScrollText size={20} aria-hidden />
+          </span>
+          <div>
+            <h2>{t('notes.nouveautes')}</h2>
+            <p>
+              {t('notes.version', { version: derniere.version })}
+              {derniere.date && ` · ${formaterDate(derniere.date, locale)}`}
+            </p>
+          </div>
+        </header>
+        <div className="nouveautes-texte">
+          {derniere.notes ? (
+            <NotesVersion texte={derniere.notes} />
+          ) : (
+            <p className="note-vide">{t('notes.vide')}</p>
+          )}
+        </div>
+        <Lien href={`#/${app.id}/notes`} className="nouveautes-lien">
+          {t('notes.toutes')} <ArrowRight size={16} aria-hidden />
+        </Lien>
+      </div>
+    </section>
   );
 }

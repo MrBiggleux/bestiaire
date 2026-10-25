@@ -1469,18 +1469,263 @@ main {
 
 .notes-version {
   display: grid;
-  gap: 8px;
+  gap: 10px;
   color: var(--text-muted);
   font-size: 0.94rem;
 }
+.notes-version h4,
 .notes-version h5 {
-  margin: 6px 0 0;
-  font-size: 0.95rem;
+  margin: 10px 0 0;
+  font-size: 0.98rem;
   color: var(--text);
+}
+.notes-version h4:first-child,
+.notes-version h5:first-child {
+  margin-top: 0;
+}
+.notes-version h5 {
+  font-size: 0.92rem;
 }
 .notes-version ul {
   margin: 0;
   padding-left: 1.2em;
+  display: grid;
+  gap: 4px;
+}
+.notes-version ul ul {
+  margin-top: 4px;
+}
+.notes-version li::marker {
+  color: var(--app-texte, var(--accent));
+}
+.notes-version strong {
+  color: var(--text);
+  font-weight: 600;
+}
+.notes-version code {
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--bg-elev-2);
+  border: 1px solid var(--border);
+}
+
+/* ── Notes de version ──────────────────────────────────────────────────────── */
+
+/* Section « Nouveautés » de la page d'une application : notes de la dernière version,
+   coupées en fondu au-delà d'une certaine hauteur. */
+.nouveautes {
+  display: grid;
+  gap: 18px;
+  padding: 28px 30px;
+  border-radius: 22px;
+  border: 1px solid var(--border);
+  background:
+    radial-gradient(
+      70% 120% at 100% 0%,
+      color-mix(in srgb, var(--app-1) 12%, transparent),
+      transparent 60%
+    ),
+    var(--bg-elev);
+}
+.nouveautes-tete {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.nouveautes-tete .point-icone {
+  margin: 0;
+}
+.nouveautes-tete h2 {
+  font-size: 1.35rem;
+}
+.nouveautes-tete p {
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+.nouveautes-texte {
+  max-height: 300px;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(black 70%, transparent);
+  mask-image: linear-gradient(black 70%, transparent);
+}
+.nouveautes-lien,
+.bloc-app-notes {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  justify-self: start;
+  font-weight: 700;
+  font-size: 0.92rem;
+  color: var(--app-texte);
+  text-decoration: none;
+}
+.nouveautes-lien svg {
+  transition: transform 0.3s ease;
+}
+.nouveautes-lien:hover svg {
+  transform: translateX(4px);
+}
+.bloc-app-notes:hover,
+.nouveautes-lien:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Page « Notes de version » : une frise des versions. */
+.page-notes {
+  position: relative;
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 32px 24px 80px;
+  display: grid;
+  gap: 32px;
+  animation: monter 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.page-notes::before {
+  content: '';
+  position: absolute;
+  inset: -68px -40vw auto;
+  height: 520px;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(
+    36vw 22vw at 30% 20%,
+    color-mix(in srgb, var(--app-1) calc(var(--halo) * 90%), transparent),
+    transparent 70%
+  );
+}
+.notes-tete {
+  display: grid;
+  gap: 16px;
+}
+.notes-tete .app-identite h1 {
+  font-size: clamp(2.2rem, 5vw, 3rem);
+}
+.notes-intro {
+  color: var(--text-muted);
+  font-size: 1.05rem;
+}
+.notes-langue {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  justify-self: start;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--app-1) 12%, transparent);
+  color: var(--app-texte);
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+.notes-aucune {
+  color: var(--text-muted);
+}
+.notes-corps {
+  display: grid;
+  gap: 24px;
+}
+.notes-index {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.notes-index a {
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--bg-elev);
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-decoration: none;
+  transition:
+    color 0.2s ease,
+    border-color 0.2s ease;
+}
+.notes-index a:hover {
+  color: var(--app-texte);
+  border-color: color-mix(in srgb, var(--app-1) 50%, transparent);
+}
+.chronologie {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 28px;
+  display: grid;
+  gap: 18px;
+  position: relative;
+}
+/* Le fil de la frise. */
+.chronologie::before {
+  content: '';
+  position: absolute;
+  left: 7px;
+  top: 12px;
+  bottom: 12px;
+  width: 2px;
+  border-radius: 2px;
+  background: linear-gradient(var(--app-1), color-mix(in srgb, var(--app-2) 20%, transparent));
+}
+.note {
+  position: relative;
+  display: grid;
+  gap: 14px;
+  padding: 22px 24px;
+  border-radius: 18px;
+  border: 1px solid var(--border);
+  background: var(--bg-elev);
+  scroll-margin-top: 92px;
+}
+/* Le point de la version sur la frise. */
+.note::before {
+  content: '';
+  position: absolute;
+  left: -27px;
+  top: 28px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--bg);
+  border: 3px solid var(--app-1);
+}
+.note:first-child::before {
+  background: var(--app-1);
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--app-1) 25%, transparent);
+}
+.note-tete {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+}
+.note-tete h2 {
+  font-size: 1.2rem;
+}
+.note-tete time {
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+.note-telecharger {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--app-1) 40%, transparent);
+  color: var(--app-texte);
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-decoration: none;
+  transition: background-color 0.2s ease;
+}
+.note-telecharger:hover {
+  background: color-mix(in srgb, var(--app-1) 12%, transparent);
+}
+.note-vide {
+  color: var(--text-faint);
+  font-style: italic;
+  font-size: 0.92rem;
 }
 
 /* ── Page des téléchargements ──────────────────────────────────────────────── */
@@ -1800,9 +2045,14 @@ main {
   .app-heros,
   .voisines,
   .page-telechargements,
+  .page-notes,
   .pied-contenu {
     padding-left: 16px;
     padding-right: 16px;
+  }
+  .nouveautes,
+  .note {
+    padding: 20px;
   }
   .appel {
     margin-left: 16px;

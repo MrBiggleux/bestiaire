@@ -1,6 +1,7 @@
-import { ChevronDown, Hourglass, ShieldCheck } from 'lucide-react';
+import { ChevronDown, Hourglass, ScrollText, ShieldCheck } from 'lucide-react';
 import { Suspense, use, useEffect, useMemo } from 'react';
-import { ListeFichiers, NotesVersion } from '../components/Fichiers';
+import { ListeFichiers } from '../components/Fichiers';
+import { NotesVersion } from '../components/NotesVersion';
 import { IconeApp } from '../components/IconeApp';
 import { IconeSysteme } from '../components/IconeSysteme';
 import { Lien } from '../components/Lien';
@@ -149,6 +150,9 @@ function BlocApplication({
       {derniere ? (
         <>
           <ListeFichiers fichiers={derniere.fichiers} />
+          <Lien href={`#/${app.id}/notes`} className="bloc-app-notes">
+            <ScrollText size={16} aria-hidden /> {t('notes.toutes')}
+          </Lien>
           {derniere.notes && (
             <details className="depliant">
               <summary>

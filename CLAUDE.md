@@ -18,7 +18,10 @@ statique, aucune ressource extérieure chargée à l'exécution. Voir README.md.
 - Publication : `.github/workflows/publication.yml` (tag `v*`, manuel, `repository_dispatch`
   `release-publiee`) → `scripts/recuperer-releases.mjs` (releases des dépôts de
   `scripts/depots.json`, choix dans `scripts/lib/releases.mjs`, testé) → build → GitHub
-  Pages (1 Go au plus : `MAX_VERSIONS`). Dépôt privé, minutes Actions comptées : pas
+  Pages (1 Go au plus : `MAX_VERSIONS`). Notes de version : texte des releases nettoyé
+  (`nettoyerNotes`), historique de toutes les releases (`<app>/historique.json` → manifeste
+  `historique`), rendu par `src/lib/markdown.ts` (testé) + `NotesVersion` ; page
+  `#/<app>/notes` (`PageNotes`). Dépôt privé, minutes Actions comptées : pas
   d'autre déclencheur sans demande.
 - Thèmes : `data-kind` (`dark` / `light`) sur <html>, comme les applications de la suite ;
   couleurs uniquement dans `src/styles/themes.css` (palette, `[data-app]` pour le dégradé de

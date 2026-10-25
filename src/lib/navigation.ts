@@ -8,12 +8,14 @@ import { flushSync } from 'react-dom';
 export type Route =
   | { page: 'accueil' }
   | { page: 'application'; id: string }
+  | { page: 'notes'; id: string }
   | { page: 'telechargements'; id?: string };
 
 export function lireRoute(hash: string): Route {
   const [premier, second] = hash.replace(/^#\/?/, '').split('/').filter(Boolean);
   if (!premier) return { page: 'accueil' };
   if (premier === 'telechargements') return { page: 'telechargements', id: second };
+  if (second === 'notes') return { page: 'notes', id: premier };
   return { page: 'application', id: premier };
 }
 
@@ -23,6 +25,8 @@ export function lienVers(route: Route): string {
       return '#/';
     case 'application':
       return `#/${route.id}`;
+    case 'notes':
+      return `#/${route.id}/notes`;
     case 'telechargements':
       return route.id ? `#/telechargements/${route.id}` : '#/telechargements';
   }

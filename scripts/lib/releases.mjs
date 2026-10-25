@@ -39,3 +39,79 @@ export function choisirReleases(releases, max) {
   if (finale && !retenues.includes(finale)) retenues[retenues.length - 1] = finale;
   return retenues;
 }
+
+/**
+ * Notes d'une release, prêtes pour le site : le texte écrit pour GitHub, débarrassé de ce
+ * qui n'a de sens que là-bas ou que le site affiche déjà.
+ *
+ * - liens : leur texte seul (les dépôts sont privés, leurs liens mèneraient à une erreur 404) ;
+ *   références de commits de release-please (`([5f40059](…))`) retirées ;
+ * - tableaux (liste des fichiers), blocs `<details>` (installation), commentaires HTML,
+ *   « Full Changelog », lignes réduites à une adresse ou à « Jalon : … » retirés ;
+ * - titre sans contenu propre, suivi d'un titre plus profond (« ## [0.2.0](…) (date) » de
+ *   release-please, « ## Contenu de la version » de Galerisu) ou en tête (« **App 1.0** — … ») :
+ *   le site affiche déjà la version et sa date.
+ */
+export function nettoyerNotes(texte, version) {
+  let notes = (texte ?? '').replace(/\r\n?/g, '\n');
+  notes = notes.replace(/<!--[\s\S]*?-->/g, '');
+  notes = notes.replace(/<details>[\s\S]*?<\/details>/gi, '');
+  notes = notes.replace(/\s*\(\[[0-9a-f]{7,40}\]\([^)]*\)\)/g, '');
+  notes = notes.replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1');
+
+  const lignes = notes
+    .split('\n')
+    .filter((ligne) => {
+      const l = ligne.trim();
+      if (l.startsWith('|')) return false;
+      if (/^\*\*full changelog\*\*/i.test(l)) return false;
+      if (/^(jalon|milestone)\s*:/i.test(l)) return false;
+      if (/^<?https?:\/\/\S+>?$/.test(l)) return false;
+      return true;
+    })
+    .map((ligne) => ligne.replace(/\s+$/, ''));
+
+  // Première ligne qui ne fait qu'annoncer la version (titre ou ligne en gras).
+  const premiere = lignes.findIndex((l) => l.trim() !== '');
+  if (premiere >= 0 && version && lignes[premiere].includes(version)) {
+    const l = lignes[premiere].trim();
+    if (/^#{1,6}\s/.test(l) || /^\*\*[^*]+\*\*/.test(l)) lignes.splice(premiere, 1);
+  }
+
+  // Titres vides : suivis directement d'un titre plus profond.
+  const niveau = (l) => /^(#{1,6})\s/.exec(l.trim())?.[1].length ?? 0;
+  const gardees = lignes.filter((ligne, i) => {
+    const n = niveau(ligne);
+    if (!n) return true;
+    const suivante = lignes.slice(i + 1).find((l) => l.trim() !== '');
+    return !(suivante && niveau(suivante) > n);
+  });
+
+  return gardees
+    .join('\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+
+/**
+ * Historique des notes de version d'une application : toutes les releases publiées (pas
+ * seulement celles dont le site garde les installateurs), de la plus récente à la plus
+ * ancienne, `max` au plus.
+ */
+export function historiqueDepuisReleases(releases, max = 100) {
+  const parVersion = new Map();
+  for (const release of releases) {
+    if (release.draft) continue;
+    const version = versionDepuisTag(release.tag_name);
+    if (!version || parVersion.has(version)) continue;
+    parVersion.set(version, {
+      version,
+      date: (release.published_at ?? release.created_at ?? '').slice(0, 10),
+      prerelease: Boolean(release.prerelease) || version.includes('-'),
+      notes: nettoyerNotes(release.body, version),
+    });
+  }
+  return [...parVersion.values()]
+    .sort((a, b) => comparerVersions(b.version, a.version))
+    .slice(0, max);
+}

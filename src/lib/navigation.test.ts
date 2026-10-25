@@ -11,10 +11,17 @@ describe('lireRoute', () => {
       page: 'telechargements',
       id: 'loginu',
     });
+    expect(lireRoute('#/gitsune/notes')).toEqual({ page: 'notes', id: 'gitsune' });
   });
 
   it('fait l’aller-retour avec lienVers', () => {
-    for (const hash of ['#/', '#/datanuki', '#/telechargements', '#/telechargements/makeneko'])
+    for (const hash of [
+      '#/',
+      '#/datanuki',
+      '#/telechargements',
+      '#/telechargements/makeneko',
+      '#/loginu/notes',
+    ])
       expect(lienVers(lireRoute(hash))).toBe(hash);
   });
 });

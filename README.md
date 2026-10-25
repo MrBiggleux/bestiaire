@@ -22,6 +22,9 @@ Netlify, un NAS, un partage IIS…), à la racine d'un domaine ou dans un sous-d
   noms (un mot de la technique + un animal du folklore japonais) et l'esprit de la suite.
 - **Une application** (`#/gitsune`…) : présentation, captures d'écran (agrandissement plein
   écran), points forts, téléchargement adapté au système du visiteur.
+- **Notes de version** (`#/gitsune/notes`…) : la frise de toutes les versions publiées d'une
+  application, tirée automatiquement du texte de ses releases GitHub ; les nouveautés de la
+  dernière version figurent aussi sur la page de l'application.
 - **Téléchargements** (`#/telechargements`, `#/telechargements/loginu`) : les fichiers de
   la dernière version de chaque application, leurs empreintes SHA-256, les notes et les
   versions précédentes.

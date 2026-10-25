@@ -7,6 +7,7 @@ import { useCatalogue, useT } from './i18n';
 import { Accueil } from './pages/Accueil';
 import { Introuvable } from './pages/Introuvable';
 import { PageApplication } from './pages/PageApplication';
+import { PageNotes } from './pages/PageNotes';
 import { Telechargements } from './pages/Telechargements';
 
 export default function App() {
@@ -14,10 +15,14 @@ export default function App() {
   const route = useRoute();
   const applications = useCatalogue();
   const app: Application | undefined =
-    route.page === 'application' ? applications.find((a) => a.id === route.id) : undefined;
+    route.page === 'application' || route.page === 'notes'
+      ? applications.find((a) => a.id === route.id)
+      : undefined;
 
   let titrePage = t('meta.accueil');
   if (route.page === 'telechargements') titrePage = t('meta.telechargements');
+  else if (route.page === 'notes')
+    titrePage = app ? t('notes.meta', { nom: app.nom }) : t('meta.introuvable');
   else if (route.page === 'application')
     titrePage = app
       ? t('meta.application', { nom: app.nom, categorie: app.categorie })
@@ -32,7 +37,9 @@ export default function App() {
   else if (route.page === 'telechargements') page = <Telechargements cible={route.id} />;
   // Astuce React : la `key` recrée la page quand on passe d'une application à l'autre ;
   // ses états (capture affichée, animations d'apparition) repartent de zéro.
-  else page = app ? <PageApplication key={app.id} app={app} /> : <Introuvable />;
+  else if (!app) page = <Introuvable />;
+  else if (route.page === 'notes') page = <PageNotes key={app.id} app={app} />;
+  else page = <PageApplication key={app.id} app={app} />;
 
   return (
     <>

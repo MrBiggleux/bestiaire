@@ -13,8 +13,9 @@
  * - Versions : les `--versions` plus récentes (3 par défaut, variable `MAX_VERSIONS`), dont
  *   toujours la dernière version finale ; les plus anciennes sont retirées du dossier.
  * - Fichiers : seuls les installateurs (voir scripts/lib/fichiers.mjs) ; un fichier déjà
- *   présent avec la même taille n'est pas retéléchargé. Le texte de la release devient
- *   `notes.md`.
+ *   présent avec la même taille n'est pas retéléchargé. Le texte de la release, nettoyé
+ *   (scripts/lib/releases.mjs, `nettoyerNotes`), devient `notes.md`.
+ * - Notes de version : celles de toutes les releases publiées, dans `<application>/historique.json`.
  *
  * Une application dont le dépôt est inaccessible est signalée et laissée telle quelle ; le
  * script n'échoue que si aucun dépôt n'a pu être lu.
@@ -27,7 +28,12 @@ import { pipeline } from 'node:stream/promises';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { MOTIF_VERSION } from './lib/fichiers.mjs';
-import { choisirReleases, fichiersUtiles } from './lib/releases.mjs';
+import {
+  choisirReleases,
+  fichiersUtiles,
+  historiqueDepuisReleases,
+  nettoyerNotes,
+} from './lib/releases.mjs';
 
 const racineProjet = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const API = 'https://api.github.com';
@@ -121,7 +127,7 @@ async function contenuDe(dossierParent) {
 }
 
 /** Met le dossier d'une version à l'image de sa release. Renvoie le nombre de téléchargements. */
-async function synchroniserVersion(depot, dossierVersion, release) {
+async function synchroniserVersion(depot, dossierVersion, release, version) {
   await mkdir(dossierVersion, { recursive: true });
   const assets = fichiersUtiles(release);
   const attendus = new Set(assets.map((a) => a.name));
@@ -142,7 +148,7 @@ async function synchroniserVersion(depot, dossierVersion, release) {
   }
 
   const cheminNotes = path.join(dossierVersion, 'notes.md');
-  const notes = (release.body ?? '').trim();
+  const notes = nettoyerNotes(release.body, version);
   if (notes) {
     const actuelles = await readFile(cheminNotes, 'utf8').catch(() => null);
     if (actuelles?.trim() !== notes) await writeFile(cheminNotes, `${notes}\n`);
@@ -168,21 +174,38 @@ async function main() {
   let telecharges = 0;
   for (const app of demandees) {
     const depot = depots[app];
-    let choisies;
+    let releases;
     try {
-      choisies = choisirReleases(await releasesDe(depot), maxVersions);
+      releases = await releasesDe(depot);
       lues++;
     } catch (erreur) {
       avertir(`${app} ignorée — ${erreur.message}`);
       continue;
     }
+    const choisies = choisirReleases(releases, maxVersions);
     console.log(
       `${app} (${depot}) : ${choisies.length ? choisies.map((c) => c.version).join(', ') : 'aucune release publiée'}`,
     );
 
     const dossierApp = path.join(dossier, app);
     for (const { version, release } of choisies)
-      telecharges += await synchroniserVersion(depot, path.join(dossierApp, version), release);
+      telecharges += await synchroniserVersion(
+        depot,
+        path.join(dossierApp, version),
+        release,
+        version,
+      );
+
+    // Notes de toutes les releases, y compris celles dont les installateurs ne sont plus
+    // gardés : la page « Notes de version » de l'application (lues par manifeste.mjs).
+    const historique = historiqueDepuisReleases(releases);
+    const cheminHistorique = path.join(dossierApp, 'historique.json');
+    if (historique.length) {
+      await mkdir(dossierApp, { recursive: true });
+      await writeFile(cheminHistorique, `${JSON.stringify(historique, null, 2)}\n`);
+    } else {
+      await rm(cheminHistorique, { force: true });
+    }
 
     // Versions qui ne sont plus retenues (trop anciennes, release supprimée).
     const gardees = new Set(choisies.map((c) => c.version));

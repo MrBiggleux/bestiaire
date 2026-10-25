@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { choisirReleases, fichiersUtiles, versionDepuisTag } from './releases.mjs';
+import {
+  choisirReleases,
+  fichiersUtiles,
+  historiqueDepuisReleases,
+  nettoyerNotes,
+  versionDepuisTag,
+} from './releases.mjs';
 
 const asset = (name) => ({ id: name.length, name, size: 10 });
 const release = (tag_name, options = {}) => ({
@@ -75,5 +81,89 @@ describe('choisirReleases', () => {
     const choisies = choisirReleases([a, release('loggy-v0.2.0')], 3);
     expect(choisies).toHaveLength(1);
     expect(choisies[0].release).toBe(a);
+  });
+});
+
+describe('nettoyerNotes', () => {
+  it('nettoie les notes de release-please (Loginu)', () => {
+    const corps = [
+      '## [0.2.0](https://github.com/MrBiggleux/loggy/compare/v0.1.0...v0.2.0) (2026-10-20)',
+      '',
+      '',
+      '### ✨ Nouveautés',
+      '',
+      '* accueil au démarrage ([5f40059](https://github.com/MrBiggleux/loggy/commit/5f400599df))',
+      '* chronologie ([#22](https://github.com/MrBiggleux/loggy/issues/22)) ([61d4a4a](https://github.com/x/commit/61d4a4a))',
+      '* **grille:** menu contextuel',
+    ].join('\n');
+    expect(nettoyerNotes(corps, '0.2.0')).toBe(
+      [
+        '### ✨ Nouveautés',
+        '',
+        '* accueil au démarrage',
+        '* chronologie (#22)',
+        '* **grille:** menu contextuel',
+      ].join('\n'),
+    );
+  });
+
+  it('nettoie les notes de Galerisu (tableau, installation, jalon)', () => {
+    const corps = [
+      '**PixManager 0.3.0** — Windows 10/11 (64 bits)',
+      '',
+      '| Distribution | Fichier |',
+      '| --- | --- |',
+      '| Standard (installeur) | `PixManager-0.3.0-setup.exe` |',
+      '',
+      '<details><summary>Installer ou mettre à jour</summary>',
+      '',
+      '**Standard** — lancer l’installeur.',
+      '',
+      '</details>',
+      '',
+      '## Contenu de la version',
+      '',
+      '### 🐛 Corrections',
+      '',
+      '- FIX-01 — Sélection et actions groupées (#6)',
+      '',
+      'Jalon : https://github.com/MrBiggleux/photo-manager/milestone/3',
+      '',
+      '<!-- Release notes generated using configuration in .github/release.yml at v0.3.0 -->',
+      '',
+      '**Full Changelog**: https://github.com/MrBiggleux/photo-manager/compare/v0.2.0...v0.3.0',
+    ].join('\r\n');
+    expect(nettoyerNotes(corps, '0.3.0')).toBe(
+      ['### 🐛 Corrections', '', '- FIX-01 — Sélection et actions groupées (#6)'].join('\n'),
+    );
+  });
+
+  it('rend une chaîne vide quand il ne reste rien', () => {
+    expect(
+      nettoyerNotes('**Full Changelog**: https://github.com/a/b/compare/v0.1.0...v0.2.0', '0.2.0'),
+    ).toBe('');
+    expect(nettoyerNotes(null, '1.0.0')).toBe('');
+  });
+
+  it('garde un titre qui a son propre contenu', () => {
+    expect(nettoyerNotes('## Nouveautés\n\n- une\n\n## Corrections\n\n- deux', '1.0.0')).toBe(
+      '## Nouveautés\n\n- une\n\n## Corrections\n\n- deux',
+    );
+  });
+});
+
+describe('historiqueDepuisReleases', () => {
+  it('garde toutes les releases publiées, même sans installateur', () => {
+    const historique = historiqueDepuisReleases([
+      { tag_name: 'v0.2.0', published_at: '2026-10-20T22:28:18Z', body: '- deux', assets: [] },
+      { tag_name: 'v0.3.0', draft: true, body: 'brouillon' },
+      { tag_name: 'v1.0.0-beta.1', published_at: '2026-11-02T08:00:00Z', body: '- bêta' },
+      { tag_name: 'loggy-v0.1.0', published_at: '2026-10-19T12:27:21Z', body: '- une' },
+    ]);
+    expect(historique).toEqual([
+      { version: '1.0.0-beta.1', date: '2026-11-02', prerelease: true, notes: '- bêta' },
+      { version: '0.2.0', date: '2026-10-20', prerelease: false, notes: '- deux' },
+      { version: '0.1.0', date: '2026-10-19', prerelease: false, notes: '- une' },
+    ]);
   });
 });

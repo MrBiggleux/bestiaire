@@ -10,6 +10,7 @@ donc leurs releases GitHub ne sont pas téléchargeables par les visiteurs.
 telechargements/
 ├── manifeste.json                     produit par `npm run manifeste` (ne pas modifier)
 ├── gitsune/
+│   ├── historique.json                notes de toutes les releases (`npm run releases`)
 │   ├── 0.3.0/
 │   │   ├── notes.md                   notes de version (facultatif, Markdown simple)
 │   │   ├── Gitsune_0.3.0_x64-setup.exe
@@ -43,7 +44,8 @@ telechargements/
   | `*.AppImage`, `*.deb`, `*.rpm` | Linux                             |
   | `*.zip`, `*.tar.gz`, `*.7z`    | archive ; `portable` ou `server` dans le nom en font une version portable ou un serveur |
 
-  Une archive doit nommer son système (`Galerisu_0.3.0_windows_x64-portable.zip`,
+  Une version portable sans système dans son nom (`PixManager-0.3.0-portable.zip`) est
+  rangée sous Windows. Toute autre archive doit nommer son système (`Galerisu_0.3.0_windows_x64-portable.zip`,
   `…-linux-x64.tar.gz`) ou être rangée dans un sous-dossier `windows/`, `macos/` ou `linux/`.
   Architectures : `x64` / `amd64` / `x86_64`, `aarch64` / `arm64`, `universal`.
 - **Ignorés** : signatures du programme de mise à jour (`*.sig`), `*.app.tar.gz`, `*.md`,
@@ -53,8 +55,11 @@ telechargements/
 
 Automatiquement : le workflow de publication (README.md à la racine, « Publication »)
 recopie les installateurs des releases GitHub de chaque application
-(`scripts/recuperer-releases.mjs`, le texte de la release devient `notes.md`), puis
-construit et déploie le site.
+(`scripts/recuperer-releases.mjs`, le texte nettoyé de la release devient `notes.md`) et
+écrit `historique.json`, les notes de **toutes** ses releases (même celles dont les
+installateurs ne sont plus gardés), puis construit et déploie le site. Ces notes s'affichent
+sur la page de l'application (« Nouveautés ») et sur sa page « Notes de version »
+(`#/<application>/notes`).
 
 À la main :
 

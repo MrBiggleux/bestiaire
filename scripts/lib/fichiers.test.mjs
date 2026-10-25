@@ -130,6 +130,18 @@ describe('noms réels des releases de la suite', () => {
     expect(decrireFichier('Loggy_aarch64.app.tar.gz')).toBeNull();
   });
 
+  it('reconnaît les fichiers de Galerisu 0.3.0', () => {
+    expect(decrireFichier('PixManager-0.3.0-setup.exe')).toMatchObject({
+      os: 'windows',
+      nature: 'installateur',
+    });
+    // Version portable sans système dans le nom : Windows.
+    expect(decrireFichier('PixManager-0.3.0-portable.zip')).toMatchObject({
+      os: 'windows',
+      nature: 'portable',
+    });
+  });
+
   it('propose Apple Silicon avant Intel sur Mac, puis le serveur en dernier', () => {
     const noms = [
       'loggy-server-aarch64-apple-darwin.tar.gz',

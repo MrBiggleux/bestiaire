@@ -5,6 +5,7 @@ import {
   fichierRecommande,
   formaterDate,
   formaterTaille,
+  historiqueDe,
   libelleFichier,
   parSysteme,
   urlFichier,
@@ -134,5 +135,31 @@ describe('présentation', () => {
     expect(urlFichier(fichier('Mon fichier#1.zip', {}))).toBe(
       'telechargements/gitsune/0.3.0/Mon%20fichier%231.zip',
     );
+  });
+});
+
+describe('historiqueDe', () => {
+  const publiee: VersionPubliee = {
+    version: '0.2.0',
+    date: '2026-10-20',
+    notes: '- deux',
+    fichiers: [],
+  };
+
+  it('lit l’historique du manifeste', () => {
+    const historique = [{ version: '0.3.0', date: '2026-11-01', prerelease: false, notes: '' }];
+    expect(
+      historiqueDe(
+        { genere: null, applications: { loginu: { versions: [publiee], historique } } },
+        'loginu',
+      ),
+    ).toBe(historique);
+  });
+
+  it('se rabat sur les versions publiées', () => {
+    expect(
+      historiqueDe({ genere: null, applications: { loginu: { versions: [publiee] } } }, 'loginu'),
+    ).toEqual([{ version: '0.2.0', date: '2026-10-20', prerelease: false, notes: '- deux' }]);
+    expect(historiqueDe({ genere: null, applications: {} }, 'gitsune')).toEqual([]);
   });
 });

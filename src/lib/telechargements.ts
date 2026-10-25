@@ -38,10 +38,25 @@ export interface VersionPubliee {
   fichiers: Fichier[];
 }
 
+/** Notes d'une version, publiée ici ou non (toutes les releases de l'application). */
+export interface NoteDeVersion {
+  version: string;
+  /** Date de la release (AAAA-MM-JJ). */
+  date: string;
+  prerelease: boolean;
+  /** Markdown nettoyé (scripts/lib/releases.mjs) ; vide si la release n'en a pas. */
+  notes: string;
+}
+
 export interface Manifeste {
   genere: string | null;
-  /** Par identifiant d'application ; versions de la plus récente à la plus ancienne. */
-  applications: Partial<Record<string, { versions: VersionPubliee[] }>>;
+  /**
+   * Par identifiant d'application, de la plus récente à la plus ancienne : `versions`, celles
+   * dont les installateurs sont proposés ; `historique`, les notes de toutes les releases.
+   */
+  applications: Partial<
+    Record<string, { versions: VersionPubliee[]; historique?: NoteDeVersion[] }>
+  >;
 }
 
 export const DOSSIER_TELECHARGEMENTS = 'telechargements';
@@ -81,6 +96,21 @@ export function urlFichier(fichier: Fichier): string {
 /** Versions publiées d'une application (de la plus récente à la plus ancienne). */
 export function versionsDe(manifeste: Manifeste, id: string): VersionPubliee[] {
   return manifeste.applications[id]?.versions ?? [];
+}
+
+/**
+ * Notes de version d'une application. Un manifeste sans historique (produit avant lui, ou à
+ * la main) se rabat sur les notes des versions publiées.
+ */
+export function historiqueDe(manifeste: Manifeste, id: string): NoteDeVersion[] {
+  const app = manifeste.applications[id];
+  if (app?.historique) return app.historique;
+  return (app?.versions ?? []).map((v) => ({
+    version: v.version,
+    date: v.date,
+    prerelease: v.version.includes('-'),
+    notes: v.notes ?? '',
+  }));
 }
 
 const estPreversion = (version: string) => version.includes('-');
