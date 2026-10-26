@@ -1,7 +1,7 @@
 # Bestiaire — notes pour les agents
 
 Site vitrine de la suite Bestiaire (Gitsune, Datanuki, Loginu, Makeneko, Snapitachi,
-Galerisu) et page de téléchargement de ses applications : React 19 / TypeScript (Vite), site
+Galerisu, Kodama) et page de téléchargement de ses applications : React 19 / TypeScript (Vite), site
 statique, aucune ressource extérieure chargée à l'exécution. Voir README.md.
 
 - Catalogue : `src/data/applications.ts` (données sans texte : icônes des points forts,

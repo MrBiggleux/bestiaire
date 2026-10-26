@@ -245,4 +245,43 @@ export const applicationsEn: TextesApplications = {
     ],
     legendes: [],
   },
+  kodama: {
+    traduction: 'the tree spirit',
+    embleme: 'A two-leaf sprout sending out the ripples of an echo.',
+    categorie: 'API client',
+    accroche:
+      'Call out. Hear back. The local-first API client: the alternative to Postman, Insomnia and Bruno.',
+    description:
+      'Kodama sends your REST and GraphQL requests and checks their responses, with no account, no cloud sync and no telemetry. Work on the first version is under way.',
+    points: [
+      {
+        titre: 'No account, no cloud',
+        texte: 'Everything stays on your machine: no sign-up, no sync, no telemetry.',
+      },
+      {
+        titre: 'Collections as files',
+        texte:
+          'One readable YAML file per request, ready for Git; secrets stay in the system keychain.',
+      },
+      {
+        titre: 'REST and GraphQL',
+        texte:
+          'Scoped variables, environments, no-code assertions and sandboxed JavaScript scripts.',
+      },
+      {
+        titre: 'Test campaigns',
+        texte:
+          'A collection or a folder replayed once or many times, with a CSV or JSON data set, followed live.',
+      },
+      {
+        titre: 'Trails',
+        texte: 'Chains of requests drawn as a diagram and run step by step.',
+      },
+      {
+        titre: 'On the command line',
+        texte: 'The kodama command for continuous integration: exit codes and a JUnit report.',
+      },
+    ],
+    legendes: [],
+  },
 };

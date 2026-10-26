@@ -16,7 +16,8 @@
  */
 import type { Systeme } from '../lib/telechargements';
 
-export type AppId = 'gitsune' | 'datanuki' | 'loginu' | 'makeneko' | 'snapitachi' | 'galerisu';
+export type AppId =
+  'gitsune' | 'datanuki' | 'loginu' | 'makeneko' | 'snapitachi' | 'galerisu' | 'kodama';
 
 /** Nom d'une icône de src/components/IconePoint.tsx. */
 export type IconePoint =
@@ -55,7 +56,11 @@ export type IconePoint =
   | 'regles'
   | 'personnes'
   | 'chiffrement'
-  | 'portable';
+  | 'portable'
+  | 'requete'
+  | 'campagnes'
+  | 'sentiers'
+  | 'terminal';
 
 /** Ce qui ne dépend pas de la langue. */
 export interface DonneesApplication {
@@ -183,6 +188,20 @@ export const APPLICATIONS: DonneesApplication[] = [
     plateformes: ['windows', 'macos'],
     statut: 'disponible',
     // Masquée pour le moment, même si des releases existent déjà.
+    visible: false,
+    captures: [],
+  },
+  {
+    id: 'kodama',
+    nom: 'Kodama',
+    // Pas un animal mais l'esprit des arbres qui renvoie l'écho : `echo`, la commande.
+    mot: 'echo',
+    animal: 'kodama',
+    kanji: '木霊',
+    icones: ['hors-ligne', 'feuille', 'requete', 'campagnes', 'sentiers', 'terminal'],
+    plateformes: ['windows', 'macos', 'linux'],
+    statut: 'developpement',
+    // Masqué tant que la première version (MVP 0.1) n'est pas sortie.
     visible: false,
     captures: [],
   },

@@ -9,7 +9,9 @@ describe('applications visibles', () => {
     );
   });
 
-  it('masque Galerisu pour le moment', () => {
-    expect(APPLICATIONS_VISIBLES.some((app) => app.id === 'galerisu')).toBe(false);
+  it('masque Galerisu et Kodama pour le moment', () => {
+    const visibles = APPLICATIONS_VISIBLES.map((app) => app.id);
+    expect(visibles).not.toContain('galerisu');
+    expect(visibles).not.toContain('kodama');
   });
 });

@@ -256,4 +256,44 @@ export const applicationsFr: TextesApplications = {
     ],
     legendes: [],
   },
+  kodama: {
+    traduction: 'l’esprit des arbres',
+    embleme: 'Une pousse à deux feuilles, d’où partent les ondes d’un écho.',
+    categorie: 'Client d’API',
+    accroche:
+      'Appelle. L’écho répond. Le client d’API local-first : l’alternative à Postman, Insomnia et Bruno.',
+    description:
+      'Kodama envoie vos requêtes REST et GraphQL et vérifie leurs réponses, sans compte, sans synchronisation dans le cloud, sans télémétrie. Le développement de la première version est en cours.',
+    points: [
+      {
+        titre: 'Ni compte ni cloud',
+        texte:
+          'Tout reste sur votre machine : aucune inscription, aucune synchronisation, aucune télémétrie.',
+      },
+      {
+        titre: 'Collections en fichiers',
+        texte:
+          'Un fichier YAML lisible par requête, à versionner avec Git ; les secrets restent dans le trousseau du système.',
+      },
+      {
+        titre: 'REST et GraphQL',
+        texte:
+          'Variables à portées, environnements, assertions sans code et scripts JavaScript isolés.',
+      },
+      {
+        titre: 'Campagnes de tests',
+        texte:
+          'Une collection ou un dossier rejoués une ou plusieurs fois, avec un jeu de données CSV ou JSON, suivis en direct.',
+      },
+      {
+        titre: 'Sentiers',
+        texte: 'Des enchaînements de requêtes dessinés en diagramme et exécutés pas à pas.',
+      },
+      {
+        titre: 'En ligne de commande',
+        texte: 'La commande kodama pour l’intégration continue : codes de retour et rapport JUnit.',
+      },
+    ],
+    legendes: [],
+  },
 };

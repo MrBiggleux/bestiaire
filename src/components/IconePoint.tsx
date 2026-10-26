@@ -21,12 +21,16 @@ import {
   Network,
   PencilRuler,
   Radio,
+  Repeat,
   Rocket,
+  Route,
   ScanSearch,
+  Send,
   Signature,
   Sparkles,
   SquareDashedMousePointer,
   Split,
+  SquareTerminal,
   Usb,
   Users,
   Vault,
@@ -75,6 +79,10 @@ const ICONES: Record<Nom, LucideIcon> = {
   personnes: Users,
   chiffrement: LockKeyhole,
   portable: Usb,
+  requete: Send,
+  campagnes: Repeat,
+  sentiers: Route,
+  terminal: SquareTerminal,
 };
 
 export function IconePoint({ nom, taille = 20 }: { nom: Nom; taille?: number }) {

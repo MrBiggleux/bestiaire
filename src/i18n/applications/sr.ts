@@ -244,4 +244,44 @@ export const applicationsSr: TextesApplications = {
     ],
     legendes: [],
   },
+  kodama: {
+    traduction: 'duh drveća',
+    embleme: 'Izdanak sa dva lista iz kog se šire talasi eha.',
+    categorie: 'API klijent',
+    accroche:
+      'Pozovi. Eho odgovara. Lokalni API klijent: alternativa za Postman, Insomnia i Bruno.',
+    description:
+      'Kodama šalje vaše REST i GraphQL zahteve i proverava odgovore, bez naloga, bez sinhronizacije u oblaku i bez telemetrije. Razvoj prve verzije je u toku.',
+    points: [
+      {
+        titre: 'Bez naloga i oblaka',
+        texte:
+          'Sve ostaje na vašem računaru: bez registracije, bez sinhronizacije, bez telemetrije.',
+      },
+      {
+        titre: 'Kolekcije u fajlovima',
+        texte:
+          'Jedan čitljiv YAML fajl po zahtevu, spreman za Git; tajne ostaju u sistemskom privesku ključeva.',
+      },
+      {
+        titre: 'REST i GraphQL',
+        texte:
+          'Promenljive sa opsezima, okruženja, provere bez koda i izolovane JavaScript skripte.',
+      },
+      {
+        titre: 'Kampanje testova',
+        texte:
+          'Kolekcija ili fascikla ponovljena jednom ili više puta, sa CSV ili JSON skupom podataka, uz praćenje uživo.',
+      },
+      {
+        titre: 'Staze',
+        texte: 'Nizovi zahteva nacrtani kao dijagram i izvršavani korak po korak.',
+      },
+      {
+        titre: 'Iz komandne linije',
+        texte: 'Komanda kodama za kontinuiranu integraciju: izlazni kodovi i JUnit izveštaj.',
+      },
+    ],
+    legendes: [],
+  },
 };
