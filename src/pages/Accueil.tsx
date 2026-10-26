@@ -152,7 +152,12 @@ export function Accueil() {
               data-app={app.id}
               aria-label={`${app.nom}, ${app.categorie}`}
               title={app.nom}
-              style={{ '--angle': `${i * 60 - 90}deg`, '--rang': i } as CSSProperties}
+              style={
+                {
+                  '--angle': `${(i * 360) / applications.length - 90}deg`,
+                  '--rang': i,
+                } as CSSProperties
+              }
             >
               <IconeApp app={app} taille={76} />
             </Lien>

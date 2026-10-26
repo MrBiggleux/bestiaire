@@ -26,11 +26,10 @@ export const en: Messages = {
   },
   accueil: {
     surtitre: 'A suite of desktop apps',
-    accroche:
-      'Six fast, elegant, local-first apps, each guided by an animal from Japanese folklore.',
+    accroche: 'Fast, elegant, local-first apps, each guided by an animal from Japanese folklore.',
     decouvrir: 'Discover the apps',
     telechargements: 'Downloads',
-    ronde: 'The six apps',
+    ronde: 'The apps',
     menagerieTitre: 'The menagerie',
     menagerieSousTitre:
       'Tools for developers and for everyday life, designed to be a pleasure to use every day.',

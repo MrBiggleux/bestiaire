@@ -28,10 +28,10 @@ export const sr: Messages = {
   accueil: {
     surtitre: 'Paket desktop aplikacija',
     accroche:
-      'Šest brzih, elegantnih i lokalnih aplikacija, a svaku vodi po jedna životinja iz japanskog folklora.',
+      'Brze, elegantne i lokalne aplikacije, a svaku vodi po jedna životinja iz japanskog folklora.',
     decouvrir: 'Upoznajte aplikacije',
     telechargements: 'Preuzimanja',
-    ronde: 'Šest aplikacija',
+    ronde: 'Aplikacije',
     menagerieTitre: 'Menažerija',
     menagerieSousTitre:
       'Alati za programere i za svakodnevicu, osmišljeni tako da ih je prijatno koristiti svaki dan.',

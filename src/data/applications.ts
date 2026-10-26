@@ -7,6 +7,10 @@
  * dans src/styles/themes.css (`[data-app='gitsune']`) : jamais de couleur en dur hors des
  * feuilles de thème.
  *
+ * Masquer une application du site (sans toucher à ses releases) : `visible: false`. Elle
+ * disparaît alors de l'accueil, des pages, des téléchargements, du pied de page et du logo ;
+ * son adresse (`#/<id>`) mène à la page introuvable.
+ *
  * Nouvelle application : son entrée ici, ses textes dans les trois langues, son icône dans
  * public/apps/<id>.svg, ses couleurs dans themes.css, son dépôt dans scripts/depots.json.
  */
@@ -65,6 +69,8 @@ export interface DonneesApplication {
   icones: IconePoint[];
   plateformes: Systeme[];
   statut: 'disponible' | 'developpement';
+  /** Présentée sur le site ; `false` la masque partout, même si elle a des releases. */
+  visible: boolean;
   /** Fichiers de public/captures/, dans l'ordre des légendes. */
   captures: string[];
 }
@@ -116,6 +122,7 @@ export const APPLICATIONS: DonneesApplication[] = [
     icones: ['branches', 'blocs', 'pull-request', 'cle', 'signature', 'ia'],
     plateformes: ['windows', 'macos', 'linux'],
     statut: 'disponible',
+    visible: true,
     captures: ['gitsune-graphe.webp', 'gitsune-pull-requests.webp'],
   },
   {
@@ -127,6 +134,7 @@ export const APPLICATIONS: DonneesApplication[] = [
     icones: ['base', 'feuille', 'plan', 'conception', 'diagramme', 'entites'],
     plateformes: ['windows', 'macos', 'linux'],
     statut: 'disponible',
+    visible: true,
     captures: ['datanuki-accueil.webp', 'datanuki-diagramme.webp', 'datanuki-plan.webp'],
   },
   {
@@ -138,6 +146,7 @@ export const APPLICATIONS: DonneesApplication[] = [
     icones: ['rapide', 'direct', 'sources', 'formats', 'filtres', 'profil'],
     plateformes: ['windows', 'macos', 'linux'],
     statut: 'disponible',
+    visible: true,
     captures: ['loginu-vue-multi-sources.webp', 'loginu-detail.webp'],
   },
   {
@@ -149,6 +158,7 @@ export const APPLICATIONS: DonneesApplication[] = [
     icones: ['arbre', 'parallele', 'outils', 'deploiement', 'coffre', 'ci'],
     plateformes: ['windows', 'macos', 'linux'],
     statut: 'disponible',
+    visible: true,
     captures: ['makeneko-arbre.webp', 'makeneko-diagramme.webp', 'makeneko-parallele.webp'],
   },
   {
@@ -160,6 +170,7 @@ export const APPLICATIONS: DonneesApplication[] = [
     icones: ['capture', 'modes', 'loupe', 'editeur', 'bibliotheque', 'hors-ligne'],
     plateformes: ['windows', 'macos', 'linux'],
     statut: 'developpement',
+    visible: true,
     captures: [],
   },
   {
@@ -171,9 +182,14 @@ export const APPLICATIONS: DonneesApplication[] = [
     icones: ['import', 'doublons', 'regles', 'personnes', 'chiffrement', 'portable'],
     plateformes: ['windows', 'macos'],
     statut: 'disponible',
+    // Masquée pour le moment, même si des releases existent déjà.
+    visible: false,
     captures: [],
   },
 ];
+
+/** Applications présentées sur le site, dans l'ordre d'affichage. */
+export const APPLICATIONS_VISIBLES = APPLICATIONS.filter((app) => app.visible);
 
 /** Réunit les données d'une application et ses textes dans une langue. */
 export function avecTextes(donnees: DonneesApplication, textes: TextesApplication): Application {

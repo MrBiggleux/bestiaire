@@ -29,10 +29,10 @@ export const fr = {
   accueil: {
     surtitre: 'Suite d’applications de bureau',
     accroche:
-      'Six applications rapides, élégantes et locales, chacune guidée par un animal du folklore japonais.',
+      'Des applications rapides, élégantes et locales, chacune guidée par un animal du folklore japonais.',
     decouvrir: 'Découvrir les applications',
     telechargements: 'Téléchargements',
-    ronde: 'Les six applications',
+    ronde: 'Les applications',
     menagerieTitre: 'La ménagerie',
     menagerieSousTitre:
       'Des outils de développeur et du quotidien, pensés pour être agréables à utiliser chaque jour.',

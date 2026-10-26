@@ -11,7 +11,7 @@
  * La langue est celle du navigateur, jusqu'à ce que le visiteur en choisisse une (mémorisée).
  */
 import { useCallback, useMemo, useSyncExternalStore } from 'react';
-import { APPLICATIONS, avecTextes, type Application } from '../data/applications';
+import { APPLICATIONS_VISIBLES, avecTextes, type Application } from '../data/applications';
 import { infoLangue, langueDuNavigateur, LANGUES, type Langue } from './langues';
 import { fr } from './locales/fr';
 
@@ -106,9 +106,9 @@ export function useLocale(): string {
 export function useCatalogue(): Application[] {
   const langue = useLangue();
   // Astuce React : `useMemo` ne refait la fusion que si la langue change, au lieu de recréer
-  // six objets à chaque rendu.
+  // les objets à chaque rendu. Seules les applications visibles (`visible`) sont présentées.
   return useMemo(() => {
     const textes = infoLangue(langue).applications;
-    return APPLICATIONS.map((app) => avecTextes(app, textes[app.id]));
+    return APPLICATIONS_VISIBLES.map((app) => avecTextes(app, textes[app.id]));
   }, [langue]);
 }
