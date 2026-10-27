@@ -5,13 +5,16 @@
  * L'état du dernier déploiement (empreinte SHA-256 de chaque fichier envoyé) est gardé chez
  * l'hébergeur, dans `ETAT`. On n'envoie que les fichiers nouveaux ou modifiés, et on ne
  * supprime que des fichiers qu'un déploiement précédent a envoyés : rien d'autre du dossier
- * distant (`.htaccess`, autres sites…) n'est touché.
+ * distant (`.htaccess`, autres sites…) n'est touché. Les installateurs (`telechargements/…`)
+ * ne sont supprimés que sur demande (`elaguer`) : un déploiement fait depuis un poste qui ne
+ * les a pas tous ne doit pas effacer ceux d'un autre déploiement.
  */
 import { createHash } from 'node:crypto';
 import { createReadStream } from 'node:fs';
 import { readdir } from 'node:fs/promises';
 import path from 'node:path';
 import { pipeline } from 'node:stream/promises';
+import { decrireFichier } from './fichiers.mjs';
 
 /** Fichier d'état, à la racine du dossier distant. */
 export const ETAT = '.deploiement-bestiaire.json';
@@ -58,24 +61,40 @@ export function ecrireEtat(fichiers, date = new Date()) {
   return `${JSON.stringify({ version: 1, date: date.toISOString(), fichiers }, null, 2)}\n`;
 }
 
+/** Installateur du site : `telechargements/<application>/<version>/…`, reconnu par fichiers.mjs. */
+export function estInstallateur(nom) {
+  const m = /^telechargements\/[^/]+\/[^/]+\/(.+)$/.exec(nom);
+  return Boolean(m && decrireFichier(m[1]));
+}
+
 /**
  * Ce qu'il faut envoyer et supprimer pour passer de `distant` (état du dernier déploiement,
- * `null` : inconnu) à `local`.
+ * `null` : inconnu) à `local`. Sans `elaguer`, les installateurs absents de `local` sont
+ * gardés sur le serveur (`gardes`) au lieu d'être supprimés.
  *
  * Ordre des envois : les pages HTML en dernier, pour qu'elles ne désignent jamais un script ou
  * une feuille de style pas encore arrivés ; les suppressions viennent après tous les envois.
  */
-export function planifier(local, distant) {
+export function planifier(local, distant, { elaguer = false } = {}) {
   const precedent = distant ?? {};
   const envois = Object.keys(local)
     .filter((nom) => precedent[nom] !== local[nom])
     .sort(
       (a, b) => Number(a.endsWith('.html')) - Number(b.endsWith('.html')) || a.localeCompare(b),
     );
-  const suppressions = Object.keys(precedent)
+  const disparus = Object.keys(precedent)
     .filter((nom) => !(nom in local))
     .sort();
-  return { envois, suppressions };
+  const gardes = elaguer ? [] : disparus.filter(estInstallateur);
+  const suppressions = disparus.filter((nom) => !gardes.includes(nom));
+  return { envois, suppressions, gardes };
+}
+
+/** État à enregistrer après le déploiement : le site envoyé, plus les installateurs gardés. */
+export function etatApres(local, distant, gardes) {
+  const etat = { ...local };
+  for (const nom of gardes) etat[nom] = distant[nom];
+  return etat;
 }
 
 /**

@@ -11,7 +11,7 @@
     "manifeste": "node scripts/manifeste.mjs",
     "releases": "node scripts/recuperer-releases.mjs",
     "paquet": "npm run build && node scripts/paquet.mjs",
-    "deployer": "node scripts/deployer.mjs",
+    "deployer": "npm run build && node scripts/deployer.mjs",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",

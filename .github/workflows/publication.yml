@@ -18,7 +18,9 @@
 # - variables FTP_SERVEUR (`sftp://…` ou `ftp.…`), FTP_DOSSIER (`www`, `public_html`…),
 #   FTP_EMPREINTE (SFTP : clé du serveur), FTP_TLS (FTP, facultative) ;
 # - secrets FTP_UTILISATEUR, FTP_MOT_DE_PASSE ou (SFTP) FTP_CLE et FTP_CLE_PHRASE ;
-# - variable GITHUB_PAGES = `non` pour ne plus publier sur GitHub Pages.
+# - variable GITHUB_PAGES = `non` pour ne plus publier sur GitHub Pages ;
+# - les installateurs qui ne sont plus dans le site restent chez l'hébergeur, sauf si un
+#   lancement manuel coche « elaguer ».
 name: Publication
 
 on:
@@ -30,6 +32,10 @@ on:
         description: 'Versions gardées par application (vide : variable MAX_VERSIONS, ou 1)'
         required: false
         default: ''
+      elaguer:
+        description: 'Hébergeur : supprimer les installateurs qui ne sont plus dans le site'
+        type: boolean
+        default: false
   repository_dispatch:
     types: [release-publiee]
 
@@ -103,7 +109,10 @@ jobs:
           FTP_MOT_DE_PASSE: ${{ secrets.FTP_MOT_DE_PASSE }}
           FTP_CLE: ${{ secrets.FTP_CLE }}
           FTP_CLE_PHRASE: ${{ secrets.FTP_CLE_PHRASE }}
-        run: npm run deployer
+          # Le site vient d'être construit : le script seul, sans `npm run deployer` qui le
+          # reconstruirait. Sans --elaguer, les installateurs absents du site restent en ligne.
+          ELAGUER: ${{ inputs.elaguer && '--elaguer' || '' }}
+        run: node scripts/deployer.mjs $ELAGUER
 
       - uses: actions/configure-pages@v5
         if: vars.GITHUB_PAGES != 'non'

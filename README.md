@@ -109,6 +109,9 @@ GH_TOKEN=… npm run releases -- --apps loginu --versions 2
 npm run dev
 ```
 
+Sous Windows (PowerShell), le jeton se donne à part : `$env:GH_TOKEN = '…'`, puis
+`npm run releases`. Sans jeton, les dépôts privés des applications sont introuvables.
+
 ## Publication chez un hébergeur
 
 Le site est statique : il suffit de déposer le contenu de `dist/` à la racine du site chez
@@ -146,7 +149,11 @@ L'envoi est incrémental : l'empreinte de chaque fichier envoyé est gardée che
 (`.deploiement-bestiaire.json`), et seuls les fichiers nouveaux ou modifiés repartent (les
 installateurs déjà en ligne ne sont pas renvoyés), les pages en dernier. Ne sont supprimés que
 les fichiers d'un déploiement précédent qui n'existent plus : un `.htaccess` ou tout autre
-fichier déposé à la main n'est jamais touché. En FTPS, le certificat du serveur est vérifié :
+fichier déposé à la main n'est jamais touché. Les **installateurs** absents du site construit
+ne sont jamais supprimés sans demande explicite : ils restent en ligne (sans être proposés par
+le site), pour qu'un déploiement fait depuis un poste n'efface pas ceux de la CI, et
+inversement. Pour faire le ménage, cocher « elaguer » en lançant le workflow à la main, ou
+`npm run deployer -- --elaguer` en local. En FTPS, le certificat du serveur est vérifié :
 utiliser le nom que l'hébergeur indique pour le FTP (celui de son certificat).
 
 ### À la main
@@ -161,13 +168,16 @@ Ou, directement par FTP depuis son poste (le mot de passe est demandé au clavie
 pas dans `FTP_MOT_DE_PASSE`) :
 
 ```sh
-npm run build
+GH_TOKEN=… npm run releases             # installateurs, avant le build
 FTP_SERVEUR=sftp://ssh.exemple.fr FTP_UTILISATEUR=… FTP_DOSSIER=www npm run deployer -- --essai
 FTP_SERVEUR=sftp://ssh.exemple.fr FTP_UTILISATEUR=… FTP_DOSSIER=www npm run deployer
 ```
 
-Sous Windows (PowerShell) : `$env:FTP_SERVEUR = 'sftp://ssh.exemple.fr'`, etc., puis
-`npm run deployer`. `--essai` affiche ce qui serait envoyé et supprimé sans rien changer ;
+`npm run deployer` construit le site, puis l'envoie : les installateurs récupérés juste avant
+en font partie. Sous Windows (PowerShell) : `$env:GH_TOKEN = '…'`,
+`$env:FTP_SERVEUR = 'sftp://ssh.exemple.fr'`, etc., puis `npm run releases` et
+`npm run deployer`. `--essai` affiche ce qui serait envoyé, supprimé et gardé sans rien
+changer ; `--elaguer` supprime aussi les installateurs qui ne sont plus dans le site ;
 `--tout` renvoie tous les fichiers ; `--cle <fichier>` se connecte en SFTP avec une clé
 privée. Sans `FTP_EMPREINTE`, l'empreinte du serveur SFTP est affichée et la connexion
 demande confirmation.

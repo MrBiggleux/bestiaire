@@ -18,8 +18,12 @@
  * - FTP seulement : FTP_TLS, `explicite` (défaut, FTPS sur le port 21), `implicite` (port
  *   990) ou `aucun` (FTP en clair : mot de passe lisible sur le réseau, à éviter).
  *
+ * Le script envoie `dist/` tel quel : `npm run deployer` construit d'abord le site.
+ *
  * Options : `--essai` (affiche ce qui serait envoyé et supprimé, sans rien changer), `--tout`
  * (renvoie tous les fichiers, utile si le dossier distant a été modifié à la main),
+ * `--elaguer` (supprime aussi les installateurs absents du site construit : sans elle, ils
+ * restent sur le serveur, pour ne jamais effacer ceux d'un autre poste ou de la CI),
  * `--cle <fichier>`, `--dist <dossier>`.
  *
  * Envoi incrémental (voir scripts/lib/deploiement.mjs) : seuls les fichiers nouveaux ou
@@ -34,7 +38,9 @@ import { parseArgs } from 'node:util';
 import {
   ETAT,
   dossiersVides,
+  estInstallateur,
   ecrireEtat,
+  etatApres,
   inventaire,
   lireEtat,
   planifier,
@@ -50,6 +56,7 @@ const { values: options } = parseArgs({
     dist: { type: 'string', default: path.join(racineProjet, 'dist') },
     cle: { type: 'string' },
     essai: { type: 'boolean', default: false },
+    elaguer: { type: 'boolean', default: false },
     tout: { type: 'boolean', default: false },
   },
 });
@@ -163,7 +170,7 @@ try {
   const { racine } = distant;
   const chemin = (nom) => path.posix.join(racine, nom);
   const etat = options.tout ? null : lireEtat((await distant.lire(chemin(ETAT))) ?? '');
-  const { envois, suppressions } = planifier(local, etat);
+  const { envois, suppressions, gardes } = planifier(local, etat, { elaguer: options.elaguer });
 
   const tailles = new Map(
     await Promise.all(envois.map(async (nom) => [nom, (await stat(path.join(dist, nom))).size])),
@@ -173,6 +180,18 @@ try {
     `${serveur.protocole}://${serveur.hote}${racine} — ${etat ? 'déploiement précédent trouvé' : 'aucun déploiement précédent connu, envoi complet'} : ` +
       `${envois.length} fichier(s) à envoyer (${mo(total)}), ${suppressions.length} à supprimer.`,
   );
+  if (!local['telechargements/manifeste.json'] || !Object.keys(local).some(estInstallateur)) {
+    console.warn(
+      'Attention : aucun installateur dans le site construit (`npm run releases` avant le build).',
+    );
+  }
+  if (gardes.length > 0) {
+    console.log(
+      `${gardes.length} installateur(s) absent(s) du site construit, gardé(s) sur le serveur ` +
+        '(non proposés par le site ; `--elaguer` pour les supprimer) :',
+    );
+    for (const nom of gardes) console.log(`  = ${nom}`);
+  }
 
   if (options.essai) {
     for (const nom of envois) console.log(`  + ${nom}`);
@@ -193,11 +212,12 @@ try {
       console.log(`  - ${nom}`);
       await distant.supprimer(chemin(nom));
     }
-    for (const dossier of dossiersVides(suppressions, local)) {
+    const nouvelEtat = etatApres(local, etat, gardes);
+    for (const dossier of dossiersVides(suppressions, nouvelEtat)) {
       await distant.supprimerDossierVide(chemin(dossier));
     }
     // L'état en dernier : si l'envoi échoue en route, le suivant reprend depuis l'ancien.
-    await distant.ecrire(ecrireEtat(local), chemin(ETAT));
+    await distant.ecrire(ecrireEtat(nouvelEtat), chemin(ETAT));
     console.log('Site déployé.');
   }
 } catch (erreur) {

@@ -5,6 +5,8 @@ import { afterAll, describe, expect, it } from 'vitest';
 import {
   dossiersVides,
   ecrireEtat,
+  estInstallateur,
+  etatApres,
   inventaire,
   lireEtat,
   listerFichiers,
@@ -17,6 +19,7 @@ describe('planifier', () => {
     expect(planifier(local, null)).toEqual({
       envois: ['apps/kodama.svg', 'assets/index-1.js', 'index.html'],
       suppressions: [],
+      gardes: [],
     });
   });
 
@@ -26,12 +29,51 @@ describe('planifier', () => {
     expect(planifier(local, distant)).toEqual({
       envois: ['assets/index-2.js', 'gitsune/0.3.0/setup.exe', 'index.html'],
       suppressions: ['assets/index-1.js', 'gitsune/0.2.0/setup.exe'],
+      gardes: [],
     });
   });
 
   it('ne fait rien quand rien n’a changé', () => {
     const fichiers = { 'index.html': 'a', 'assets/index-1.js': 'b' };
-    expect(planifier(fichiers, { ...fichiers })).toEqual({ envois: [], suppressions: [] });
+    expect(planifier(fichiers, { ...fichiers })).toEqual({
+      envois: [],
+      suppressions: [],
+      gardes: [],
+    });
+  });
+
+  it('garde les installateurs disparus, sauf avec `elaguer`', () => {
+    const installateur = 'telechargements/gitsune/0.2.0/Gitsune_0.2.0_x64-setup.exe';
+    const distant = {
+      'index.html': 'a',
+      [installateur]: 'x',
+      'telechargements/gitsune/0.2.0/notes.md': 'n',
+      'telechargements/manifeste.json': 'm',
+    };
+    const local = { 'index.html': 'a', 'telechargements/manifeste.json': 'm2' };
+    expect(planifier(local, distant)).toEqual({
+      envois: ['telechargements/manifeste.json'],
+      suppressions: ['telechargements/gitsune/0.2.0/notes.md'],
+      gardes: [installateur],
+    });
+    expect(planifier(local, distant, { elaguer: true })).toMatchObject({
+      suppressions: [installateur, 'telechargements/gitsune/0.2.0/notes.md'],
+      gardes: [],
+    });
+    // Gardés, ils restent dans l'état : un prochain `elaguer` pourra les supprimer.
+    expect(etatApres(local, distant, [installateur])).toEqual({ ...local, [installateur]: 'x' });
+  });
+});
+
+describe('estInstallateur', () => {
+  it('ne reconnaît que les installateurs d’une version', () => {
+    expect(estInstallateur('telechargements/gitsune/0.3.0/Gitsune_0.3.0_aarch64.dmg')).toBe(true);
+    expect(estInstallateur('telechargements/galerisu/0.4.0/windows/Galerisu-portable.zip')).toBe(
+      true,
+    );
+    expect(estInstallateur('telechargements/gitsune/0.3.0/notes.md')).toBe(false);
+    expect(estInstallateur('telechargements/gitsune/historique.json')).toBe(false);
+    expect(estInstallateur('assets/Gitsune_0.3.0_x64-setup.exe')).toBe(false);
   });
 });
 
