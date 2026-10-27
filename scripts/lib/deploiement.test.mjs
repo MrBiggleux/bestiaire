@@ -1,0 +1,81 @@
+import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { afterAll, describe, expect, it } from 'vitest';
+import {
+  dossiersVides,
+  ecrireEtat,
+  inventaire,
+  lireEtat,
+  listerFichiers,
+  planifier,
+} from './deploiement.mjs';
+
+describe('planifier', () => {
+  it('envoie tout quand l’état distant est inconnu, les pages en dernier', () => {
+    const local = { 'index.html': 'a', 'assets/index-1.js': 'b', 'apps/kodama.svg': 'c' };
+    expect(planifier(local, null)).toEqual({
+      envois: ['apps/kodama.svg', 'assets/index-1.js', 'index.html'],
+      suppressions: [],
+    });
+  });
+
+  it('n’envoie que le nouveau et le modifié, et supprime ce qui a disparu', () => {
+    const distant = { 'index.html': 'a', 'assets/index-1.js': 'b', 'gitsune/0.2.0/setup.exe': 'x' };
+    const local = { 'index.html': 'a2', 'assets/index-2.js': 'c', 'gitsune/0.3.0/setup.exe': 'y' };
+    expect(planifier(local, distant)).toEqual({
+      envois: ['assets/index-2.js', 'gitsune/0.3.0/setup.exe', 'index.html'],
+      suppressions: ['assets/index-1.js', 'gitsune/0.2.0/setup.exe'],
+    });
+  });
+
+  it('ne fait rien quand rien n’a changé', () => {
+    const fichiers = { 'index.html': 'a', 'assets/index-1.js': 'b' };
+    expect(planifier(fichiers, { ...fichiers })).toEqual({ envois: [], suppressions: [] });
+  });
+});
+
+describe('dossiersVides', () => {
+  it('retire les dossiers vidés, les plus profonds d’abord, jamais ceux encore occupés', () => {
+    const local = { 'telechargements/gitsune/0.3.0/setup.exe': 'y' };
+    const suppressions = [
+      'telechargements/gitsune/0.2.0/setup.exe',
+      'telechargements/galerisu/0.1.0/notes.md',
+    ];
+    expect(dossiersVides(suppressions, local)).toEqual([
+      'telechargements/galerisu/0.1.0',
+      'telechargements/gitsune/0.2.0',
+      'telechargements/galerisu',
+    ]);
+  });
+});
+
+describe('état du déploiement', () => {
+  it('se relit tel qu’il a été écrit', () => {
+    const fichiers = { 'index.html': 'a' };
+    expect(lireEtat(ecrireEtat(fichiers))).toEqual(fichiers);
+  });
+
+  it('ignore un état illisible ou d’une autre version', () => {
+    expect(lireEtat('pas du JSON')).toBeNull();
+    expect(lireEtat('{"version":2,"fichiers":{}}')).toBeNull();
+  });
+});
+
+describe('inventaire', () => {
+  const dossiers = [];
+  afterAll(() => Promise.all(dossiers.map((d) => rm(d, { recursive: true, force: true }))));
+
+  it('liste les fichiers avec des chemins en `/` et leur empreinte SHA-256', async () => {
+    const dossier = await mkdtemp(path.join(tmpdir(), 'bestiaire-'));
+    dossiers.push(dossier);
+    await mkdir(path.join(dossier, 'assets'));
+    await writeFile(path.join(dossier, 'index.html'), '');
+    await writeFile(path.join(dossier, 'assets', 'a.js'), 'abc');
+    expect(await listerFichiers(dossier)).toEqual(['assets/a.js', 'index.html']);
+    expect(await inventaire(dossier)).toEqual({
+      'assets/a.js': 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad',
+      'index.html': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
+    });
+  });
+});

@@ -1,4 +1,4 @@
-# Publication du site sur GitHub Pages, installateurs compris :
+# Publication du site, installateurs compris, sur GitHub Pages et/ou chez un hébergeur (FTP) :
 # 1. les installateurs des releases des applications sont recopiés dans
 #    public/telechargements/ (scripts/recuperer-releases.mjs, dépôts : scripts/depots.json) ;
 # 2. le site est construit (le manifeste des téléchargements avec lui) et déployé.
@@ -12,6 +12,12 @@
 # - secret RELEASES_TOKEN : jeton à grain fin, lecture du contenu des dépôts des applications ;
 # - variable MAX_VERSIONS (facultative) : versions gardées par application, 1 par défaut
 #   (GitHub Pages refuse un site de plus de 1 Go).
+#
+# Hébergeur (facultatif, voir README.md, « Publication chez un hébergeur ») : déploiement FTPS
+# incrémental (scripts/deployer.mjs) dès que la variable FTP_SERVEUR existe ;
+# - variables FTP_SERVEUR, FTP_DOSSIER (`www`, `public_html`…), FTP_TLS (facultative) ;
+# - secrets FTP_UTILISATEUR, FTP_MOT_DE_PASSE ;
+# - variable GITHUB_PAGES = `non` pour ne plus publier sur GitHub Pages.
 name: Publication
 
 on:
@@ -69,6 +75,8 @@ jobs:
         run: npm run build
 
       - name: Taille du site
+        env:
+          PAGES: ${{ vars.GITHUB_PAGES != 'non' }}
         run: |
           taille=$(du -sb dist | cut -f1)
           {
@@ -78,20 +86,33 @@ jobs:
             du -sh dist/telechargements/*/ 2>/dev/null || echo "aucun installateur"
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
-          if [ "$taille" -gt 1000000000 ]; then
+          if [ "$PAGES" = true ] && [ "$taille" -gt 1000000000 ]; then
             echo "::error::Le site dépasse 1 Go, la limite de GitHub Pages : réduire MAX_VERSIONS."
             exit 1
           fi
 
+      - name: Déployer chez l'hébergeur
+        if: vars.FTP_SERVEUR != ''
+        env:
+          FTP_SERVEUR: ${{ vars.FTP_SERVEUR }}
+          FTP_DOSSIER: ${{ vars.FTP_DOSSIER }}
+          FTP_TLS: ${{ vars.FTP_TLS }}
+          FTP_UTILISATEUR: ${{ secrets.FTP_UTILISATEUR }}
+          FTP_MOT_DE_PASSE: ${{ secrets.FTP_MOT_DE_PASSE }}
+        run: npm run deployer
+
       - uses: actions/configure-pages@v5
+        if: vars.GITHUB_PAGES != 'non'
 
       - uses: actions/upload-pages-artifact@v3
+        if: vars.GITHUB_PAGES != 'non'
         with:
           path: dist
 
   deployer:
     name: Déployer sur GitHub Pages
     needs: construire
+    if: vars.GITHUB_PAGES != 'non'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment:
