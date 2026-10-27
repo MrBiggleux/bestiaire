@@ -45,6 +45,11 @@ import {
   Sheet,
   Keyboard,
   Images,
+  Bug,
+  Variable,
+  ShieldCheck,
+  Webhook,
+  ListChecks,
   type LucideIcon,
 } from 'lucide-react';
 import type { IconePoint as Nom } from '../data/applications';
@@ -98,6 +103,12 @@ const ICONES: Record<Nom, LucideIcon> = {
   sheet: Sheet,
   keyboard: Keyboard,
   images: Images,
+  bug: Bug,
+  variable: Variable,
+  'shield-check': ShieldCheck,
+  webhook: Webhook,
+  route: Route,
+  'list-checks': ListChecks,
 };
 
 export function IconePoint({ nom, taille = 20 }: { nom: Nom; taille?: number }) {

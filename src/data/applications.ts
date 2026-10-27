@@ -68,7 +68,13 @@ export type IconePoint =
   | 'square-terminal'
   | 'sheet'
   | 'keyboard'
-  | 'images';
+  | 'images'
+  | 'bug'
+  | 'variable'
+  | 'shield-check'
+  | 'webhook'
+  | 'route'
+  | 'list-checks';
 
 /** Ce qui ne dépend pas de la langue. */
 export interface DonneesApplication {
@@ -204,7 +210,13 @@ export const APPLICATIONS: DonneesApplication[] = [
     statut: 'disponible',
     visible: true,
     captures: ['makeneko-arbre.webp', 'makeneko-diagramme.webp', 'makeneko-parallele.webp'],
-    fonctions: [],
+    fonctions: [
+      { icone: 'bug', capture: 'makeneko-debogage.webp' },
+      { icone: 'variable', capture: 'makeneko-macros.webp' },
+      { icone: 'shield-check', capture: 'makeneko-validation.webp' },
+      { icone: 'webhook', capture: 'makeneko-api.webp' },
+      { icone: 'route', capture: 'makeneko-migration.webp' },
+    ],
   },
   {
     id: 'snapitachi',
@@ -258,7 +270,13 @@ export const APPLICATIONS: DonneesApplication[] = [
     // Masqué tant que la première version (MVP 0.1) n'est pas sortie.
     visible: false,
     captures: [],
-    fonctions: [],
+    fonctions: [
+      { icone: 'sentiers', capture: 'kodama-sentier.webp' },
+      { icone: 'campagnes', capture: 'kodama-campagne.webp' },
+      { icone: 'list-checks', capture: 'kodama-assertions.webp' },
+      { icone: 'rapide', capture: 'kodama-visualiseur.webp' },
+      { icone: 'import', capture: 'kodama-import-postman.webp' },
+    ],
   },
 ];
 

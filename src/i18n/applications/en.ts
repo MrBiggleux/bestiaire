@@ -304,8 +304,73 @@ export const applicationsEn: TextesApplications = {
       'The same build as a diagram',
       'Steps running in parallel',
     ],
-    presentation: [],
-    fonctions: [],
+    presentation: [
+      'Makeneko is for people who ship desktop software and want a build they can read: compile, test, analyse, package, then deploy, one step at a time. Every step has a name, a condition and a failure behaviour, so you can see at a glance what is about to happen, and what just did.',
+      'Day to day, you build the whole project or part of it, validate it before running, follow the output live and, when a step misbehaves, set a breakpoint to look closer. Cleanup steps always run, and every build leaves its own log.',
+      'The spirit is still that of Visual Build Pro, whose .bld projects open directly, but on Windows, macOS and Linux, with a Rust engine shared by the app and the command line: the build you run on your machine is the same one Jenkins, Bamboo or Azure DevOps runs.',
+    ],
+    fonctions: [
+      {
+        titre: 'A debugger for builds',
+        texte:
+          'As in Visual Studio, a breakpoint pauses the build before a step, even before its condition is checked. You then move on step by step, stepping into a group, a subroutine or a nested project when needed.',
+        puces: [
+          'Call stack down to the current step',
+          'Watches: visible macros, changed values in red',
+          'Secrets stay masked, even when paused',
+        ],
+        legende:
+          'A build paused on a breakpoint inside a loop: an arrow on the “Comparer” step, and the Watches tab where macros changed since the previous pause show in red.',
+      },
+      {
+        titre: 'Macros everywhere',
+        texte:
+          'A value that changes is written once, as %NAME%, in any field, with its expanded value right in front of you. The % button opens a picker that searches by name or value, scope by scope.',
+        puces: [
+          'Five scopes, from temporary to system macros',
+          'Categories carried over from Visual Build Pro',
+          '$[ … ] expressions: dates, maths, JSONPath',
+        ],
+        legende:
+          'The Macros tab of a project imported from Visual Build Pro: macros grouped by category, an empty secret to fill in, a $[ split(…) ] expression and effective values.',
+      },
+      {
+        titre: 'Validate before you build',
+        texte:
+          'Without running anything, validation spots invalid identifiers, macro names and conditions, missing subroutines, then macros nobody provides and empty secrets. Everything shows up in the Problems panel.',
+        puces: [
+          'Compiler errors listed once, with their step',
+          'Import notes to tick off as you fix them',
+          'Prerequisites: programs, Windows, reachable machines',
+        ],
+        legende:
+          'The Problems panel after a validation: an empty secret to fill in, and the notes from a Visual Build Pro import, ready to tick off.',
+      },
+      {
+        titre: 'OpenAPI calls',
+        texte:
+          'The “API call” step reads the OpenAPI description of a REST API, GitHub’s included, and offers its operations in a list, with their parameters. JSON responses then feed macros, conditions and loops.',
+        puces: [
+          'Token, Basic or API key, from a secret macro',
+          'Next pages merged, waits on rate limits',
+          'Values extracted by JSONPath, JSON comparison',
+        ],
+        legende:
+          'An “API call” step from the GitHub sample project: searching “repos/” among the documented operations, each with its method and summary.',
+      },
+      {
+        titre: 'Towards native pipelines',
+        texte:
+          'A project becomes an Azure DevOps pipeline or a GitHub Actions workflow: each step turns into a native task when possible, otherwise a PowerShell script, and as a last resort a Makeneko call on the agent.',
+        puces: [
+          'Report: native, scripts, to redo, dedicated server',
+          'VBScript translated into readable PowerShell',
+          'A whole folder of .bld files at once',
+        ],
+        legende:
+          'The migration assistant for Azure DevOps: agents chosen from the analysis, and a report that classifies each step and recommends a dedicated server.',
+      },
+    ],
   },
   snapitachi: {
     traduction: 'the weasel',
@@ -527,7 +592,7 @@ export const applicationsEn: TextesApplications = {
       {
         titre: 'REST and GraphQL',
         texte:
-          'Scoped variables, environments, no-code assertions and sandboxed JavaScript scripts.',
+          'Scoped variables, environments and no-code assertions; JavaScript scripts planned for 0.3.',
       },
       {
         titre: 'Test campaigns',
@@ -544,7 +609,72 @@ export const applicationsEn: TextesApplications = {
       },
     ],
     legendes: [],
-    presentation: [],
-    fonctions: [],
+    presentation: [
+      'Kodama is for developers and testers who call APIs all day and want to keep their requests at home. No account to create, no team space in the cloud: a collection is just a folder, each request a small YAML file that Git versions and a code review reads without effort.',
+      'Day to day, you compose a request, send it, and the echo comes straight back: a leaf colored by the status, the duration and a body that stays readable even when it is huge. Then you go further: assertions without code, campaigns replayed over a dataset, Trails drawn as a diagram, and the same collection in continuous integration.',
+      'Kodama is still in development: the groundwork of version 0.1 is complete and v1.0 is under way. AI helpers, off by default, explain an error or suggest assertions, and the values of secret variables stay masked from them. Running JavaScript scripts and GraphQL introspection are planned for 0.3.',
+    ],
+    fonctions: [
+      {
+        titre: 'Trails, drawn and debugged',
+        texte:
+          'A Trail chains requests: a step reuses the token received by the previous one, picks a branch or loops over a list. You build it as a diagram, then inspect it step by step, breakpoints included.',
+        puces: [
+          'Conditions, loops, pauses, logs and sub-Trails',
+          'Live stack and variables while paused',
+          'Readable .trail.yml file, also run from the CLI',
+        ],
+        legende:
+          'The “Inscription d’un administrateur” Trail after a run: nine steps passed, with the detail step inspected.',
+      },
+      {
+        titre: 'Saved and compared campaigns',
+        texte:
+          'Replay folders or requests, once per row of a CSV or JSON file. The campaign is saved with the collection, and each run is compared with the previous one: new failures, requests that slow down.',
+        puces: [
+          'A .campaign.yml file versioned with the collection',
+          'Standalone HTML and JUnit reports',
+          'Same campaign on the command line',
+        ],
+        legende:
+          'Two runs of the “Recette des utilisateurs” campaign compared: passes, failures, duration and sends that disappeared.',
+      },
+      {
+        titre: 'Tests without writing code',
+        texte:
+          'Each request carries its assertions: status, duration, header, JSONPath field or JSON schema. They are checked on every send, and values taken from the response feed the following requests, such as a login token.',
+        puces: [
+          'Equals, contains, regular expression, length, type…',
+          'JSON schema: each mismatch with its path',
+          'Token taken from the response, kept masked',
+        ],
+        legende:
+          '“Créer un utilisateur”: three passing assertions, including the JSON schema, and the ID taken from the response.',
+      },
+      {
+        titre: 'Built for huge responses',
+        texte:
+          'Even a multi-megabyte response stays smooth: only the visible lines are drawn. A JSONPath filter keeps just the values you need, and the timeline breaks down DNS, connection, TLS and server wait.',
+        puces: [
+          'Search, folding blocks, copy a value’s path',
+          'Preview of HTML pages and images',
+          'Received cookies and the request actually sent',
+        ],
+        legende:
+          'A response of 20,000 items filtered with $.items[*].name: 20,000 values found, shown in the same viewer.',
+      },
+      {
+        titre: 'Imports, exports and documentation',
+        texte:
+          'A Postman, Insomnia or Bruno collection, an OpenAPI definition or a HAR recording becomes Kodama files, with a report of what is left to do. No secret is ever written in plain text.',
+        puces: [
+          'OpenAPI export and standalone HTML documentation',
+          'Code samples: cURL, C#, Python, Go…',
+          'Collection updated from its OpenAPI definition',
+        ],
+        legende:
+          'The import report of a Postman collection: secrets to fill in, OAuth2 not yet supported, scripts kept.',
+      },
+    ],
   },
 };

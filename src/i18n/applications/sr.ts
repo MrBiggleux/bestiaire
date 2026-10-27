@@ -301,8 +301,73 @@ export const applicationsSr: TextesApplications = {
       'Isti build kao dijagram',
       'Koraci koji se izvršavaju paralelno',
     ],
-    presentation: [],
-    fonctions: [],
+    presentation: [
+      'Makeneko je namenjen onima koji prave desktop softver i žele čitljiv build: kompajliranje, testiranje, analiza, pakovanje pa raspoređivanje, korak po korak. Svaki korak ima ime, uslov i ponašanje u slučaju greške; na prvi pogled se vidi šta će se desiti, i šta se već desilo.',
+      'Svakodnevno se pokreće ceo projekat ili njegov deo, proverava se pre pokretanja, izlaz se prati uživo, a kada neki korak zapne, postavi se tačka prekida da bi se bolje pogledao. Koraci čišćenja se uvek izvršavaju, a svaki build ostavlja svoj log.',
+      'Duh je ostao onaj iz Visual Build Pro-a, čiji se .bld projekti otvaraju direktno, ali na Windowsu, macOS-u i Linuxu, sa Rust jezgrom koje dele aplikacija i komandna linija: build pokrenut na vašem računaru isti je onaj koji radi u Jenkinsu, Bamboou ili Azure DevOps-u.',
+    ],
+    fonctions: [
+      {
+        titre: 'Debager za build',
+        texte:
+          'Kao u Visual Studiju, tačka prekida pauzira build pre koraka, čak i pre provere njegovog uslova. Zatim se ide korak po korak, uz ulazak u grupu, podrutinu ili ugnežđeni projekat kada zatreba.',
+        puces: [
+          'Stek poziva do tekućeg koraka',
+          'Praćenje: vidljivi makroi, promenjene vrednosti crvenom',
+          'Tajne uvek skrivene, čak i u pauzi',
+        ],
+        legende:
+          'Build pauziran na tački prekida unutar petlje: strelica na koraku „Comparer” i kartica Praćenje, gde su makroi promenjeni od prethodne pauze prikazani crvenom.',
+      },
+      {
+        titre: 'Makroi svuda',
+        texte:
+          'Vrednost koja se menja piše se jednom, kao %NAZIV%, u bilo kom polju, a njena razvijena vrednost je stalno pred očima. Dugme % otvara birač koji traži po nazivu ili vrednosti, opseg po opseg.',
+        puces: [
+          'Pet opsega, od privremenih do sistemskih makroa',
+          'Kategorije preuzete iz Visual Build Pro-a',
+          'Izrazi $[ … ]: datumi, računanje, JSONPath',
+        ],
+        legende:
+          'Kartica Makroi projekta uvezenog iz Visual Build Pro-a: makroi raspoređeni po kategorijama, prazna tajna koju treba uneti, izraz $[ split(…) ] i efektivne vrednosti.',
+      },
+      {
+        titre: 'Provera pre builda',
+        texte:
+          'Bez ikakvog izvršavanja, provera pronalazi neispravne identifikatore, nazive makroa i uslove, podrutine koje ne postoje, zatim makroe koje niko ne obezbeđuje i prazne tajne. Sve se prikazuje u panelu Problemi.',
+        puces: [
+          'Greške kompajlera navedene jednom, uz svoj korak',
+          'Napomene uvoza za štikliranje tokom ispravki',
+          'Preduslovi: programi, Windows, dostupne mašine',
+        ],
+        legende:
+          'Panel Problemi posle provere: prazna tajna koju treba uneti i napomene iz uvoza Visual Build Pro projekta, spremne za štikliranje.',
+      },
+      {
+        titre: 'OpenAPI pozivi',
+        texte:
+          'Korak „Poziv API-ja” čita OpenAPI dokumentaciju REST API-ja, uključujući GitHubov, i nudi njegove operacije u listi, sa parametrima. JSON odgovori zatim pune makroe, uslove i petlje.',
+        puces: [
+          'Token, Basic ili API ključ, iz tajnog makroa',
+          'Sledeće stranice spojene, čekanje na ograničenje brzine',
+          'Vrednosti izdvojene JSONPath-om, poređenje JSON-a',
+        ],
+        legende:
+          'Korak „Poziv API-ja” iz primera za GitHub: pretraga „repos/” među dokumentovanim operacijama, uz metod i kratak opis svake.',
+      },
+      {
+        titre: 'Ka nativnim pipeline-ovima',
+        texte:
+          'Projekat postaje Azure DevOps pipeline ili GitHub Actions workflow: svaki korak postaje nativni zadatak kad god je moguće, inače PowerShell skripta, a u krajnjem slučaju poziv Makeneka na agentu.',
+        puces: [
+          'Izveštaj: nativni, skripte, za doradu, namenski server',
+          'VBScript preveden u čitljiv PowerShell',
+          'Ceo folder .bld fajlova odjednom',
+        ],
+        legende:
+          'Asistent za migraciju na Azure DevOps: agenti izabrani na osnovu analize i izveštaj koji razvrstava svaki korak i preporučuje namenski server.',
+      },
+    ],
   },
   snapitachi: {
     traduction: 'lasica',
@@ -525,7 +590,7 @@ export const applicationsSr: TextesApplications = {
       {
         titre: 'REST i GraphQL',
         texte:
-          'Promenljive sa opsezima, okruženja, provere bez koda i izolovane JavaScript skripte.',
+          'Promenljive sa opsezima, okruženja i provere bez koda; JavaScript skripte planirane za 0.3.',
       },
       {
         titre: 'Kampanje testova',
@@ -542,7 +607,72 @@ export const applicationsSr: TextesApplications = {
       },
     ],
     legendes: [],
-    presentation: [],
-    fonctions: [],
+    presentation: [
+      'Kodama je namenjena programerima i testerima koji ceo dan pozivaju API-je i žele da njihovi zahtevi ostanu kod njih. Nema naloga, nema timskog prostora u oblaku: kolekcija je obična fascikla, a svaki zahtev mali YAML fajl koji Git čuva u verzijama i koji se lako čita u pregledu koda.',
+      'U svakodnevnom radu sastavite zahtev, pošaljete ga i eho se odmah vraća: list obojen prema statusu, trajanje i telo koje ostaje čitljivo čak i kada je ogromno. Zatim idete dalje: provere bez koda, kampanje ponovljene nad skupom podataka, Staze nacrtane kao dijagram i ista kolekcija u kontinuiranoj integraciji.',
+      'Kodama je još u razvoju: osnova verzije 0.1 je završena, a rad na verziji 1.0 napreduje. AI pomoćnici, isključeni po podrazumevanoj vrednosti, objašnjavaju grešku ili predlažu provere, a vrednosti tajnih promenljivih ostaju im sakrivene. Izvršavanje JavaScript skripti i GraphQL introspekcija planirani su za 0.3.',
+    ],
+    fonctions: [
+      {
+        titre: 'Staze sa tačkama prekida',
+        texte:
+          'Staza povezuje zahteve: korak preuzima token koji je primio prethodni, bira granu ili prolazi kroz listu. Sastavlja se kao dijagram, a zatim pregleda korak po korak, uključujući tačke prekida.',
+        puces: [
+          'Uslovi, petlje, pauze, dnevnik i podstaze',
+          'Stek i promenljive uživo tokom pauze',
+          'Čitljiv .trail.yml fajl, pokreće se i iz CLI-ja',
+        ],
+        legende:
+          'Staza „Inscription d’un administrateur” posle izvršavanja: devet uspešnih koraka i pregled koraka detail.',
+      },
+      {
+        titre: 'Sačuvane i upoređene kampanje',
+        texte:
+          'Ponovo pokrenite fascikle ili zahteve, jednom za svaki red CSV ili JSON fajla. Kampanja se čuva uz kolekciju, a svako pokretanje se poredi sa prethodnim: novi neuspesi, zahtevi koji usporavaju.',
+        puces: [
+          'Fajl .campaign.yml u verzijama uz kolekciju',
+          'Samostalni HTML i JUnit izveštaji',
+          'Ista kampanja na komandnoj liniji',
+        ],
+        legende:
+          'Dva pokretanja kampanje „Recette des utilisateurs” upoređena: uspesi, neuspesi, trajanje i nestala slanja.',
+      },
+      {
+        titre: 'Testovi bez pisanja koda',
+        texte:
+          'Svaki zahtev nosi svoje provere: status, trajanje, zaglavlje, JSONPath polje ili JSON šemu. Proveravaju se pri svakom slanju, a vrednosti preuzete iz odgovora koriste sledeći zahtevi, kao token za prijavu.',
+        puces: [
+          'Jednako, sadrži, regularni izraz, dužina, tip…',
+          'JSON šema: svako odstupanje sa svojom putanjom',
+          'Token preuzet iz odgovora, ostaje sakriven',
+        ],
+        legende:
+          '„Créer un utilisateur”: tri uspešne provere, uključujući JSON šemu, i identifikator preuzet iz odgovora.',
+      },
+      {
+        titre: 'Pregledač za ogromne odgovore',
+        texte:
+          'Čak i odgovor od nekoliko megabajta ostaje gladak: crtaju se samo vidljivi redovi. JSONPath filter zadržava samo korisne vrednosti, a hronologija razlaže DNS, povezivanje, TLS i čekanje servera.',
+        puces: [
+          'Pretraga, skupljanje blokova, kopiranje putanje vrednosti',
+          'Pregled HTML stranica i slika',
+          'Primljeni kolačići i zahtev koji je zaista poslat',
+        ],
+        legende:
+          'Odgovor od 20.000 artikala filtriran izrazom $.items[*].name: pronađeno 20.000 vrednosti, prikazanih u istom pregledaču.',
+      },
+      {
+        titre: 'Uvoz, izvoz i dokumentacija',
+        texte:
+          'Postman, Insomnia ili Bruno kolekcija, OpenAPI definicija ili HAR snimak postaju Kodama fajlovi, uz izveštaj o onome što još treba uraditi. Nijedna tajna se ne upisuje kao običan tekst.',
+        puces: [
+          'Izvoz u OpenAPI i samostalna HTML dokumentacija',
+          'Primeri koda: cURL, C#, Python, Go…',
+          'Kolekcija ažurirana iz svoje OpenAPI definicije',
+        ],
+        legende:
+          'Izveštaj o uvozu Postman kolekcije: tajne za unos, OAuth2 još nije podržan, skripte sačuvane.',
+      },
+    ],
   },
 };

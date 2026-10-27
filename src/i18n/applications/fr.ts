@@ -313,8 +313,73 @@ export const applicationsFr: TextesApplications = {
       'Le même build en diagramme',
       'Des étapes exécutées en parallèle',
     ],
-    presentation: [],
-    fonctions: [],
+    presentation: [
+      'Makeneko s’adresse à ceux qui fabriquent des logiciels de bureau et veulent un build lisible : compiler, tester, analyser, empaqueter puis déployer, étape par étape. Chaque étape a son nom, sa condition et son comportement en cas d’échec ; on voit d’un coup d’œil ce qui va se passer, et ce qui s’est passé.',
+      'Au quotidien, on construit tout le projet ou une partie, on le valide avant de lancer, on suit la sortie en direct et, quand une étape résiste, on pose un point d’arrêt pour l’examiner. Les étapes de nettoyage s’exécutent toujours, et chaque build laisse son journal.',
+      'L’esprit reste celui de Visual Build Pro, dont les projets .bld s’ouvrent directement, mais sur Windows, macOS et Linux, avec un moteur Rust partagé par l’application et la ligne de commande : le build lancé sur votre poste est le même que celui de Jenkins, Bamboo ou Azure DevOps.',
+    ],
+    fonctions: [
+      {
+        titre: 'Un débogueur pour le build',
+        texte:
+          'Comme dans Visual Studio, un point d’arrêt met le build en pause avant une étape, avant même sa condition. On avance ensuite pas à pas, en entrant au besoin dans un groupe, une sous-routine ou un projet imbriqué.',
+        puces: [
+          'Pile d’appels jusqu’à l’étape en cours',
+          'Espions : macros visibles, valeurs changées en rouge',
+          'Secrets toujours masqués, même en pause',
+        ],
+        legende:
+          'Un build en pause sur un point d’arrêt, dans une boucle : flèche sur l’étape « Comparer », et onglet Espions où les macros changées depuis la pause précédente sont en rouge.',
+      },
+      {
+        titre: 'Des macros partout',
+        texte:
+          'Une valeur qui change s’écrit une fois, en %NOM%, dans n’importe quel champ, avec sa valeur développée sous les yeux. Le bouton % ouvre un sélecteur qui cherche par nom ou par valeur, portée par portée.',
+        puces: [
+          'Cinq portées, des temporaires aux macros système',
+          'Catégories reprises de Visual Build Pro',
+          'Expressions $[ … ] : dates, calculs, JSONPath',
+        ],
+        legende:
+          'L’onglet Macros d’un projet importé de Visual Build Pro : macros rangées par catégorie, secret vide à renseigner, expression $[ split(…) ] et valeurs effectives.',
+      },
+      {
+        titre: 'Valider avant de construire',
+        texte:
+          'Sans rien exécuter, la validation repère les identifiants, noms de macros et conditions invalides, les sous-routines introuvables, puis les macros fournies par personne et les secrets vides. Tout s’affiche dans le panneau Problèmes.',
+        puces: [
+          'Erreurs du compilateur listées une fois, avec leur étape',
+          'Remarques d’import à cocher au fil des corrections',
+          'Prérequis : programmes, Windows, machines joignables',
+        ],
+        legende:
+          'Le panneau Problèmes après une validation : un secret vide à renseigner, et les remarques de l’import d’un projet Visual Build Pro, à cocher.',
+      },
+      {
+        titre: 'Appels d’API OpenAPI',
+        texte:
+          'L’étape « Appel d’API » lit la documentation OpenAPI d’une API REST, celle de GitHub comprise, et propose ses opérations dans une liste, avec leurs paramètres. Les réponses JSON nourrissent ensuite macros, conditions et boucles.',
+        puces: [
+          'Jeton, Basic ou clé d’API, depuis une macro secrète',
+          'Pages suivantes réunies, attente sur limite de débit',
+          'Valeurs extraites par JSONPath, comparaison JSON',
+        ],
+        legende:
+          'Une étape « Appel d’API » du projet d’exemple GitHub : recherche « repos/ » parmi les opérations de la documentation, avec la méthode et le résumé de chacune.',
+      },
+      {
+        titre: 'Vers des pipelines natifs',
+        texte:
+          'Un projet devient un pipeline Azure DevOps ou un workflow GitHub Actions : chaque étape passe en tâche native quand c’est possible, sinon en script PowerShell, et en dernier recours en appel à Makeneko sur l’agent.',
+        puces: [
+          'Rapport : natives, scripts, à reprendre, serveur dédié',
+          'VBScript traduit en PowerShell lisible',
+          'Tout un dossier de .bld converti d’un coup',
+        ],
+        legende:
+          'L’assistant de migration vers Azure DevOps : agents choisis d’après l’analyse, et rapport qui classe chaque étape et conseille un serveur dédié.',
+      },
+    ],
   },
   snapitachi: {
     traduction: 'la belette',
@@ -540,7 +605,7 @@ export const applicationsFr: TextesApplications = {
       {
         titre: 'REST et GraphQL',
         texte:
-          'Variables à portées, environnements, assertions sans code et scripts JavaScript isolés.',
+          'Variables à portées, environnements et assertions sans code ; scripts JavaScript prévus pour la 0.3.',
       },
       {
         titre: 'Campagnes de tests',
@@ -557,7 +622,72 @@ export const applicationsFr: TextesApplications = {
       },
     ],
     legendes: [],
-    presentation: [],
-    fonctions: [],
+    presentation: [
+      'Kodama s’adresse aux développeurs et aux testeurs qui appellent des API toute la journée et veulent garder leurs requêtes chez eux. Pas de compte à créer, pas d’espace d’équipe dans le cloud : une collection est un simple dossier, chaque requête un petit fichier YAML que Git versionne et qu’une revue de code relit sans effort.',
+      'Au quotidien, on compose une requête, on l’envoie, et l’écho revient aussitôt : une feuille colorée selon le statut, la durée et un corps lisible même quand il pèse lourd. Puis on enchaîne : des assertions sans code, des campagnes rejouées sur un jeu de données, des Sentiers dessinés en diagramme, et la même collection en intégration continue.',
+      'Kodama est encore en développement : le socle de la version 0.1 est complet et la v1.0 avance. Des aides IA, désactivées par défaut, expliquent une erreur ou proposent des assertions, et les valeurs des variables secrètes leur restent masquées. L’exécution des scripts JavaScript et l’introspection GraphQL sont prévues pour la 0.3.',
+    ],
+    fonctions: [
+      {
+        titre: 'Sentiers dessinés et débogués',
+        texte:
+          'Un Sentier enchaîne des requêtes : une étape reprend le jeton reçu par la précédente, choisit une branche ou boucle sur une liste. On le compose en diagramme, puis on l’inspecte étape par étape, points d’arrêt compris.',
+        puces: [
+          'Conditions, boucles, pauses, journal et sous-Sentiers',
+          'Pile et variables en direct pendant une pause',
+          'Fichier .trail.yml lisible, lancé aussi en CLI',
+        ],
+        legende:
+          'Le Sentier « Inscription d’un administrateur » après son exécution : neuf étapes réussies, et l’inspection de l’étape detail.',
+      },
+      {
+        titre: 'Campagnes enregistrées et comparées',
+        texte:
+          'Rejouez des dossiers ou des requêtes, une fois par ligne d’un fichier CSV ou JSON. La campagne s’enregistre avec la collection, et chaque passage se compare au précédent : nouveaux échecs, requêtes qui ralentissent.',
+        puces: [
+          'Fichier .campaign.yml versionné avec la collection',
+          'Rapports HTML autonome et JUnit',
+          'Même campagne en ligne de commande',
+        ],
+        legende:
+          'Deux passages de la campagne « Recette des utilisateurs » comparés : réussites, échecs, durée et envois disparus.',
+      },
+      {
+        titre: 'Tests sans écrire de code',
+        texte:
+          'Chaque requête porte ses assertions : statut, durée, en-tête, champ JSONPath ou schéma JSON. Elles sont vérifiées à chaque envoi, et les valeurs reprises de la réponse alimentent les requêtes suivantes, comme un jeton de connexion.',
+        puces: [
+          'Égale, contient, expression régulière, longueur, type…',
+          'Schéma JSON : chaque écart avec son chemin',
+          'Jeton repris de la réponse, gardé masqué',
+        ],
+        legende:
+          '« Créer un utilisateur » : trois assertions réussies, dont le schéma JSON, et l’identifiant repris de la réponse.',
+      },
+      {
+        titre: 'Visualiseur pour grosses réponses',
+        texte:
+          'Même une réponse de plusieurs mégaoctets reste fluide : seules les lignes visibles sont dessinées. Un filtre JSONPath ne garde que les valeurs utiles, et la chronologie détaille DNS, connexion, TLS et attente du serveur.',
+        puces: [
+          'Recherche, blocs repliables, chemin d’une valeur copié',
+          'Aperçu des pages HTML et des images',
+          'Cookies reçus et requête réellement envoyée',
+        ],
+        legende:
+          'Une réponse de 20 000 articles filtrée par $.items[*].name : 20 000 valeurs trouvées, affichées dans le même visualiseur.',
+      },
+      {
+        titre: 'Imports, exports et documentation',
+        texte:
+          'Une collection Postman, Insomnia ou Bruno, une définition OpenAPI ou un enregistrement HAR deviennent des fichiers Kodama, avec un rapport de ce qui reste à faire. Aucun secret n’est écrit en clair.',
+        puces: [
+          'Export OpenAPI et documentation HTML autonome',
+          'Exemples de code : cURL, C#, Python, Go…',
+          'Collection mise à jour depuis sa définition OpenAPI',
+        ],
+        legende:
+          'Le rapport d’import d’une collection Postman : secrets à renseigner, OAuth2 pas encore pris en charge, scripts gardés.',
+      },
+    ],
   },
 };
