@@ -1,4 +1,4 @@
-# Publication du site, installateurs compris, sur GitHub Pages et/ou chez un hébergeur (FTP) :
+# Publication du site, installateurs compris, sur GitHub Pages et/ou chez un hébergeur (SFTP, FTP) :
 # 1. les installateurs des releases des applications sont recopiés dans
 #    public/telechargements/ (scripts/recuperer-releases.mjs, dépôts : scripts/depots.json) ;
 # 2. le site est construit (le manifeste des téléchargements avec lui) et déployé.
@@ -13,10 +13,11 @@
 # - variable MAX_VERSIONS (facultative) : versions gardées par application, 1 par défaut
 #   (GitHub Pages refuse un site de plus de 1 Go).
 #
-# Hébergeur (facultatif, voir README.md, « Publication chez un hébergeur ») : déploiement FTPS
-# incrémental (scripts/deployer.mjs) dès que la variable FTP_SERVEUR existe ;
-# - variables FTP_SERVEUR, FTP_DOSSIER (`www`, `public_html`…), FTP_TLS (facultative) ;
-# - secrets FTP_UTILISATEUR, FTP_MOT_DE_PASSE ;
+# Hébergeur (facultatif, voir README.md, « Publication chez un hébergeur ») : déploiement SFTP
+# ou FTPS incrémental (scripts/deployer.mjs) dès que la variable FTP_SERVEUR existe ;
+# - variables FTP_SERVEUR (`sftp://…` ou `ftp.…`), FTP_DOSSIER (`www`, `public_html`…),
+#   FTP_EMPREINTE (SFTP : clé du serveur), FTP_TLS (FTP, facultative) ;
+# - secrets FTP_UTILISATEUR, FTP_MOT_DE_PASSE ou (SFTP) FTP_CLE et FTP_CLE_PHRASE ;
 # - variable GITHUB_PAGES = `non` pour ne plus publier sur GitHub Pages.
 name: Publication
 
@@ -97,8 +98,11 @@ jobs:
           FTP_SERVEUR: ${{ vars.FTP_SERVEUR }}
           FTP_DOSSIER: ${{ vars.FTP_DOSSIER }}
           FTP_TLS: ${{ vars.FTP_TLS }}
+          FTP_EMPREINTE: ${{ vars.FTP_EMPREINTE }}
           FTP_UTILISATEUR: ${{ secrets.FTP_UTILISATEUR }}
           FTP_MOT_DE_PASSE: ${{ secrets.FTP_MOT_DE_PASSE }}
+          FTP_CLE: ${{ secrets.FTP_CLE }}
+          FTP_CLE_PHRASE: ${{ secrets.FTP_CLE_PHRASE }}
         run: npm run deployer
 
       - uses: actions/configure-pages@v5

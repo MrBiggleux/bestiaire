@@ -25,10 +25,11 @@ statique, aucune ressource extérieure chargée à l'exécution. Voir README.md.
   (`nettoyerNotes`), historique de toutes les releases (`<app>/historique.json` → manifeste
   `historique`), rendu par `src/lib/markdown.ts` (testé) + `NotesVersion` ; page
   `#/<app>/notes` (`PageNotes`). Dépôt privé, minutes Actions comptées : pas
-  d'autre déclencheur sans demande. Hébergeur : déploiement FTPS incrémental
-  (`scripts/deployer.mjs`, plan testé dans `scripts/lib/deploiement.mjs`) si la variable
+  d'autre déclencheur sans demande. Hébergeur : déploiement SFTP ou FTPS incrémental
+  (`scripts/deployer.mjs`, connexions dans `scripts/lib/transports.mjs`, plan testé dans
+  `scripts/lib/deploiement.mjs` ; SFTP : clé du serveur vérifiée par `FTP_EMPREINTE`) si la variable
   `FTP_SERVEUR` existe, GitHub Pages coupé par `GITHUB_PAGES=non` ; `npm run paquet` produit
-  un zip de `dist/` (`scripts/lib/zip.mjs`, sans dépendance). Mot de passe FTP : secret
+  un zip de `dist/` (`scripts/lib/zip.mjs`, sans dépendance). Mot de passe ou clé : secret
   Actions ou saisie au clavier, jamais dans un fichier.
 - Thèmes : `data-kind` (`dark` / `light`) sur <html>, comme les applications de la suite ;
   couleurs uniquement dans `src/styles/themes.css` (palette, `[data-app]` pour le dégradé de

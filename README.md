@@ -111,25 +111,38 @@ l'hébergeur (`www`, `public_html`…), à la racine d'un domaine ou dans un sou
 
 ### Automatique, à chaque publication
 
-Le workflow de publication déploie aussi par FTP chiffré (FTPS) dès que la variable
-`FTP_SERVEUR` existe (`scripts/deployer.mjs`). Dans **Settings → Secrets and variables →
-Actions** :
+Le workflow de publication déploie aussi chez l'hébergeur, par SFTP (SSH, à préférer) ou par
+FTP chiffré (FTPS), dès que la variable `FTP_SERVEUR` existe (`scripts/deployer.mjs`). Dans
+**Settings → Secrets and variables → Actions** :
 
-| Nom                | Où       | Valeur                                                                                   |
-| ------------------ | -------- | ---------------------------------------------------------------------------------------- |
-| `FTP_SERVEUR`      | Variable | `ftp.exemple.fr` (ou `ftp.exemple.fr:2121`)                                              |
-| `FTP_DOSSIER`      | Variable | dossier du site chez l'hébergeur : `www`, `public_html`… (sa racine si absente)          |
-| `FTP_TLS`          | Variable | facultative : `explicite` (défaut, port 21), `implicite` (port 990), `aucun` (en clair)  |
-| `FTP_UTILISATEUR`  | Secret   | identifiant FTP                                                                          |
-| `FTP_MOT_DE_PASSE` | Secret   | mot de passe FTP                                                                         |
-| `GITHUB_PAGES`     | Variable | `non` pour ne plus publier sur GitHub Pages (la limite de 1 Go ne s'applique alors plus) |
+| Nom                | Où       | Valeur                                                                                       |
+| ------------------ | -------- | -------------------------------------------------------------------------------------------- |
+| `FTP_SERVEUR`      | Variable | `sftp://ssh.exemple.fr` (SFTP, `:port` si besoin) ou `ftp.exemple.fr` (FTP)                  |
+| `FTP_DOSSIER`      | Variable | dossier du site, relatif au dossier de connexion : `www`, `public_html`…                     |
+| `FTP_UTILISATEUR`  | Secret   | identifiant                                                                                  |
+| `FTP_MOT_DE_PASSE` | Secret   | mot de passe (SFTP : ou bien une clé, ci-dessous)                                            |
+| `FTP_EMPREINTE`    | Variable | SFTP : empreinte de la clé du serveur, `SHA256:…` (voir plus bas), obligatoire               |
+| `FTP_CLE`          | Secret   | SFTP, facultatif : clé privée (contenu complet) à la place du mot de passe                   |
+| `FTP_CLE_PHRASE`   | Secret   | SFTP, facultatif : phrase de passe de cette clé                                              |
+| `FTP_TLS`          | Variable | FTP, facultative : `explicite` (défaut, port 21), `implicite` (port 990), `aucun` (en clair) |
+| `GITHUB_PAGES`     | Variable | `non` pour ne plus publier sur GitHub Pages (la limite de 1 Go ne s'applique alors plus)     |
+
+**Empreinte du serveur SFTP** : elle garantit que le mot de passe ou la clé ne partent que
+vers le vrai serveur. L'hébergeur la donne souvent dans son espace client ; sinon,
+`ssh-keyscan ssh.exemple.fr | ssh-keygen -lf -` l'affiche (à comparer avec celle de
+l'hébergeur), et `npm run deployer` en local la montre à la première connexion. Plusieurs
+empreintes peuvent être séparées par des virgules.
+
+**Clé SSH dédiée** (plutôt qu'un mot de passe) : `ssh-keygen -t ed25519 -f bestiaire-deploi`,
+déclarer `bestiaire-deploi.pub` chez l'hébergeur (clés SSH autorisées), copier le contenu de
+`bestiaire-deploi` dans le secret `FTP_CLE`, puis supprimer ce fichier du poste.
 
 L'envoi est incrémental : l'empreinte de chaque fichier envoyé est gardée chez l'hébergeur
 (`.deploiement-bestiaire.json`), et seuls les fichiers nouveaux ou modifiés repartent (les
 installateurs déjà en ligne ne sont pas renvoyés), les pages en dernier. Ne sont supprimés que
 les fichiers d'un déploiement précédent qui n'existent plus : un `.htaccess` ou tout autre
-fichier déposé à la main n'est jamais touché. Le certificat du serveur est vérifié : utiliser le
-nom que l'hébergeur indique pour le FTP (celui de son certificat).
+fichier déposé à la main n'est jamais touché. En FTPS, le certificat du serveur est vérifié :
+utiliser le nom que l'hébergeur indique pour le FTP (celui de son certificat).
 
 ### À la main
 
@@ -144,13 +157,15 @@ pas dans `FTP_MOT_DE_PASSE`) :
 
 ```sh
 npm run build
-FTP_SERVEUR=ftp.exemple.fr FTP_UTILISATEUR=… FTP_DOSSIER=www npm run deployer -- --essai
-FTP_SERVEUR=ftp.exemple.fr FTP_UTILISATEUR=… FTP_DOSSIER=www npm run deployer
+FTP_SERVEUR=sftp://ssh.exemple.fr FTP_UTILISATEUR=… FTP_DOSSIER=www npm run deployer -- --essai
+FTP_SERVEUR=sftp://ssh.exemple.fr FTP_UTILISATEUR=… FTP_DOSSIER=www npm run deployer
 ```
 
-Sous Windows (PowerShell) : `$env:FTP_SERVEUR = 'ftp.exemple.fr'`, etc., puis
+Sous Windows (PowerShell) : `$env:FTP_SERVEUR = 'sftp://ssh.exemple.fr'`, etc., puis
 `npm run deployer`. `--essai` affiche ce qui serait envoyé et supprimé sans rien changer ;
-`--tout` renvoie tous les fichiers.
+`--tout` renvoie tous les fichiers ; `--cle <fichier>` se connecte en SFTP avec une clé
+privée. Sans `FTP_EMPREINTE`, l'empreinte du serveur SFTP est affichée et la connexion
+demande confirmation.
 
 ## Ajouter une application à la suite
 
