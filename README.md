@@ -45,6 +45,11 @@ npm run build      # site prêt à déployer dans dist/
 npm run preview    # sert dist/ pour vérifier la version construite
 ```
 
+Pour voir aussi les applications masquées (`visible: false`) pendant le développement, sans
+modifier `src/data/applications.ts` : créer `.env.development.local` (non suivi par Git) avec
+la ligne `VITE_APPS_MASQUEES=1`, puis relancer `npm run dev`. Le site construit ne les montre
+jamais.
+
 Vérifications :
 
 ```sh

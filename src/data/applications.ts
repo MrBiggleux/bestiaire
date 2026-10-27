@@ -9,7 +9,8 @@
  *
  * Masquer une application du site (sans toucher à ses releases) : `visible: false`. Elle
  * disparaît alors de l'accueil, des pages, des téléchargements, du pied de page et du logo ;
- * son adresse (`#/<id>`) mène à la page introuvable.
+ * son adresse (`#/<id>`) mène à la page introuvable. Pour la voir quand même en local, voir
+ * `afficherMasquees` plus bas.
  *
  * Nouvelle application : son entrée ici, ses textes dans les trois langues, son icône dans
  * public/apps/<id>.svg, ses couleurs dans themes.css, son dépôt dans scripts/depots.json.
@@ -287,8 +288,15 @@ export const APPLICATIONS: DonneesApplication[] = [
   },
 ];
 
+/**
+ * En développement seulement, `VITE_APPS_MASQUEES=1` dans `.env.development.local` (non suivi
+ * par Git) affiche aussi les applications masquées, sans modifier ce fichier. Le site construit
+ * (`npm run build`) et les tests ne lisent jamais ce réglage.
+ */
+const afficherMasquees = import.meta.env.DEV && import.meta.env.VITE_APPS_MASQUEES === '1';
+
 /** Applications présentées sur le site, dans l'ordre d'affichage. */
-export const APPLICATIONS_VISIBLES = APPLICATIONS.filter((app) => app.visible);
+export const APPLICATIONS_VISIBLES = APPLICATIONS.filter((app) => app.visible || afficherMasquees);
 
 /** Réunit les données d'une application et ses textes dans une langue. */
 export function avecTextes(donnees: DonneesApplication, textes: TextesApplication): Application {
