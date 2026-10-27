@@ -60,7 +60,15 @@ export type IconePoint =
   | 'requete'
   | 'campagnes'
   | 'sentiers'
-  | 'terminal';
+  | 'terminal'
+  | 'layout-dashboard'
+  | 'git-compare'
+  | 'git-merge'
+  | 'square-kanban'
+  | 'square-terminal'
+  | 'sheet'
+  | 'keyboard'
+  | 'images';
 
 /** Ce qui ne dépend pas de la langue. */
 export interface DonneesApplication {
@@ -78,6 +86,8 @@ export interface DonneesApplication {
   visible: boolean;
   /** Fichiers de public/captures/, dans l'ordre des légendes. */
   captures: string[];
+  /** Fonctions clés, dans l'ordre des textes `fonctions` : icône et capture qui l'illustre. */
+  fonctions: { icone: IconePoint; capture: string | null }[];
 }
 
 /** Textes d'une application dans une langue. */
@@ -93,6 +103,10 @@ export interface TextesApplication {
   points: { titre: string; texte: string }[];
   /** Une par fichier de `captures`. */
   legendes: string[];
+  /** Quelques paragraphes qui étoffent la description. */
+  presentation: string[];
+  /** Une par entrée de `fonctions` des données ; `legende` décrit sa capture. */
+  fonctions: { titre: string; texte: string; puces: string[]; legende: string }[];
 }
 
 export type TextesApplications = Record<AppId, TextesApplication>;
@@ -108,13 +122,23 @@ export interface Capture {
   legende: string;
 }
 
+export interface Fonction {
+  icone: IconePoint;
+  titre: string;
+  texte: string;
+  puces: string[];
+  /** `null` : pas encore de capture, une illustration la remplace. */
+  capture: Capture | null;
+}
+
 /** Une application avec ses textes dans la langue courante. */
 export interface Application
   extends
-    Omit<DonneesApplication, 'icones' | 'captures'>,
-    Omit<TextesApplication, 'points' | 'legendes'> {
+    Omit<DonneesApplication, 'icones' | 'captures' | 'fonctions'>,
+    Omit<TextesApplication, 'points' | 'legendes' | 'fonctions'> {
   points: PointFort[];
   captures: Capture[];
+  fonctions: Fonction[];
 }
 
 export const APPLICATIONS: DonneesApplication[] = [
@@ -129,6 +153,13 @@ export const APPLICATIONS: DonneesApplication[] = [
     statut: 'disponible',
     visible: true,
     captures: ['gitsune-graphe.webp', 'gitsune-pull-requests.webp'],
+    fonctions: [
+      { icone: 'layout-dashboard', capture: 'gitsune-accueil.webp' },
+      { icone: 'git-compare', capture: 'gitsune-diff.webp' },
+      { icone: 'blocs', capture: 'gitsune-indexation.webp' },
+      { icone: 'git-merge', capture: 'gitsune-conflits.webp' },
+      { icone: 'square-kanban', capture: 'gitsune-tableau.webp' },
+    ],
   },
   {
     id: 'datanuki',
@@ -141,6 +172,13 @@ export const APPLICATIONS: DonneesApplication[] = [
     statut: 'disponible',
     visible: true,
     captures: ['datanuki-accueil.webp', 'datanuki-diagramme.webp', 'datanuki-plan.webp'],
+    fonctions: [
+      { icone: 'feuille', capture: 'datanuki-completion.webp' },
+      { icone: 'square-terminal', capture: 'datanuki-sqlplus.webp' },
+      { icone: 'sheet', capture: 'datanuki-resultats.webp' },
+      { icone: 'conception', capture: 'datanuki-conception-table.webp' },
+      { icone: 'entites', capture: 'datanuki-entity-framework.webp' },
+    ],
   },
   {
     id: 'loginu',
@@ -153,6 +191,7 @@ export const APPLICATIONS: DonneesApplication[] = [
     statut: 'disponible',
     visible: true,
     captures: ['loginu-vue-multi-sources.webp', 'loginu-detail.webp'],
+    fonctions: [],
   },
   {
     id: 'makeneko',
@@ -165,6 +204,7 @@ export const APPLICATIONS: DonneesApplication[] = [
     statut: 'disponible',
     visible: true,
     captures: ['makeneko-arbre.webp', 'makeneko-diagramme.webp', 'makeneko-parallele.webp'],
+    fonctions: [],
   },
   {
     id: 'snapitachi',
@@ -177,6 +217,13 @@ export const APPLICATIONS: DonneesApplication[] = [
     statut: 'developpement',
     visible: true,
     captures: [],
+    fonctions: [
+      { icone: 'rapide', capture: null },
+      { icone: 'loupe', capture: null },
+      { icone: 'editeur', capture: null },
+      { icone: 'bibliotheque', capture: null },
+      { icone: 'keyboard', capture: null },
+    ],
   },
   {
     id: 'galerisu',
@@ -190,6 +237,13 @@ export const APPLICATIONS: DonneesApplication[] = [
     // Masquée pour le moment, même si des releases existent déjà.
     visible: false,
     captures: [],
+    fonctions: [
+      { icone: 'import', capture: null },
+      { icone: 'doublons', capture: null },
+      { icone: 'regles', capture: null },
+      { icone: 'images', capture: null },
+      { icone: 'chiffrement', capture: null },
+    ],
   },
   {
     id: 'kodama',
@@ -204,6 +258,7 @@ export const APPLICATIONS: DonneesApplication[] = [
     // Masqué tant que la première version (MVP 0.1) n'est pas sortie.
     visible: false,
     captures: [],
+    fonctions: [],
   },
 ];
 
@@ -212,7 +267,7 @@ export const APPLICATIONS_VISIBLES = APPLICATIONS.filter((app) => app.visible);
 
 /** Réunit les données d'une application et ses textes dans une langue. */
 export function avecTextes(donnees: DonneesApplication, textes: TextesApplication): Application {
-  const { icones, captures, ...reste } = donnees;
+  const { icones, captures, fonctions, ...reste } = donnees;
   return {
     ...reste,
     traduction: textes.traduction,
@@ -222,5 +277,16 @@ export function avecTextes(donnees: DonneesApplication, textes: TextesApplicatio
     description: textes.description,
     points: icones.map((icone, i) => ({ icone, ...textes.points[i] })),
     captures: captures.map((fichier, i) => ({ fichier, legende: textes.legendes[i] ?? '' })),
+    presentation: textes.presentation,
+    fonctions: fonctions.map(({ icone, capture }, i) => {
+      const { titre, texte, puces, legende } = textes.fonctions[i];
+      return {
+        icone,
+        titre,
+        texte,
+        puces,
+        capture: capture ? { fichier: capture, legende } : null,
+      };
+    }),
   };
 }

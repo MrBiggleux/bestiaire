@@ -23,7 +23,7 @@ export const applicationsSr: TextesApplications = {
       {
         titre: 'Pull requestovi i issue-i',
         texte:
-          'GitHub, Azure DevOps, GitLab i Bitbucket: pregledi, CI provere, table sa prevlačenjem.',
+          'Pull requestovi na GitHub-u, Azure DevOps-u i GitLab-u (pregledi, CI provere); issues i na Bitbucket-u; table sa prevlačenjem.',
       },
       {
         titre: 'Više naloga i SSH',
@@ -42,6 +42,71 @@ export const applicationsSr: TextesApplications = {
       },
     ],
     legendes: ['Graf komitova i detalji komita', 'Pull requestovi, uključujući nizove PR-ova'],
+    presentation: [
+      'Gitsune je za one koji dane provode u Gitu: programere, zadužene za izdanja, timove koji žongliraju između GitHuba, Azure DevOpsa i GitLaba. Svaki repozitorijum se otvara u svojoj kartici, sa grafom, granama i izmenama pred očima, a početni ekran podseća gde ste stali: šta još treba komitovati, povući ili poslati.',
+      'Svakog dana štedi skakanje tamo-amo: indeksira se jedan blok umesto celog fajla, konflikt se rešava bez spoljnog editora, pregledi i CI provere prate se bez otvaranja pregledača. Rizični potezi, poput brisanja zaštićene grane ili prinudnog slanja na nju, uvek traže potvrdu.',
+      'Brz i lokalan: mehanizam u Rustu ima ugrađen Git, ništa drugo ne treba instalirati, a interfejs ostaje gladak i na repozitorijumu od 50.000 komitova. Tokeni miruju u sistemskom privesku ključeva. Doterane teme, paleta komandi, ugrađena pomoć na francuskom, engleskom i srpskom: Git klijent koji je prijatno držati otvorenim.',
+    ],
+    fonctions: [
+      {
+        titre: 'Sve na prvi pogled',
+        texte:
+          'Početni ekran okuplja zakačene i nedavne repozitorijume, sa njihovom granom, izmenjenim fajlovima i komitovima ispred ili iza, pored vaših komitova u poslednjoj nedelji i mesecu.',
+        puces: [
+          'Radni prostori prikazani po strukturi foldera',
+          'Kartice u grupama, sa bojama i oznakama, kao u Chromiumu',
+          'Niz dana i mapa aktivnosti za dvanaest nedelja',
+        ],
+        legende:
+          'Početni ekran Gitsunea: statistika komitova, zakačeni i nedavni repozitorijumi, radni prostor.',
+      },
+      {
+        titre: 'Precizna istorija i diff',
+        texte:
+          'Potražite komit po poruci, autoru ili SHA, suzite graf na jednu granu, pa otvorite svaki izmenjeni fajl kao diff u liniji ili uporedo, sa isticanjem sintakse i podesivim kontekstom.',
+        puces: [
+          'Povezani issue-i i pull requestovi u detaljima',
+          'Kretanje tastaturom između izmena i fajlova',
+          'Statistika repozitorijuma: autori, aktivnost, radni sati',
+        ],
+        legende:
+          'Uporedni diff fajla, pored detalja potpisanog komita i njegovih povezanih issue-a.',
+      },
+      {
+        titre: 'Pažljivo sastavljeni komitovi',
+        texte:
+          'Indeksirajte ceo fajl ili samo neke njegove blokove, odbacite one kojima tu nije mesto, pa napišite poruku proverenu po konvenciji repozitorijuma pre komita, ili komita i slanja odjednom.',
+        puces: [
+          'Tip Conventional Commits dopunjen sa tastature',
+          'Provera pravopisa u porukama komitova',
+          'Amend i potpisivanje OpenPGP, SSH ili X.509',
+        ],
+        legende:
+          'Izmenjeni fajl indeksiran blok po blok, sa porukom komita prepoznatom kao ispravnom.',
+      },
+      {
+        titre: 'Konflikti rešeni na licu mesta',
+        texte:
+          'Kada se merge, rebase ili cherry-pick zaustavi, traka to javlja, a pomoćnik prolazi kroz konflikte jedan po jedan: naša, njihova, obe ili osnovna verzija, uz rezultat koji se može ručno menjati.',
+        puces: [
+          'Nastavak, preskakanje ili prekid tekuće operacije',
+          'Obe verzije, bilo kojim redosledom',
+          'Fajl indeksiran čim se označi kao rešen',
+        ],
+        legende: 'Pomoćnik za rešavanje konfliktnog merge-a, sa obe verzije zadržane u rezultatu.',
+      },
+      {
+        titre: 'Issue-i i table tima',
+        texte:
+          'Issue-i sa GitHuba, GitLaba, Azure Boardsa i Bitbucketa filtriraju se, komentarišu i otvaraju bez napuštanja Gitsunea; kartice na GitHub Projects, GitLab tablama i Azure Boardsu pomeraju se prevlačenjem.',
+        puces: [
+          'Filteri po stanju, oznakama i „dodeljeni meni”',
+          'Zatvaranje kao završen ili neplaniran',
+          'Grana napravljena direktno za issue',
+        ],
+        legende: 'GitHub Projects tabla demo repozitorijuma, sa kolonama Todo, In progress i Done.',
+      },
+    ],
   },
   datanuki: {
     traduction: 'rakunopas',
@@ -84,6 +149,72 @@ export const applicationsSr: TextesApplications = {
       'Dijagram tabela i njihovih veza',
       'Plan izvršavanja SQL Server upita',
     ],
+    presentation: [
+      'Datanuki je namenjen svima koji dane provode u bazama podataka: programerima, administratorima, analitičarima. SQL Server u kancelariji, PostgreSQL na projektu, stara Oracle baza koju treba održavati, DuckDB fajl za brzu analizu: sve se otvara u istom prozoru, istim pokretima, bez menjanja alata i navika.',
+      'U svakodnevnom radu ne smeta. Kartice i SQL radni listovi vraćaju se pri sledećem pokretanju, tamo gde ste ih ostavili; konekcije se slažu po fasciklama i boje, produkcija crvenom; mreža rezultata ostaje glatka i na dugim spiskovima. A lozinke nikad ne napuštaju sistemski privezak ključeva.',
+      'Njegov duh je duh SQL Developera, samo lakši i elegantniji. Mehanizam napisan u Rustu izvršava upite, doteran interfejs nosi Darcula, Nord, Solarized ili sopstvene boje, a paneli se usidravaju gde god želite, kao u Visual Studiju. Govori francuski, engleski i srpski.',
+    ],
+    fonctions: [
+      {
+        titre: 'Editor koji čita upit',
+        texte:
+          'Automatsko dovršavanje nudi ono što ima smisla na mestu kursora: kolone spojenih tabela posle WHERE ili ON, kolone ciljne tabele posle UPDATE … SET, a tabele posle FROM ili JOIN.',
+        puces: [
+          'Bojenje sintakse prema dijalektu baze',
+          'Naredba koja će se izvršiti unapred istaknuta',
+          'Radni listovi i kartice vraćeni pri sledećem pokretanju',
+        ],
+        legende:
+          'PostgreSQL radni list: posle WHERE, dovršavanje nudi kolone tabela customers i orders, iznad rezultata prethodnog upita.',
+      },
+      {
+        titre: 'Oracle skripte kao u SQL*Plusu',
+        texte:
+          'SQL*Plus skripte se izvršavaju takve kakve jesu: PROMPT se ispisuje u konzoli, promenljive zamene traže se kada nedostaju, a skripte pozvane sa @fajl izvršavaju se redom, sa svojim argumentima.',
+        puces: [
+          'Podržani DEFINE, ACCEPT, VARIABLE i PRINT',
+          'SPOOL izlaz oblikovan pomoću COLUMN i SET',
+          'PL/SQL greške kompajliranja sa redom i kolonom',
+        ],
+        legende:
+          'SQL*Plus skripta na demo Oracle bazi: konzola prikazuje PROMPT redove, pročitane redove i trajanje svake naredbe.',
+      },
+      {
+        titre: 'Rezultati i transakcije pod kontrolom',
+        texte:
+          'Svaki upit čuva svoju karticu rezultata, do dvadeset njih, pa se SELECT-u vraćate bez ponovnog izvršavanja. U ručnom potvrđivanju, oznaka podseća na izmene na čekanju dok ne izaberete Potvrdi ili Poništi.',
+        puces: [
+          'Izvoz u Excel (.xlsx) i CSV, svi redovi',
+          'Kopiranje vrednosti, reda ili kao INSERT',
+          'Pitanje pre zatvaranja ili izlaska iz aplikacije',
+        ],
+        legende:
+          'Demo PostgreSQL baza u ručnom potvrđivanju: dve kartice rezultata, oznaka transakcije na čekanju i meni za izvoz.',
+      },
+      {
+        titre: 'Dizajn bez pisanja DDL-a',
+        texte:
+          'Prozori za dizajn prave ili menjaju tabele i poglede: kolone, indekse, strane ključeve, CHECK ograničenja. Skripta se piše na dijalektu baze, spremna za izvršavanje ili kopiranje u radni list.',
+        puces: [
+          'Automatsko povećanje prilagođeno svakoj bazi',
+          'Ograničenja SQLite-a i DuckDB-a unapred naznačena',
+          'Funkcije i procedure se izvršavaju sa parametrima',
+        ],
+        legende: 'Izmena tabele orders: dodati kolona i indeks, a ispod njih PostgreSQL skripta.',
+      },
+      {
+        titre: 'Od šeme do Entity Frameworka',
+        texte:
+          'Datanuki pravi EDMX model za Entity Framework 6 sa njegovim T4 šablonima, ili EF Core kod kao dotnet ef dbcontext scaffold. Ažuriranje iz baze čuva preimenovanja napravljena u Visual Studiju.',
+        puces: [
+          'Funkcije i procedure kao metode konteksta',
+          'Dijagram napravljen iz postojećeg EDMX-a',
+          'EDMX fajlove proverava sam Entity Framework 6',
+        ],
+        legende:
+          'Prozor Entity Framework: pravljenje EDMX-a sa tri označene funkcije i procedure i T4 šablonima Visual Studija.',
+      },
+    ],
   },
   loginu: {
     traduction: 'pas',
@@ -125,6 +256,8 @@ export const applicationsSr: TextesApplications = {
       'Dva izvora spojena na jednu vremensku liniju',
       'Detalji događaja i njegova korelacija',
     ],
+    presentation: [],
+    fonctions: [],
   },
   makeneko: {
     traduction: 'mačka',
@@ -168,6 +301,8 @@ export const applicationsSr: TextesApplications = {
       'Isti build kao dijagram',
       'Koraci koji se izvršavaju paralelno',
     ],
+    presentation: [],
+    fonctions: [],
   },
   snapitachi: {
     traduction: 'lasica',
@@ -205,6 +340,68 @@ export const applicationsSr: TextesApplications = {
       },
     ],
     legendes: [],
+    presentation: [
+      'Snapitachi je namenjen onima koji ceo dan snimaju ekran: za tiket, dokumentaciju, uputstvo ili pregled makete. Cilj njegove prve verzije staje u jednu rečenicu: jedna prečica, precizna selekcija, i slika je već u međuspremniku, spremna da je nalepite gde god vam treba.',
+      'Zatim je sve zamišljeno da ostane nadohvat ruke: uređivač za strelice, numerisanje ili zamućivanje onoga što treba, i biblioteka koja čuva svaki snimak zajedno sa aplikacijom i prozorom iz kog potiče. Snimci će biti obični fajlovi, u fascikli po vašem izboru, nikada u zatvorenom formatu.',
+      'Snapitachi je u razvoju, u duhu celog paketa: pre svega brz, uvek lokalan. Zamišljen je da diskretno čeka u sistemskoj traci, bez trošenja procesora u mirovanju i bez ijednog mrežnog zahteva. Windows, macOS i Linux X11 ciljani su u potpunosti; za Wayland je predviđen jednostavniji režim.',
+    ],
+    fonctions: [
+      {
+        titre: 'Od prečice do međuspremnika',
+        texte:
+          'Prozori za selekciju biće pripremljeni unapred: prva verzija cilja manje od 150 ms između prečice i selekcije, a zatim manje od 50 ms da snimljena oblast stigne u međuspremnik.',
+        puces: [
+          'Selekcija unapred učitana na svakom ekranu',
+          'Po režimu: kopiranje, čuvanje ili uređivač',
+          'Trajanje svakog koraka u naprednim podešavanjima',
+        ],
+        legende: '',
+      },
+      {
+        titre: 'Selekcija do piksela',
+        texte:
+          'Predviđeno za prvu verziju: na zamrznutom ekranu oblast se crta, pomera i podešava do piksela strelicama na tastaturi, uz pomoć lupe, dimenzija uživo i privlačenja uz ivice prozora.',
+        puces: [
+          'Pipeta: boja u HEX, RGB ili HSL',
+          'Režim prozora: prelazak mišem, pa klik',
+          'Selekcija koja se proteže preko više ekrana',
+        ],
+        legende: '',
+      },
+      {
+        titre: 'Anotacije bez oštećenja',
+        texte:
+          'Predviđeni uređivač čuva originalnu sliku netaknutom i anotacije beleži odvojeno: snimak ćete moći da otvorite i danima kasnije, da pomerite strelicu ili ispravite tekst, pre izvoza konačne slike.',
+        puces: [
+          'Numerisani koraci, automatski prenumerisani',
+          'Zamućivanje i pikselizacija trajni pri izvozu',
+          'Izvoz u fajl ili u međuspremnik',
+        ],
+        legende: '',
+      },
+      {
+        titre: 'Uredno složeni snimci',
+        texte:
+          'U prvoj verziji svaki snimak biće pravi fajl, nazvan po vašem šablonu, uz aplikaciju, naslov prozora i datum. Lokalni indeks, koji se uvek može ponovo izgraditi, pronaći će ga posle nekoliko otkucanih slova.',
+        puces: [
+          'Šablon imena: datum, aplikacija, naslov, brojač',
+          'Metapodaci upisani i u sam PNG fajl',
+          'Pretraga celog teksta, sortiranje i filteri',
+        ],
+        legende: '',
+      },
+      {
+        titre: 'Uvek nadohvat ruke',
+        texte:
+          'Snapitachi je zamišljen da čeka u sistemskoj traci, bez otvorenog prozora: globalna prečica za svaki režim, odloženo snimanje sa odbrojavanjem i komandna linija za skripte.',
+        puces: [
+          'Zatvaranje prozora ga samo skriva',
+          'Pokretanje sa sistemom, odmah skriven',
+          'Wayland: osnovni režim preko portala',
+        ],
+        legende: '',
+      },
+    ],
   },
   galerisu: {
     traduction: 'veverica',
@@ -243,6 +440,68 @@ export const applicationsSr: TextesApplications = {
       },
     ],
     legendes: [],
+    presentation: [
+      'Galerisu je za one čije se fotografije gomilaju u beskrajnim fasciklama: porodične uspomene, arhive, slike skupljane godinama. Okuplja ih u jednu fototeku, razvrstava po osobama, albumima i tagovima, i pomaže vam da pronađete onu koju tražite bez preturanja po disku.',
+      'Razvrstavanje ide gotovo samo od sebe: pravila čitaju imena fajlova već pri uvozu, duplikati se otkrivaju, a kopije spajaju bez gubitka podataka. Osetljive slike postaju privatne i nestaju sa ekrana jednim klikom, pa fotografije možete da pregledate bez straha od pogleda preko ramena.',
+      'Sve ostaje kod vas: PostgreSQL baza dolazi sa aplikacijom i pokreće se zajedno s njom, bez servera za instaliranje. Prenosiva verzija nosi slike, bazu i podešavanja u jednoj fascikli. AI funkcije postoje, ali ostaju isključene dok ih ne uključite, a može ih pokretati i lokalni model.',
+    ],
+    fonctions: [
+      {
+        titre: 'Uvoz bez čekanja',
+        texte:
+          'Prevucite slike ili izaberite fasciklu: Galerisu je prolazi celu, zajedno sa podfasciklama, u pozadini, i pušta vas da u međuvremenu radite. Svaka fotografija dobija WebP sličicu i odmah prolazi kroz vaša automatska pravila.',
+        puces: [
+          'Napredak se prati, uvoz se uvek može otkazati',
+          'Fajlovi koji već postoje preskaču se pri uvozu',
+          'JPEG, PNG, GIF, WebP, BMP i TIFF',
+        ],
+        legende: '',
+      },
+      {
+        titre: 'Duplikati razotkriveni',
+        texte:
+          'Galerisu pronalazi tačne kopije, a zatim grupiše vizuelno slične slike pomoću perceptivnog otiska. Pri spajanju birate verziju koju čuvate: ona preuzima osobe, albume i tagove obrisanih kopija.',
+        puces: [
+          'Prag sličnosti podešava se klizačem',
+          'Lažni pogoci ostaju ignorisani i kasnije',
+          'Označeni su i duplikati osoba',
+        ],
+        legende: '',
+      },
+      {
+        titre: 'Pravila koja razvrstavaju',
+        texte:
+          'Pravilo povezuje obrazac imena fajla sa radnjama: album, osoba, tag, sajt, ocena, omiljeno ili privatna slika. Primenjuje se pri svakom uvozu, ili jednim klikom na postojeće fotografije, posle pregleda onoga što će se promeniti.',
+        puces: [
+          'Sadrži, počinje sa, završava se sa ili regularni izraz',
+          'Prikaz Fajlovi: pravila koja ciljaju svaki fajl',
+          'Opcioni AI: jedna rečenica, nacrt pravila',
+        ],
+        legende: '',
+      },
+      {
+        titre: 'Pronađite svaku fotografiju',
+        texte:
+          'Galerija se filtrira po osobi, albumu, tagu, sajtu, poziciji ili oceni i glatko se pomera zahvaljujući virtuelizovanim mrežama, čak i u ogromnoj fototeci. Pregledač preko celog ekrana zumira i prelazi sa fotografije na fotografiju tastaturom.',
+        puces: [
+          'Osobe sa nadimcima, portretom i povezanim albumima',
+          'Višestruki izbor: tagovi, albumi, osobe odjednom',
+          'Nasumična galerija za ponovno otkrivanje fotografija',
+        ],
+        legende: '',
+      },
+      {
+        titre: 'Privatne slike, daleko od pogleda',
+        texte:
+          'Slika označena kao privatna šifruje se na disku, i original i sličica, vašim ključem za šifrovanje. Privatne slike ostaju skrivene dok ih ne otključate: svakodnevna diskrecija, a ne sef.',
+        puces: [
+          'Privatna galerija, odvojena od ostalih',
+          'Jedan klik ponovo sve skriva',
+          'Nikada se ne šalju AI funkcijama',
+        ],
+        legende: '',
+      },
+    ],
   },
   kodama: {
     traduction: 'duh drveća',
@@ -283,5 +542,7 @@ export const applicationsSr: TextesApplications = {
       },
     ],
     legendes: [],
+    presentation: [],
+    fonctions: [],
   },
 };

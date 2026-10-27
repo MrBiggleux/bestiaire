@@ -59,6 +59,8 @@ export const en: Messages = {
     autres: 'Other apps',
     precedente: 'Previous',
     suivante: 'Next',
+    presentation: 'Overview',
+    fonctions: 'Key features',
   },
   captures: {
     aVenir: 'Screenshots coming soon.',

@@ -1277,6 +1277,217 @@ main {
   font-size: 0.95rem;
 }
 
+/* Présentation : quelques paragraphes, le premier en chapeau. */
+.presentation {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2.2fr);
+  gap: 24px 56px;
+  align-items: start;
+}
+.presentation h2 {
+  font-size: clamp(1.9rem, 4vw, 2.6rem);
+  font-weight: 800;
+}
+.presentation-texte {
+  display: grid;
+  gap: 16px;
+  color: var(--text-muted);
+  font-size: 1.05rem;
+  line-height: 1.7;
+}
+.presentation-texte p:first-child {
+  color: var(--text);
+  font-size: 1.22rem;
+  line-height: 1.6;
+}
+
+/* Fonctions clés : une rangée par fonction, texte et capture en alternance. */
+.section-tete .surtitre {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.section-tete .badge {
+  letter-spacing: normal;
+  text-transform: none;
+}
+.fonctions {
+  display: grid;
+  gap: 88px;
+}
+.fonction {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 56px;
+  align-items: center;
+}
+.fonction-inverse {
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+}
+.fonction-inverse .fonction-texte {
+  order: 2;
+}
+.fonction-texte {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+}
+.fonction-texte h3 {
+  font-size: clamp(1.35rem, 2.6vw, 1.7rem);
+  font-weight: 800;
+}
+.fonction-texte > p {
+  color: var(--text-muted);
+  font-size: 1.04rem;
+  line-height: 1.65;
+}
+.fonction-puces {
+  display: grid;
+  gap: 8px;
+  margin-top: 4px;
+  padding: 0;
+  list-style: none;
+}
+.fonction-puces li {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.fonction-puces svg {
+  flex: none;
+  position: relative;
+  top: 3px;
+  color: var(--app-texte);
+}
+
+/* La capture glisse depuis son côté, le texte monte : deux mouvements qui se croisent. */
+.fonction.revele {
+  animation: none;
+}
+.fonction.revele .fonction-texte {
+  animation: monter 0.75s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+}
+.fonction.revele > :not(.fonction-texte) {
+  animation: glisser-gauche 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) 0.12s backwards;
+}
+.fonction-inverse.revele > :not(.fonction-texte) {
+  animation-name: glisser-droite;
+}
+@keyframes glisser-gauche {
+  from {
+    opacity: 0;
+    transform: translateX(48px) scale(0.97);
+  }
+}
+@keyframes glisser-droite {
+  from {
+    opacity: 0;
+    transform: translateX(-48px) scale(0.97);
+  }
+}
+
+.fonction-capture {
+  position: relative;
+  padding: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: 14px;
+  background: var(--bg-elev);
+  overflow: hidden;
+  cursor: zoom-in;
+  box-shadow:
+    var(--ombre),
+    0 30px 80px -30px color-mix(in srgb, var(--app-1) 45%, transparent);
+  transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.fonction-capture:hover {
+  transform: translateY(-4px) scale(1.012);
+}
+.fonction-capture img {
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  object-position: top left;
+}
+.fonction-agrandir {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  color: var(--text);
+  opacity: 0;
+  transform: translateY(4px);
+  transition:
+    opacity 0.25s ease,
+    transform 0.25s ease;
+}
+.fonction-capture:hover .fonction-agrandir,
+.fonction-capture:focus-visible .fonction-agrandir {
+  opacity: 1;
+  transform: none;
+}
+
+/* Sans capture : un médaillon à l'icône de la fonction, entouré d'ondes. */
+.fonction-illustration {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 10;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  overflow: hidden;
+  background:
+    radial-gradient(
+      55% 65% at 50% 50%,
+      color-mix(in srgb, var(--app-1) 20%, transparent),
+      transparent 70%
+    ),
+    var(--bg-elev);
+}
+.fonction-medaillon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 104px;
+  height: 104px;
+  border-radius: 30px;
+  background: linear-gradient(135deg, var(--app-1), var(--app-2));
+  color: var(--sur-app);
+  box-shadow: 0 20px 50px color-mix(in srgb, var(--app-1) 45%, transparent);
+  animation: flotter 5s ease-in-out infinite;
+}
+.fonction-onde {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: 104px;
+  height: 104px;
+  margin: -52px 0 0 -52px;
+  border-radius: 50%;
+  border: 1.5px solid color-mix(in srgb, var(--app-1) 55%, transparent);
+  animation: onde 4.5s cubic-bezier(0.2, 0.6, 0.3, 1) infinite;
+}
+.fonction-onde:nth-child(2) {
+  animation-delay: 1.5s;
+}
+.fonction-onde:nth-child(3) {
+  animation-delay: 3s;
+}
+@keyframes onde {
+  from {
+    opacity: 0.9;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(4.2);
+  }
+}
+
 /* D'où vient le nom. */
 .carte-nom {
   display: flex;
@@ -2035,6 +2246,18 @@ main {
   }
   .app-heros-kanji {
     left: calc(40vw + 30%);
+  }
+  .presentation,
+  .fonction,
+  .fonction-inverse {
+    grid-template-columns: 1fr;
+    gap: 28px;
+  }
+  .fonction-inverse .fonction-texte {
+    order: 0;
+  }
+  .fonctions {
+    gap: 64px;
   }
 }
 

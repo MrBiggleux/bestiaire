@@ -24,7 +24,7 @@ export const applicationsFr: TextesApplications = {
       {
         titre: 'Pull requests et issues',
         texte:
-          'GitHub, Azure DevOps, GitLab et Bitbucket : relectures, vérifications de CI, tableaux par glisser-déposer.',
+          'Pull requests GitHub, Azure DevOps et GitLab (relectures, vérifications de CI) ; issues aussi chez Bitbucket ; tableaux par glisser-déposer.',
       },
       {
         titre: 'Multi-comptes et SSH',
@@ -45,6 +45,73 @@ export const applicationsFr: TextesApplications = {
     legendes: [
       'Le graphe des commits et le détail d’un commit',
       'Les pull requests, piles de PR comprises',
+    ],
+    presentation: [
+      'Gitsune s’adresse à ceux qui passent leurs journées dans Git : développeurs, responsables de version, équipes qui jonglent entre GitHub, Azure DevOps et GitLab. Chaque dépôt s’ouvre dans un onglet, graphe, branches et modifications sous les yeux, et l’accueil rappelle où l’on en était : ce qui reste à commiter, à tirer ou à pousser.',
+      'Au quotidien, il évite les allers-retours : on indexe un bloc plutôt qu’un fichier entier, on résout un conflit sans éditeur extérieur, on suit relectures et vérifications de CI sans ouvrir le navigateur. Les gestes risqués, comme supprimer une branche protégée ou y pousser en force, demandent toujours confirmation.',
+      'Rapide et local : le moteur Rust embarque Git, rien d’autre à installer, et l’interface reste fluide sur un dépôt de 50 000 commits. Les jetons dorment dans le trousseau du système. Thèmes soignés, palette de commandes, aide intégrée en français, en anglais et en serbe : un client Git qu’on a plaisir à garder ouvert.',
+    ],
+    fonctions: [
+      {
+        titre: 'L’accueil qui fait le point',
+        texte:
+          'L’accueil rassemble les dépôts épinglés et récents, avec leur branche, leurs fichiers modifiés et leurs commits en avance ou en retard, à côté de vos commits de la semaine et du mois.',
+        puces: [
+          'Espaces de travail affichés selon leur arborescence',
+          'Onglets groupés, colorés et étiquetés, à la Chromium',
+          'Série de jours et carte d’activité sur douze semaines',
+        ],
+        legende:
+          'L’accueil de Gitsune : statistiques de commits, dépôts épinglés et récents, espace de travail.',
+      },
+      {
+        titre: 'Historique et diff précis',
+        texte:
+          'Cherchez un commit par message, auteur ou SHA, limitez le graphe à une branche, puis ouvrez chaque fichier modifié en diff unifié ou côte à côte, avec coloration syntaxique et contexte réglable.',
+        puces: [
+          'Issues et pull requests liées dans le détail',
+          'Navigation au clavier entre changements et fichiers',
+          'Statistiques du dépôt : auteurs, activité, heures',
+        ],
+        legende:
+          'Le diff côte à côte d’un fichier, à côté du détail d’un commit signé et de ses issues liées.',
+      },
+      {
+        titre: 'Des commits faits avec soin',
+        texte:
+          'Indexez un fichier entier ou seulement certains blocs, abandonnez ceux qui n’ont rien à faire là, puis écrivez un message vérifié selon la convention du dépôt avant de commiter, ou de commiter et pousser d’un coup.',
+        puces: [
+          'Type Conventional Commits complété au clavier',
+          'Correcteur orthographique dans les messages',
+          'Amend et signature OpenPGP, SSH ou X.509',
+        ],
+        legende:
+          'Un fichier modifié indexé bloc par bloc, avec un message de commit reconnu conforme.',
+      },
+      {
+        titre: 'Conflits résolus sur place',
+        texte:
+          'Quand une fusion, un rebase ou un cherry-pick s’arrête, un bandeau l’annonce et l’assistant parcourt les conflits un à un : la nôtre, la leur, les deux ou l’origine, avec un résultat modifiable à la main.',
+        puces: [
+          'Continuer, passer ou annuler l’opération en cours',
+          'Les deux versions, dans un ordre ou l’autre',
+          'Fichier indexé dès qu’il est marqué résolu',
+        ],
+        legende:
+          'L’assistant de résolution d’une fusion en conflit, les deux versions gardées dans le résultat.',
+      },
+      {
+        titre: 'Issues et tableaux de l’équipe',
+        texte:
+          'Les issues de GitHub, GitLab, Azure Boards et Bitbucket se filtrent, se commentent et se créent sans quitter Gitsune ; les cartes de GitHub Projects, des tableaux GitLab et d’Azure Boards se déplacent par glisser-déposer.',
+        puces: [
+          'Filtres par état, étiquettes, « assignées à moi »',
+          'Fermeture comme terminée ou non prévue',
+          'Une branche créée directement pour une issue',
+        ],
+        legende:
+          'Le tableau GitHub Projects d’un dépôt de démonstration, avec ses colonnes Todo, In progress et Done.',
+      },
     ],
   },
   datanuki: {
@@ -90,6 +157,73 @@ export const applicationsFr: TextesApplications = {
       'Un diagramme des tables et de leurs relations',
       'Le plan d’exécution d’une requête SQL Server',
     ],
+    presentation: [
+      'Datanuki s’adresse à celles et ceux qui passent leurs journées dans les bases de données : développeurs, administrateurs, analystes. SQL Server au bureau, PostgreSQL sur un projet, une vieille base Oracle à maintenir, un fichier DuckDB pour une analyse rapide : tout s’ouvre dans la même fenêtre, avec les mêmes gestes, sans changer d’outil ni de réflexes.',
+      'Au quotidien, il se fait oublier. Les onglets et les feuilles SQL reviennent au lancement suivant, là où on les avait laissés ; les connexions se rangent par dossier et se colorent, la production en rouge ; la grille des résultats reste fluide sur de longues listes. Et les mots de passe ne quittent jamais le trousseau du système.',
+      'Son esprit : celui de SQL Developer, en plus léger et plus élégant. Un moteur Rust exécute les requêtes, l’interface soignée se pare de Darcula, Nord, Solarized ou de ses propres couleurs, et ses panneaux s’ancrent où l’on veut, comme dans Visual Studio. Elle parle français, anglais et serbe.',
+    ],
+    fonctions: [
+      {
+        titre: 'L’éditeur qui lit la requête',
+        texte:
+          'L’auto-complétion propose ce qui a du sens à l’endroit du curseur : les colonnes des tables jointes après WHERE ou ON, celles de la table visée après UPDATE … SET, les tables après FROM ou JOIN.',
+        puces: [
+          'Coloration selon le dialecte de la base',
+          'Instruction à exécuter surlignée d’avance',
+          'Feuilles et onglets retrouvés au lancement suivant',
+        ],
+        legende:
+          'Feuille PostgreSQL : après WHERE, la complétion propose les colonnes de customers et de orders, au-dessus des résultats de la requête précédente.',
+      },
+      {
+        titre: 'Scripts Oracle façon SQL*Plus',
+        texte:
+          'Les scripts SQL*Plus s’exécutent tels quels : PROMPT s’affiche dans la console, les variables de substitution sont demandées quand elles manquent, et les scripts appelés par @fichier s’enchaînent avec leurs arguments.',
+        puces: [
+          'DEFINE, ACCEPT, VARIABLE et PRINT pris en charge',
+          'SPOOL mis en forme par COLUMN et SET',
+          'Erreurs de compilation PL/SQL avec ligne et colonne',
+        ],
+        legende:
+          'Script SQL*Plus sur une base Oracle de démonstration : la console affiche les PROMPT, les lignes lues et la durée de chaque instruction.',
+      },
+      {
+        titre: 'Résultats et transactions sous contrôle',
+        texte:
+          'Chaque requête garde son onglet de résultat, jusqu’à vingt, pour revenir à un SELECT sans le relancer. En validation manuelle, une pastille rappelle les modifications en attente jusqu’à Valider ou Annuler.',
+        puces: [
+          'Export Excel (.xlsx) et CSV, toutes lignes comprises',
+          'Copie d’une valeur, d’une ligne ou en INSERT',
+          'Choix demandé avant de fermer ou de quitter',
+        ],
+        legende:
+          'Base PostgreSQL de démonstration en validation manuelle : deux onglets de résultats, la pastille de transaction en attente et le menu d’export.',
+      },
+      {
+        titre: 'Concevoir sans écrire le DDL',
+        texte:
+          'Les fenêtres de conception créent ou modifient tables et vues : colonnes, index, clés étrangères, contraintes CHECK. Le script est écrit dans le dialecte de la base, prêt à exécuter ou à copier dans la feuille.',
+        puces: [
+          'Auto-incrément traduit selon la base',
+          'Limites de SQLite et DuckDB signalées d’avance',
+          'Fonctions et procédures exécutées avec leurs paramètres',
+        ],
+        legende:
+          'Modification de la table orders : une colonne et un index ajoutés, et le script PostgreSQL produit juste en dessous.',
+      },
+      {
+        titre: 'Du schéma à Entity Framework',
+        texte:
+          'Datanuki produit le modèle EDMX d’Entity Framework 6 avec ses modèles T4, ou du code EF Core comme dotnet ef dbcontext scaffold. Une mise à jour depuis la base conserve les renommages faits dans Visual Studio.',
+        puces: [
+          'Fonctions et procédures en méthodes du contexte',
+          'Diagramme créé depuis un EDMX existant',
+          'EDMX validés par Entity Framework 6 lui-même',
+        ],
+        legende:
+          'Fenêtre Entity Framework : génération d’un EDMX avec trois fonctions et procédures cochées et les modèles T4 de Visual Studio.',
+      },
+    ],
   },
   loginu: {
     traduction: 'le chien',
@@ -132,6 +266,8 @@ export const applicationsFr: TextesApplications = {
       'Deux sources fusionnées sur une même chronologie',
       'Le détail d’un évènement et sa corrélation',
     ],
+    presentation: [],
+    fonctions: [],
   },
   makeneko: {
     traduction: 'le chat',
@@ -177,6 +313,8 @@ export const applicationsFr: TextesApplications = {
       'Le même build en diagramme',
       'Des étapes exécutées en parallèle',
     ],
+    presentation: [],
+    fonctions: [],
   },
   snapitachi: {
     traduction: 'la belette',
@@ -215,6 +353,68 @@ export const applicationsFr: TextesApplications = {
       },
     ],
     legendes: [],
+    presentation: [
+      'Snapitachi s’adresse à ceux qui capturent l’écran toute la journée : pour un ticket, une documentation, un tutoriel ou une revue de maquette. L’ambition de sa première version tient en une phrase : un raccourci, une sélection précise, et l’image est déjà dans le presse-papiers, prête à être collée.',
+      'Ensuite, tout est prévu pour rester à portée de main : un éditeur pour flécher, numéroter ou flouter ce qui doit l’être, et une bibliothèque qui garde chaque capture avec l’application et la fenêtre d’où elle vient. Les captures seront de vrais fichiers, rangés dans le dossier de votre choix, jamais dans un format fermé.',
+      'Snapitachi est en cours de développement, dans l’esprit de la suite : rapide d’abord, local toujours. Il est conçu pour attendre discrètement dans la zone de notification, sans consommer de processeur au repos ni émettre la moindre requête réseau. Windows, macOS et Linux X11 sont visés en entier ; sous Wayland, un mode plus simple est prévu.',
+    ],
+    fonctions: [
+      {
+        titre: 'Du raccourci au presse-papiers',
+        texte:
+          'Les fenêtres de sélection seront préparées à l’avance : la première version vise moins de 150 ms entre le raccourci et la sélection, puis moins de 50 ms pour que la région capturée arrive dans le presse-papiers.',
+        puces: [
+          'Sélection préchargée sur chaque écran',
+          'Par mode : copier, enregistrer ou ouvrir l’éditeur',
+          'Durée de chaque étape dans les réglages avancés',
+        ],
+        legende: '',
+      },
+      {
+        titre: 'Une sélection au pixel près',
+        texte:
+          'Prévu pour la première version : sur l’écran figé, la région se trace, se déplace et s’ajuste au pixel près avec les flèches du clavier, aidée par une loupe, les dimensions en direct et le magnétisme sur les fenêtres.',
+        puces: [
+          'Pipette : couleur en HEX, RGB ou HSL',
+          'Mode fenêtre : un survol, puis un clic',
+          'Sélection à cheval sur plusieurs écrans',
+        ],
+        legende: '',
+      },
+      {
+        titre: 'Annoter sans rien abîmer',
+        texte:
+          'L’éditeur prévu garde l’image d’origine intacte et enregistre les annotations à part : vous pourrez rouvrir une capture des jours plus tard pour déplacer une flèche ou corriger un texte, avant d’exporter l’image finale.',
+        puces: [
+          'Étapes numérotées, renumérotées automatiquement',
+          'Flou et pixellisation définitifs à l’export',
+          'Export en fichier ou dans le presse-papiers',
+        ],
+        legende: '',
+      },
+      {
+        titre: 'Des captures bien rangées',
+        texte:
+          'Dans la première version, chaque capture sera un vrai fichier, nommé selon votre modèle et accompagné de l’application, du titre de la fenêtre et de la date. Un index local, reconstructible à tout moment, permettra de la retrouver en quelques lettres.',
+        puces: [
+          'Modèle de nom : date, application, titre, compteur',
+          'Métadonnées écrites aussi dans le fichier PNG',
+          'Recherche plein texte, tri et filtres',
+        ],
+        legende: '',
+      },
+      {
+        titre: 'Toujours à portée de main',
+        texte:
+          'Snapitachi est prévu pour attendre dans la zone de notification, sans fenêtre ouverte : un raccourci global par mode, une capture différée avec compte à rebours, et une ligne de commande pour les scripts.',
+        puces: [
+          'Fermer la fenêtre la masque, sans quitter',
+          'Lancement au démarrage, déjà masqué',
+          'Wayland : mode de base par le portail',
+        ],
+        legende: '',
+      },
+    ],
   },
   galerisu: {
     traduction: 'l’écureuil',
@@ -255,6 +455,68 @@ export const applicationsFr: TextesApplications = {
       },
     ],
     legendes: [],
+    presentation: [
+      'Galerisu est fait pour ceux dont les photos s’entassent dans des dossiers sans fin : souvenirs de famille, archives, images glanées au fil des années. Il les rassemble dans une seule photothèque, les range par personnes, albums et tags, et vous aide à retrouver celle que vous cherchez sans fouiller le disque.',
+      'Le classement se fait presque seul : des règles lisent les noms de fichiers dès l’import, les doublons sont repérés et les copies fusionnées sans perdre leurs informations. Les images sensibles passent en privé et disparaissent de l’écran d’un clic, pour parcourir ses photos sans craindre un regard par-dessus l’épaule.',
+      'Tout reste chez vous : la base PostgreSQL est livrée avec l’application et démarre avec elle, sans serveur à installer. La version portable emporte images, base et réglages dans un seul dossier. Quant aux fonctions IA, elles existent, mais restent éteintes tant que vous ne les activez pas, et un modèle local peut les servir.',
+    ],
+    fonctions: [
+      {
+        titre: 'Importer sans attendre',
+        texte:
+          'Déposez des images ou désignez un dossier : Galerisu le parcourt en entier, sous-dossiers compris, en arrière-plan, et vous laisse travailler pendant ce temps. Chaque photo reçoit sa vignette WebP et passe aussitôt par vos règles automatiques.',
+        puces: [
+          'Progression suivie, import annulable à tout moment',
+          'Fichiers déjà présents écartés dès l’import',
+          'JPEG, PNG, GIF, WebP, BMP et TIFF',
+        ],
+        legende: '',
+      },
+      {
+        titre: 'Doublons démasqués',
+        texte:
+          'Galerisu repère les copies exactes, puis regroupe les images visuellement proches grâce à une empreinte perceptuelle. Pour fusionner, vous choisissez la version à garder : elle reprend les personnes, albums et tags des copies supprimées.',
+        puces: [
+          'Seuil de ressemblance réglable au curseur',
+          'Faux positifs ignorés aux analyses suivantes',
+          'Doublons de personnes signalés aussi',
+        ],
+        legende: '',
+      },
+      {
+        titre: 'Des règles qui classent',
+        texte:
+          'Une règle associe un motif de nom de fichier à des actions : album, personne, tag, site, note, favori ou image privée. Elle s’applique à chaque import, ou d’un clic aux photos existantes, après un aperçu de ce qui changera.',
+        puces: [
+          'Contient, commence par, finit par ou expression régulière',
+          'Vue Fichiers : les règles qui ciblent chaque fichier',
+          'IA facultative : une phrase, un brouillon de règle',
+        ],
+        legende: '',
+      },
+      {
+        titre: 'Retrouver chaque photo',
+        texte:
+          'La galerie se filtre par personne, album, tag, site, position ou note, et défile sans à-coups grâce à ses grilles virtualisées, même sur une très grande photothèque. La visionneuse plein écran zoome et passe d’une photo à l’autre au clavier.',
+        puces: [
+          'Personnes avec alias, portrait et albums liés',
+          'Sélection multiple : tags, albums, personnes en lot',
+          'Galerie aléatoire pour redécouvrir ses photos',
+        ],
+        legende: '',
+      },
+      {
+        titre: 'Images privées, hors de vue',
+        texte:
+          'Une image passée en privé est chiffrée sur le disque, original et vignette, avec votre clé de chiffrement. Les images privées restent masquées tant que vous ne les déverrouillez pas : une discrétion du quotidien, pas un coffre-fort.',
+        puces: [
+          'Galerie privée, à part du reste',
+          'Un clic pour tout masquer à nouveau',
+          'Jamais envoyées aux fonctions IA',
+        ],
+        legende: '',
+      },
+    ],
   },
   kodama: {
     traduction: 'l’esprit des arbres',
@@ -295,5 +557,7 @@ export const applicationsFr: TextesApplications = {
       },
     ],
     legendes: [],
+    presentation: [],
+    fonctions: [],
   },
 };

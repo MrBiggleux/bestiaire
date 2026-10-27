@@ -63,6 +63,8 @@ export const fr = {
     autres: 'Autres applications',
     precedente: 'Précédente',
     suivante: 'Suivante',
+    presentation: 'Présentation',
+    fonctions: 'Fonctions clés',
   },
   captures: {
     aVenir: 'Captures d’écran à venir.',

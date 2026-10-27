@@ -10,6 +10,11 @@ describe('textes des applications', () => {
         const textes = langue.applications[app.id];
         expect(textes.points, `${langue.code}/${app.id}`).toHaveLength(app.icones.length);
         expect(textes.legendes, `${langue.code}/${app.id}`).toHaveLength(app.captures.length);
+        expect(textes.fonctions, `${langue.code}/${app.id}`).toHaveLength(app.fonctions.length);
+        // Une capture de fonction a toujours sa légende (texte alternatif).
+        app.fonctions.forEach((fonction, i) => {
+          if (fonction.capture) expect(textes.fonctions[i].legende.trim()).not.toBe('');
+        });
         const tous = [
           textes.traduction,
           textes.embleme,
@@ -18,6 +23,8 @@ describe('textes des applications', () => {
           textes.description,
           ...textes.points.flatMap((p) => [p.titre, p.texte]),
           ...textes.legendes,
+          ...textes.presentation,
+          ...textes.fonctions.flatMap((f) => [f.titre, f.texte, ...f.puces]),
         ];
         expect(
           tous.every((texte) => texte.trim().length > 0),

@@ -38,6 +38,13 @@ import {
   Workflow,
   Wrench,
   Zap,
+  LayoutDashboard,
+  GitCompare,
+  GitMerge,
+  SquareKanban,
+  Sheet,
+  Keyboard,
+  Images,
   type LucideIcon,
 } from 'lucide-react';
 import type { IconePoint as Nom } from '../data/applications';
@@ -83,6 +90,14 @@ const ICONES: Record<Nom, LucideIcon> = {
   campagnes: Repeat,
   sentiers: Route,
   terminal: SquareTerminal,
+  'layout-dashboard': LayoutDashboard,
+  'git-compare': GitCompare,
+  'git-merge': GitMerge,
+  'square-kanban': SquareKanban,
+  'square-terminal': SquareTerminal,
+  sheet: Sheet,
+  keyboard: Keyboard,
+  images: Images,
 };
 
 export function IconePoint({ nom, taille = 20 }: { nom: Nom; taille?: number }) {

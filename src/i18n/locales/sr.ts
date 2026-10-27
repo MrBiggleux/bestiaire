@@ -61,6 +61,8 @@ export const sr: Messages = {
     autres: 'Druge aplikacije',
     precedente: 'Prethodna',
     suivante: 'Sledeća',
+    presentation: 'Predstavljanje',
+    fonctions: 'Ključne funkcije',
   },
   captures: {
     aVenir: 'Snimci ekrana uskoro.',

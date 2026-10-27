@@ -15,3 +15,19 @@ describe('applications visibles', () => {
     expect(visibles).not.toContain('kodama');
   });
 });
+
+describe('captures', () => {
+  it('existent toutes dans public/captures', () => {
+    // `import.meta.glob` (Vite) liste les fichiers sans les charger.
+    const presentes = new Set(
+      Object.keys(import.meta.glob('../../public/captures/*.webp')).map((chemin) =>
+        chemin.split('/').pop(),
+      ),
+    );
+    const fichiers = APPLICATIONS.flatMap((app) => [
+      ...app.captures,
+      ...app.fonctions.flatMap((f) => (f.capture ? [f.capture] : [])),
+    ]);
+    expect(fichiers.filter((fichier) => !presentes.has(fichier))).toEqual([]);
+  });
+});
