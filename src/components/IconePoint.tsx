@@ -50,6 +50,7 @@ import {
   ShieldCheck,
   Webhook,
   ListChecks,
+  ChartGantt,
   type LucideIcon,
 } from 'lucide-react';
 import type { IconePoint as Nom } from '../data/applications';
@@ -109,6 +110,7 @@ const ICONES: Record<Nom, LucideIcon> = {
   webhook: Webhook,
   route: Route,
   'list-checks': ListChecks,
+  'chart-gantt': ChartGantt,
 };
 
 export function IconePoint({ nom, taille = 20 }: { nom: Nom; taille?: number }) {

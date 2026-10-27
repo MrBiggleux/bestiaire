@@ -256,8 +256,73 @@ export const applicationsSr: TextesApplications = {
       'Dva izvora spojena na jednu vremensku liniju',
       'Detalji događaja i njegova korelacija',
     ],
-    presentation: [],
-    fonctions: [],
+    presentation: [
+      'Loginu je za one koji dane provode u logovima: programere, timove za održavanje, podršku. Otvorite fajl, fasciklu ili tok primljen preko mreže i sve se odmah prikazuje, čak i fajlovi od više gigabajta. Format se prepoznaje sam, nivoi se usklađuju, a novi redovi stižu dok čitate.',
+      'U svakodnevnom radu štedi žongliranje između terminala: fajlovi više servisa spajaju se na jednu vremensku liniju, zahtev se prati od servisa do servisa po svom identifikatoru, a isti prozor prikazuje OpenTelemetry tragove, CPU profile i SQL upite. Radni prostori čuvaju kartice i filtere, spremni za deljenje sa timom.',
+      'Sve se dešava na vašem računaru: mehanizam u Rustu, doteran interfejs, svetle, tamne i teme visokog kontrasta, prečice prilagođene svakom sistemu. AI asistenti su opcioni i podrazumevano isključeni. A kada tim više voli pregledač, Loginu server objavljuje isti interfejs na zajedničkoj mašini.',
+    ],
+    fonctions: [
+      {
+        titre: 'Filtriranje, grupisanje, obeleživači',
+        texte:
+          'Filteri po koloni, pretraga celog teksta ili regexom sa isticanjem, grupisanje po loggeru, izvoru ili nivou: milioni redova svode se na suštinu, a obeleživači, postavljeni kao tačke prekida, vode vas nazad do njih.',
+        puces: [
+          'Usklađeni nivoi: INFO, Information i info zajedno',
+          'Kolone izdvojene regexom, uslovno formatiranje',
+          'Obojeni obeleživači s beleškama, sačuvani u radnom prostoru',
+        ],
+        legende:
+          'Logovi grupisani po loggeru, istaknuta pretraga „user=“ i tri obeleživača na panelu Obeleživači.',
+      },
+      {
+        titre: 'Praćenje zahteva',
+        texte:
+          'Loginu povezuje događaje iz više fajlova i servisa preko njihovog identifikatora korelacije. Uz OpenTelemetry, panel Trag razvija kaskadu zahteva: ugnežđeni spanovi na vremenskoj liniji, logovi na svom trenutku, istaknuta kritična putanja.',
+        puces: [
+          '„Prati ovaj identifikator“ filtrira sve izvore',
+          'Tragovi i logovi primljeni preko OTLP/HTTP, tok po servisu',
+          'Zumiranje, detalji pri prelasku mišem, klik vodi do reda',
+        ],
+        legende:
+          'Panel Trag prikazuje kaskadu zahteva GET api/cart: tri SQL upita na vremenskoj liniji, kritična putanja uokvirena.',
+      },
+      {
+        titre: 'Gde odlazi vreme',
+        texte:
+          'Panel Profil sabira spanove izabranog perioda, ili stekove CPU profila, u flame graph i stablo poziva. .NET profajler uživo se kači na aplikaciju bez njenog ponovnog pokretanja i bez administratorskih prava.',
+        puces: [
+          'Prepoznati speedscope, Chrome trace i .cpuprofile profili',
+          'Ukupno vreme, sopstveno vreme i broj poziva',
+          'Endpointi: prosek, p50, p95 i stopa grešaka',
+        ],
+        legende:
+          'Flame graph demo CPU profila: kontroleri, servisi i SQL pozivi jednog API-ja, širina srazmerna vremenu.',
+      },
+      {
+        titre: 'Od loga do baze',
+        texte:
+          'SQL upit pronađen u logu, ili poslat iz Entity Frameworka bez izmene aplikacije, prikazuje se formatiran i obojen. Loginu ga izvršava na SQL Serveru, PostgreSQL-u ili Oracleu, sa unapred popunjenim parametrima, i prikazuje njegov plan izvršavanja.',
+        puces: [
+          'Izmene se podrazumevano poništavaju (ROLLBACK)',
+          'Procenjeni ili stvarni plan, najskuplja operacija označena',
+          'Datanuki konekcije ponuđene, bez ponovnog unosa',
+        ],
+        legende:
+          'Dijalog za izvršavanje: upit i parametar preuzeti iz loga, stvarni PostgreSQL plan, najskuplja operacija označena plamenom.',
+      },
+      {
+        titre: 'Opcioni AI asistenti',
+        texte:
+          'Podrazumevano isključeni, AI asistenti objašnjavaju događaj, pretvaraju zahtev na prirodnom jeziku u proverene filtere i analiziraju greške jednog prikaza: rezime, hronologija, verovatan uzrok, smernice, pa vaša pitanja.',
+        puces: [
+          'Claude, ChatGPT, Gemini, Copilot ili lokalni model',
+          'Tajne podrazumevano maskirane pre slanja',
+          'API ključevi u sistemskom privesku ključeva',
+        ],
+        legende:
+          'Panel AI analiza sažima greške i upozorenja filtriranog prikaza (demo odgovor, bez dobavljača).',
+      },
+    ],
   },
   makeneko: {
     traduction: 'mačka',

@@ -74,7 +74,8 @@ export type IconePoint =
   | 'shield-check'
   | 'webhook'
   | 'route'
-  | 'list-checks';
+  | 'list-checks'
+  | 'chart-gantt';
 
 /** Ce qui ne dépend pas de la langue. */
 export interface DonneesApplication {
@@ -197,7 +198,13 @@ export const APPLICATIONS: DonneesApplication[] = [
     statut: 'disponible',
     visible: true,
     captures: ['loginu-vue-multi-sources.webp', 'loginu-detail.webp'],
-    fonctions: [],
+    fonctions: [
+      { icone: 'filtres', capture: 'loginu-regroupement-signets.webp' },
+      { icone: 'chart-gantt', capture: 'loginu-trace-requete.webp' },
+      { icone: 'profil', capture: 'loginu-flame-graph.webp' },
+      { icone: 'base', capture: 'loginu-plan-sql.webp' },
+      { icone: 'ia', capture: 'loginu-analyse-ia.webp' },
+    ],
   },
   {
     id: 'makeneko',

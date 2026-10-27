@@ -266,8 +266,73 @@ export const applicationsFr: TextesApplications = {
       'Deux sources fusionnées sur une même chronologie',
       'Le détail d’un évènement et sa corrélation',
     ],
-    presentation: [],
-    fonctions: [],
+    presentation: [
+      'Loginu s’adresse à ceux qui passent leurs journées dans les logs : développeurs, équipes d’exploitation, support. On ouvre un fichier, un dossier ou un flux reçu par le réseau, et tout s’affiche aussitôt, même pour des fichiers de plusieurs gigaoctets. Le format est reconnu tout seul, les niveaux sont harmonisés, et les nouvelles lignes arrivent pendant qu’on lit.',
+      'Au quotidien, il évite de jongler entre les terminaux : les fichiers de plusieurs services se fusionnent sur une même chronologie, une requête se suit d’un service à l’autre par son identifiant, et la même fenêtre montre les traces OpenTelemetry, les profils CPU et les requêtes SQL. Les espaces de travail gardent onglets et filtres, à partager avec l’équipe.',
+      'Tout se passe sur votre poste : un moteur en Rust, une interface soignée, des thèmes clairs, sombres et à contraste élevé, des raccourcis adaptés à chaque système. Les aides IA restent facultatives, éteintes par défaut. Et quand l’équipe préfère un navigateur, le serveur Loginu publie la même interface sur une machine partagée.',
+    ],
+    fonctions: [
+      {
+        titre: 'Filtrer, regrouper, marquer',
+        texte:
+          'Filtres par colonne, recherche plein texte ou regex surlignée, regroupement par logger, par source ou par niveau : des millions de lignes se réduisent à l’essentiel, et des signets, posés comme des points d’arrêt, permettent d’y revenir.',
+        puces: [
+          'Niveaux harmonisés : INFO, Information et info réunis',
+          'Colonnes extraites par regex, mise en forme conditionnelle',
+          'Signets colorés et annotés, gardés dans l’espace de travail',
+        ],
+        legende:
+          'Des logs regroupés par logger, la recherche « user= » surlignée et trois signets listés dans le panneau Signets.',
+      },
+      {
+        titre: 'Suivre une requête',
+        texte:
+          'Loginu relie les évènements de plusieurs fichiers et services par leur identifiant de corrélation. Avec OpenTelemetry, le panneau Trace déroule la cascade d’une requête : spans imbriqués sur une ligne de temps, logs placés à leur instant, chemin critique en évidence.',
+        puces: [
+          '« Suivre cet identifiant » filtre toutes les sources',
+          'Traces et logs reçus en OTLP/HTTP, un flux par service',
+          'Zoom, survol du détail, clic pour retrouver la ligne',
+        ],
+        legende:
+          'Le panneau Trace montre la cascade d’une requête GET api/cart : trois requêtes SQL sur une ligne de temps, chemin critique entouré.',
+      },
+      {
+        titre: 'Voir où part le temps',
+        texte:
+          'Le panneau Profil cumule les spans de la période choisie, ou les piles d’un profil CPU, en flame graph et en arbre d’appels. Le profileur .NET en direct s’attache à une application sans la redémarrer ni demander de droits d’administrateur.',
+        puces: [
+          'Profils speedscope, Chrome trace et .cpuprofile reconnus',
+          'Temps total, temps propre et nombre d’appels',
+          'Endpoints : moyenne, p50, p95 et taux d’erreur',
+        ],
+        legende:
+          'Le flame graph d’un profil CPU de démonstration : contrôleurs, services et appels SQL d’une API, largeur proportionnelle au temps.',
+      },
+      {
+        titre: 'Du log à la base',
+        texte:
+          'Une requête SQL trouvée dans un log, ou envoyée par Entity Framework sans modifier l’application, s’affiche mise en forme et colorée. Loginu l’exécute sur SQL Server, PostgreSQL ou Oracle, paramètres préremplis, et montre son plan d’exécution.',
+        puces: [
+          'Modifications annulées par défaut (ROLLBACK)',
+          'Plan estimé ou réel, opération la plus coûteuse marquée',
+          'Connexions de Datanuki proposées sans rien ressaisir',
+        ],
+        legende:
+          'Le dialogue d’exécution : requête et paramètre repris du log, plan réel PostgreSQL, opération la plus coûteuse marquée d’une flamme.',
+      },
+      {
+        titre: 'Aides IA facultatives',
+        texte:
+          'Désactivées par défaut, les aides IA expliquent un évènement, traduisent une demande en langage naturel en filtres vérifiés et analysent les erreurs d’une vue : résumé, chronologie, cause probable, pistes, puis vos questions.',
+        puces: [
+          'Claude, ChatGPT, Gemini, Copilot ou un modèle local',
+          'Secrets masqués avant l’envoi, par défaut',
+          'Clés d’API rangées dans le trousseau du système',
+        ],
+        legende:
+          'Le panneau Analyses IA résume les erreurs et avertissements d’une vue filtrée (réponse de démonstration, sans fournisseur).',
+      },
+    ],
   },
   makeneko: {
     traduction: 'le chat',

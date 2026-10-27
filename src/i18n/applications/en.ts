@@ -258,8 +258,73 @@ export const applicationsEn: TextesApplications = {
       },
     ],
     legendes: ['Two sources merged onto one timeline', 'An event’s details and its correlation'],
-    presentation: [],
-    fonctions: [],
+    presentation: [
+      'Loginu is for people who spend their days in logs: developers, operations teams, support. Open a file, a folder or a stream received over the network, and everything shows up at once, even files of several gigabytes. The format is detected on its own, levels are harmonized, and new lines arrive while you read.',
+      'Day to day, it spares you the juggling between terminals: files from several services merge onto one timeline, a request is followed from one service to the next by its identifier, and the same window shows OpenTelemetry traces, CPU profiles and SQL queries. Workspaces keep tabs and filters, ready to share with the team.',
+      'Everything happens on your machine: a Rust engine, a polished interface, light, dark and high-contrast themes, shortcuts that follow each system. The AI assistants stay optional and are off by default. And when the team prefers a browser, the Loginu server publishes the same interface on a shared machine.',
+    ],
+    fonctions: [
+      {
+        titre: 'Filter, group, bookmark',
+        texte:
+          'Column filters, full-text or regex search with highlighting, grouping by logger, source or level: millions of lines shrink to what matters, and bookmarks, set like breakpoints, bring you straight back to them.',
+        puces: [
+          'Harmonized levels: INFO, Information and info together',
+          'Columns extracted by regex, conditional formatting',
+          'Colored, annotated bookmarks, saved in the workspace',
+        ],
+        legende:
+          'Logs grouped by logger, the “user=” search highlighted and three bookmarks listed in the Bookmarks panel.',
+      },
+      {
+        titre: 'Follow a request',
+        texte:
+          'Loginu links events from several files and services by their correlation identifier. With OpenTelemetry, the Trace panel unfolds the waterfall of a request: nested spans on a timeline, logs placed at their moment, the critical path highlighted.',
+        puces: [
+          '“Follow this identifier” filters every source',
+          'Traces and logs received over OTLP/HTTP, one stream per service',
+          'Zoom, hover for details, click to find the line',
+        ],
+        legende:
+          'The Trace panel shows the waterfall of a GET api/cart request: three SQL queries on a timeline, critical path outlined.',
+      },
+      {
+        titre: 'See where the time goes',
+        texte:
+          'The Profile panel adds up the spans of the chosen period, or the stacks of a CPU profile, into a flame graph and a call tree. The live .NET profiler attaches to an application without restarting it or needing administrator rights.',
+        puces: [
+          'speedscope, Chrome trace and .cpuprofile profiles recognized',
+          'Total time, self time and call count',
+          'Endpoints: mean, p50, p95 and error rate',
+        ],
+        legende:
+          'The flame graph of a demo CPU profile: an API’s controllers, services and SQL calls, width proportional to time.',
+      },
+      {
+        titre: 'From log to database',
+        texte:
+          'A SQL query found in a log, or sent by Entity Framework without changing the application, is shown formatted and highlighted. Loginu runs it on SQL Server, PostgreSQL or Oracle, parameters prefilled, and shows its execution plan.',
+        puces: [
+          'Changes rolled back by default (ROLLBACK)',
+          'Estimated or actual plan, costliest operation flagged',
+          'Datanuki connections offered, nothing to retype',
+        ],
+        legende:
+          'The run dialog: query and parameter taken from the log, an actual PostgreSQL plan, the costliest operation marked with a flame.',
+      },
+      {
+        titre: 'Optional AI assistants',
+        texte:
+          'Off by default, the AI assistants explain an event, turn a plain-language request into verified filters and analyze the errors of a view: summary, timeline, probable cause, leads, then your own questions.',
+        puces: [
+          'Claude, ChatGPT, Gemini, Copilot or a local model',
+          'Secrets masked before sending, by default',
+          'API keys kept in the system keychain',
+        ],
+        legende:
+          'The AI analyses panel sums up the errors and warnings of a filtered view (a demo answer, no provider involved).',
+      },
+    ],
   },
   makeneko: {
     traduction: 'the cat',
