@@ -7,14 +7,16 @@
  * dans src/styles/themes.css (`[data-app='gitsune']`) : jamais de couleur en dur hors des
  * feuilles de thème.
  *
- * Masquer une application du site (sans toucher à ses releases) : `visible: false`. Elle
- * disparaît alors de l'accueil, des pages, des téléchargements, du pied de page et du logo ;
- * son adresse (`#/<id>`) mène à la page introuvable. Pour la voir quand même en local, voir
+ * Publier ou masquer une application : publication.json, à la racine du dépôt (`false` :
+ * elle disparaît de l'accueil, des pages, des téléchargements, du pied de page et du logo ; son
+ * adresse `#/<id>` mène à la page introuvable). Pour la voir quand même en local, voir
  * `afficherMasquees` plus bas.
  *
  * Nouvelle application : son entrée ici, ses textes dans les trois langues, son icône dans
- * public/apps/<id>.svg, ses couleurs dans themes.css, son dépôt dans scripts/depots.json.
+ * public/apps/<id>.svg, ses couleurs dans themes.css, son dépôt dans scripts/depots.json, sa
+ * ligne dans publication.json.
  */
+import publication from '../../publication.json';
 import type { Systeme } from '../lib/telechargements';
 
 export type AppId =
@@ -90,8 +92,6 @@ export interface DonneesApplication {
   icones: IconePoint[];
   plateformes: Systeme[];
   statut: 'disponible' | 'developpement';
-  /** Présentée sur le site ; `false` la masque partout, même si elle a des releases. */
-  visible: boolean;
   /** Fichiers de public/captures/, dans l'ordre des légendes. */
   captures: string[];
   /** Fonctions clés, dans l'ordre des textes `fonctions` : icône et capture qui l'illustre. */
@@ -159,7 +159,6 @@ export const APPLICATIONS: DonneesApplication[] = [
     icones: ['branches', 'blocs', 'pull-request', 'cle', 'signature', 'ia'],
     plateformes: ['windows', 'macos', 'linux'],
     statut: 'disponible',
-    visible: true,
     captures: ['gitsune-graphe.webp', 'gitsune-pull-requests.webp'],
     fonctions: [
       { icone: 'layout-dashboard', capture: 'gitsune-accueil.webp' },
@@ -178,7 +177,6 @@ export const APPLICATIONS: DonneesApplication[] = [
     icones: ['base', 'feuille', 'plan', 'conception', 'diagramme', 'entites'],
     plateformes: ['windows', 'macos', 'linux'],
     statut: 'disponible',
-    visible: true,
     captures: ['datanuki-accueil.webp', 'datanuki-diagramme.webp', 'datanuki-plan.webp'],
     fonctions: [
       { icone: 'feuille', capture: 'datanuki-completion.webp' },
@@ -197,7 +195,6 @@ export const APPLICATIONS: DonneesApplication[] = [
     icones: ['rapide', 'direct', 'sources', 'formats', 'filtres', 'profil'],
     plateformes: ['windows', 'macos', 'linux'],
     statut: 'disponible',
-    visible: true,
     captures: ['loginu-vue-multi-sources.webp', 'loginu-detail.webp'],
     fonctions: [
       { icone: 'filtres', capture: 'loginu-regroupement-signets.webp' },
@@ -216,7 +213,6 @@ export const APPLICATIONS: DonneesApplication[] = [
     icones: ['arbre', 'parallele', 'outils', 'deploiement', 'coffre', 'ci'],
     plateformes: ['windows', 'macos', 'linux'],
     statut: 'disponible',
-    visible: true,
     captures: ['makeneko-arbre.webp', 'makeneko-diagramme.webp', 'makeneko-parallele.webp'],
     fonctions: [
       { icone: 'bug', capture: 'makeneko-debogage.webp' },
@@ -235,7 +231,6 @@ export const APPLICATIONS: DonneesApplication[] = [
     icones: ['capture', 'modes', 'loupe', 'editeur', 'bibliotheque', 'hors-ligne'],
     plateformes: ['windows', 'macos', 'linux'],
     statut: 'developpement',
-    visible: true,
     captures: [],
     fonctions: [
       { icone: 'rapide', capture: null },
@@ -254,8 +249,6 @@ export const APPLICATIONS: DonneesApplication[] = [
     icones: ['import', 'doublons', 'regles', 'personnes', 'chiffrement', 'portable'],
     plateformes: ['windows', 'macos'],
     statut: 'disponible',
-    // Masquée pour le moment, même si des releases existent déjà.
-    visible: false,
     captures: [],
     fonctions: [
       { icone: 'import', capture: null },
@@ -275,8 +268,6 @@ export const APPLICATIONS: DonneesApplication[] = [
     icones: ['hors-ligne', 'feuille', 'requete', 'campagnes', 'sentiers', 'terminal'],
     plateformes: ['windows', 'macos', 'linux'],
     statut: 'developpement',
-    // Masqué tant que la première version (MVP 0.1) n'est pas sortie.
-    visible: false,
     captures: [],
     fonctions: [
       { icone: 'sentiers', capture: 'kodama-sentier.webp' },
@@ -295,8 +286,16 @@ export const APPLICATIONS: DonneesApplication[] = [
  */
 const afficherMasquees = import.meta.env.DEV && import.meta.env.VITE_APPS_MASQUEES === '1';
 
+/**
+ * Publication de chaque application (publication.json). Le typage refuse un fichier où il
+ * manque une application du catalogue.
+ */
+export const PUBLICATION: Record<AppId, boolean> = publication.applications;
+
 /** Applications présentées sur le site, dans l'ordre d'affichage. */
-export const APPLICATIONS_VISIBLES = APPLICATIONS.filter((app) => app.visible || afficherMasquees);
+export const APPLICATIONS_VISIBLES = APPLICATIONS.filter(
+  (app) => PUBLICATION[app.id] || afficherMasquees,
+);
 
 /** Réunit les données d'une application et ses textes dans une langue. */
 export function avecTextes(donnees: DonneesApplication, textes: TextesApplication): Application {

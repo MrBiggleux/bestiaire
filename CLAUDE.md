@@ -5,9 +5,12 @@ Galerisu, Kodama) et page de téléchargement de ses applications : React 19 / T
 statique, aucune ressource extérieure chargée à l'exécution. Voir README.md.
 
 - Catalogue : `src/data/applications.ts` (données sans texte : icônes des points forts,
-  systèmes, captures ; les textes sont traduits, voir Langues). `visible: false` masque une
-  application de tout le site (accueil, pages, téléchargements, pied de page, logo) sans
-  toucher à ses releases ; le site ne lit que `APPLICATIONS_VISIBLES` / `useCatalogue()`,
+  systèmes, captures ; les textes sont traduits, voir Langues). Publication :
+  `publication.json` à la racine (`false` masque une application de tout le site — accueil,
+  pages, téléchargements, pied de page, logo — et ses installateurs ne sont ni récupérés, ni
+  listés, ni copiés dans `dist/` : `scripts/lib/publication.mjs`, plugin de vite.config.ts ;
+  `VITE_APPS_MASQUEES=1` les montre sous `npm run dev`) ; le site ne lit que
+  `APPLICATIONS_VISIBLES` / `useCatalogue()`,
   et aucun texte ne compte les applications (« six… »). Icônes :
   `public/apps/<id>.svg`, copies des `public/<id>.svg` des dépôts des applications (ne pas
   les redessiner ici). Captures : `public/captures/*.webp` (1440 × 900).

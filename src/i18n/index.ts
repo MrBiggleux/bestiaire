@@ -106,7 +106,7 @@ export function useLocale(): string {
 export function useCatalogue(): Application[] {
   const langue = useLangue();
   // Astuce React : `useMemo` ne refait la fusion que si la langue change, au lieu de recréer
-  // les objets à chaque rendu. Seules les applications visibles (`visible`) sont présentées.
+  // les objets à chaque rendu. Seules les applications publiées (publication.json) sont présentées.
   return useMemo(() => {
     const textes = infoLangue(langue).applications;
     return APPLICATIONS_VISIBLES.map((app) => avecTextes(app, textes[app.id]));

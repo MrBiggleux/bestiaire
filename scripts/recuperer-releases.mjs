@@ -17,6 +17,8 @@
  *   (scripts/lib/releases.mjs, `nettoyerNotes`), devient `notes.md`.
  * - Notes de version : celles de toutes les releases publiées, dans `<application>/historique.json`.
  *
+ * Seules les applications publiées (publication.json) sont récupérées.
+ *
  * Une application dont le dépôt est inaccessible est signalée et laissée telle quelle ; le
  * script n'échoue que si aucun dépôt n'a pu être lu.
  */
@@ -28,6 +30,7 @@ import { pipeline } from 'node:stream/promises';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { MOTIF_VERSION } from './lib/fichiers.mjs';
+import { estPubliee, lirePublication } from './lib/publication.mjs';
 import {
   choisirReleases,
   fichiersUtiles,
@@ -169,10 +172,16 @@ async function main() {
     : Object.keys(depots);
   const inconnues = demandees.filter((app) => !depots[app]);
   if (inconnues.length) throw new Error(`application(s) inconnue(s) : ${inconnues.join(', ')}`);
+  const publication = await lirePublication();
+  const masquees = demandees.filter((app) => !estPubliee(publication, app));
+  if (masquees.length) {
+    console.log(`Non publiée(s) (publication.json), ignorée(s) : ${masquees.join(', ')}.`);
+  }
+  const aRecuperer = demandees.filter((app) => estPubliee(publication, app));
 
   let lues = 0;
   let telecharges = 0;
-  for (const app of demandees) {
+  for (const app of aRecuperer) {
     const depot = depots[app];
     let releases;
     try {
@@ -218,9 +227,9 @@ async function main() {
   }
 
   console.log(
-    `${telecharges} fichier(s) téléchargé(s), ${lues}/${demandees.length} dépôt(s) lu(s).`,
+    `${telecharges} fichier(s) téléchargé(s), ${lues}/${aRecuperer.length} dépôt(s) lu(s).`,
   );
-  if (lues === 0) process.exit(1);
+  if (aRecuperer.length > 0 && lues === 0) process.exit(1);
 }
 
 main().catch((erreur) => {

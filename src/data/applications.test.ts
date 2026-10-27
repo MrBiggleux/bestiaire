@@ -1,18 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { APPLICATIONS, APPLICATIONS_VISIBLES } from './applications';
+import publication from '../../publication.json';
+import { APPLICATIONS, APPLICATIONS_VISIBLES, PUBLICATION } from './applications';
 
-describe('applications visibles', () => {
-  it('ne garde que les applications présentées, dans l’ordre du catalogue', () => {
-    expect(APPLICATIONS_VISIBLES.every((app) => app.visible)).toBe(true);
-    expect(APPLICATIONS_VISIBLES.map((app) => app.id)).toEqual(
-      APPLICATIONS.filter((app) => app.visible).map((app) => app.id),
+describe('applications publiées', () => {
+  it('publication.json donne un booléen pour chaque application du catalogue, et rien d’autre', () => {
+    expect(Object.keys(publication.applications).sort()).toEqual(
+      APPLICATIONS.map((app) => app.id).sort(),
     );
   });
 
-  it('masque Galerisu et Kodama pour le moment', () => {
-    const visibles = APPLICATIONS_VISIBLES.map((app) => app.id);
-    expect(visibles).not.toContain('galerisu');
-    expect(visibles).not.toContain('kodama');
+  it('seules les applications publiées sont présentées, dans l’ordre du catalogue', () => {
+    expect(APPLICATIONS_VISIBLES.map((app) => app.id)).toEqual(
+      APPLICATIONS.filter((app) => PUBLICATION[app.id]).map((app) => app.id),
+    );
   });
 });
 

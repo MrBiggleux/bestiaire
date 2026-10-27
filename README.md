@@ -45,8 +45,8 @@ npm run build      # site prêt à déployer dans dist/
 npm run preview    # sert dist/ pour vérifier la version construite
 ```
 
-Pour voir aussi les applications masquées (`visible: false`) pendant le développement, sans
-modifier `src/data/applications.ts` : créer `.env.development.local` (non suivi par Git) avec
+Pour voir aussi les applications masquées (`false` dans `publication.json`) pendant le
+développement, sans modifier ce fichier : créer `.env.development.local` (non suivi par Git) avec
 la ligne `VITE_APPS_MASQUEES=1`, puis relancer `npm run dev`. Le site construit ne les montre
 jamais.
 
@@ -55,6 +55,31 @@ Vérifications :
 ```sh
 npm run format:check && npm run lint && npm run typecheck && npm test
 ```
+
+## Publier ou masquer une application
+
+`publication.json`, à la racine du dépôt, dit pour chaque application si elle est publiée :
+
+```json
+{
+  "applications": {
+    "gitsune": true,
+    "galerisu": false
+  }
+}
+```
+
+- `true` : l'application est présentée sur le site, et ses installateurs sont récupérés
+  (`npm run releases`), listés et déployés.
+- `false` : elle disparaît de l'accueil, de sa page (son adresse mène à la page introuvable),
+  des téléchargements, du pied de page et du logo ; ses installateurs ne sont ni récupérés, ni
+  listés, ni copiés dans le site construit, même s'ils sont déjà dans
+  `public/telechargements/`. Ceux qu'un déploiement précédent a mis chez l'hébergeur y
+  restent jusqu'à un déploiement avec `--elaguer`.
+
+Chaque application du catalogue doit y figurer : un oubli ne compile pas
+(`npm run typecheck`), et les tests le vérifient aussi. Après un changement, republier le site
+(tag, lancement manuel du workflow, ou `npm run deployer`).
 
 ## Téléchargements
 
@@ -186,7 +211,8 @@ demande confirmation.
 
 1. Son entrée dans `src/data/applications.ts` (icônes des points forts, systèmes,
    captures), ses textes dans les trois langues (`src/i18n/applications/fr.ts`, `en.ts`,
-   `sr.ts`) et son dépôt dans `scripts/depots.json`.
+   `sr.ts`), son dépôt dans `scripts/depots.json` et sa ligne dans `publication.json`
+   (`false` tant qu'elle ne doit pas paraître).
 2. Son icône : `public/apps/<id>.svg` (copie de `public/<id>.svg` de son dépôt).
 3. Ses couleurs : le dégradé de son icône dans `src/styles/themes.css` (`[data-app='<id>']`).
 4. Ses captures d'écran (WebP, 1440 × 900) dans `public/captures/`.

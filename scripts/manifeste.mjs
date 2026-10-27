@@ -32,6 +32,7 @@ import {
   comparerVersions,
   decrireFichier,
 } from './lib/fichiers.mjs';
+import { estPubliee, lirePublication } from './lib/publication.mjs';
 
 const racineProjet = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const dossier = path.resolve(process.argv[2] ?? path.join(racineProjet, 'public/telechargements'));
@@ -115,10 +116,17 @@ async function main() {
   }
 
   const connues = await empreintesConnues();
+  const publication = await lirePublication();
   let total = 0;
   let relus = 0;
 
   for (const app of (await sousDossiers(dossier)).sort()) {
+    // Application masquée (publication.json) : ni listée, ni copiée dans le site construit
+    // (vite.config.ts retire son dossier de dist/).
+    if (!estPubliee(publication, app)) {
+      console.log(`Non publiée (publication.json), ignorée : ${app}.`);
+      continue;
+    }
     const versions = [];
     for (const version of await sousDossiers(path.join(dossier, app))) {
       if (!MOTIF_VERSION.test(version)) {
