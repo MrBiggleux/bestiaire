@@ -22,7 +22,9 @@ statique, aucune ressource extérieure chargée à l'exécution. Voir README.md.
   (`nettoyerNotes`), historique de toutes les releases (`<app>/historique.json` → manifeste
   `historique`), rendu par `src/lib/markdown.ts` (testé) + `NotesVersion` ; page
   `#/<app>/notes` (`PageNotes`). Dépôt privé, minutes Actions comptées : pas
-  d'autre déclencheur sans demande.
+  d'autre déclencheur sans demande. Publication depuis une application (`npm run publication`
+  de chacune, `--release` ou `--sortie`) : versions sans release jamais retirées par
+  `recuperer-releases.mjs`, historiques fusionnés (`completerHistorique`, testé).
 - Thèmes : `data-kind` (`dark` / `light`) sur <html>, comme les applications de la suite ;
   couleurs uniquement dans `src/styles/themes.css` (palette, `[data-app]` pour le dégradé de
   chaque application), jamais dans les composants ni dans `site.css`.

@@ -30,9 +30,11 @@ import { parseArgs } from 'node:util';
 import { MOTIF_VERSION } from './lib/fichiers.mjs';
 import {
   choisirReleases,
+  completerHistorique,
   fichiersUtiles,
   historiqueDepuisReleases,
   nettoyerNotes,
+  versionDepuisTag,
 } from './lib/releases.mjs';
 
 const racineProjet = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -197,9 +199,17 @@ async function main() {
       );
 
     // Notes de toutes les releases, y compris celles dont les installateurs ne sont plus
-    // gardés : la page « Notes de version » de l'application (lues par manifeste.mjs).
-    const historique = historiqueDepuisReleases(releases);
+    // gardés : la page « Notes de version » de l'application (lues par manifeste.mjs). Les
+    // versions publiées depuis un poste sans release (`npm run publication` des applications,
+    // déjà dans historique.json) sont gardées.
     const cheminHistorique = path.join(dossierApp, 'historique.json');
+    const locales = await readFile(cheminHistorique, 'utf8')
+      .then((texte) => JSON.parse(texte))
+      .catch(() => []);
+    const historique = completerHistorique(
+      historiqueDepuisReleases(releases),
+      Array.isArray(locales) ? locales : [],
+    );
     if (historique.length) {
       await mkdir(dossierApp, { recursive: true });
       await writeFile(cheminHistorique, `${JSON.stringify(historique, null, 2)}\n`);
@@ -207,10 +217,17 @@ async function main() {
       await rm(cheminHistorique, { force: true });
     }
 
-    // Versions qui ne sont plus retenues (trop anciennes, release supprimée).
+    // Versions de releases qui ne sont plus retenues (trop anciennes). Une version sans release
+    // (déposée depuis un poste) reste : seule la personne qui l'a déposée la retire.
     const gardees = new Set(choisies.map((c) => c.version));
+    const desReleases = new Set(releases.map((r) => versionDepuisTag(r.tag_name)));
     for (const entree of await contenuDe(dossierApp)) {
-      if (entree.isDirectory() && MOTIF_VERSION.test(entree.name) && !gardees.has(entree.name)) {
+      if (
+        entree.isDirectory() &&
+        MOTIF_VERSION.test(entree.name) &&
+        desReleases.has(entree.name) &&
+        !gardees.has(entree.name)
+      ) {
         console.log(`  ✕ ${app}/${entree.name} retirée`);
         await rm(path.join(dossierApp, entree.name), { recursive: true, force: true });
       }
