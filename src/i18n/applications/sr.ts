@@ -742,8 +742,7 @@ export const applicationsSr: TextesApplications = {
   },
   kagiryu: {
     traduction: 'zmaj',
-    embleme:
-      'Ključ (kagi) čija je glava oko zmaja, sa rogovima povijenim unazad i krljuštima duž stabla.',
+    embleme: 'Mali zmaj (ryū) boje žada koji u šapama drži ključ (kagi).',
     categorie: 'Menadžer lozinki',
     accroche: 'Vaše tajne pod zmajevom stražom. Lokalni menadžer lozinki, bez naloga i bez oblaka.',
     description:

@@ -757,8 +757,7 @@ export const applicationsFr: TextesApplications = {
   },
   kagiryu: {
     traduction: 'le dragon',
-    embleme:
-      'Une clé (kagi) dont l’anneau est l’œil d’un dragon, cornes couchées et écailles sur la tige.',
+    embleme: 'Un petit dragon (ryū) couleur jade qui serre dans ses pattes une clé (kagi).',
     categorie: 'Gestionnaire de mots de passe',
     accroche:
       'Vos secrets sous la garde du dragon. Le gestionnaire de mots de passe local-first, sans compte ni cloud.',

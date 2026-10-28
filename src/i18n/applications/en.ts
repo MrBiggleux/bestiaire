@@ -744,8 +744,7 @@ export const applicationsEn: TextesApplications = {
   },
   kagiryu: {
     traduction: 'the dragon',
-    embleme:
-      'A key (kagi) whose bow is a dragon’s eye, with swept-back horns and scales on the shaft.',
+    embleme: 'A small jade dragon (ryū) holding a key (kagi) in its paws.',
     categorie: 'Password manager',
     accroche:
       'Your secrets, guarded by the dragon. The local-first password manager, with no account and no cloud.',
