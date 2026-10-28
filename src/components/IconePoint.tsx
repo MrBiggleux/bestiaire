@@ -51,6 +51,14 @@ import {
   Webhook,
   ListChecks,
   ChartGantt,
+  TimerReset,
+  IdCard,
+  Dices,
+  Accessibility,
+  Command,
+  Timer,
+  ClipboardCheck,
+  ArchiveRestore,
   type LucideIcon,
 } from 'lucide-react';
 import type { IconePoint as Nom } from '../data/applications';
@@ -111,6 +119,14 @@ const ICONES: Record<Nom, LucideIcon> = {
   route: Route,
   'list-checks': ListChecks,
   'chart-gantt': ChartGantt,
+  verrouillage: TimerReset,
+  fiches: IdCard,
+  generateur: Dices,
+  accessibilite: Accessibility,
+  palette: Command,
+  totp: Timer,
+  copie: ClipboardCheck,
+  sauvegardes: ArchiveRestore,
 };
 
 export function IconePoint({ nom, taille = 20 }: { nom: Nom; taille?: number }) {

@@ -740,4 +740,104 @@ export const applicationsSr: TextesApplications = {
       },
     ],
   },
+  kagiryu: {
+    traduction: 'zmaj',
+    embleme:
+      'Ključ (kagi) čija je glava oko zmaja, sa rogovima povijenim unazad i krljuštima duž stabla.',
+    categorie: 'Menadžer lozinki',
+    accroche: 'Vaše tajne pod zmajevom stražom. Lokalni menadžer lozinki, bez naloga i bez oblaka.',
+    description:
+      'Kagiryu čuva lozinke, tajne i zaštićene beleške u šifrovanom sefu koji ostaje na vašem računaru: bez naloga, bez sinhronizacije u oblaku i bez telemetrije. Razvoj prve verzije je u toku.',
+    points: [
+      {
+        titre: 'Bez naloga i oblaka',
+        texte:
+          'Jedan fajl sefa na vašem računaru: bez registracije, bez sinhronizacije, bez telemetrije.',
+      },
+      {
+        titre: 'Autentifikovano šifrovanje',
+        texte:
+          'Ključ izveden iz glavne lozinke pomoću Argon2id, sef šifrovan i autentifikovan pomoću XChaCha20-Poly1305.',
+      },
+      {
+        titre: 'Automatsko zaključavanje',
+        texte:
+          'Sef se zaključava posle perioda neaktivnosti, kada se ekran zaključa i pri prelasku u stanje spavanja.',
+      },
+      {
+        titre: 'Sedam vrsta stavki',
+        texte:
+          'Prijave, zaštićene beleške, kartice, identiteti, SSH ključevi, API pristupni podaci i licence; prilagođena polja, fascikle, oznake, omiljene stavke i korpa.',
+      },
+      {
+        titre: 'Generator',
+        texte:
+          'Lozinke i pristupne fraze generisane na zahtev; kopija se sama briše iz međuspremnika.',
+      },
+      {
+        titre: 'Pristupačnost',
+        texte:
+          'Teme visokog kontrasta, jasno vidljiv fokus, smanjeno kretanje i podesiva veličina teksta; na francuskom, engleskom i srpskom.',
+      },
+    ],
+    legendes: [],
+    presentation: [
+      'Kagiryu je namenjen onima koji žele da lozinke čuvaju kod sebe, bez pretplate i bez servera kojem moraju da veruju. Sef je običan fajl, šifrovan i autentifikovan: glavna lozinka nikada ne napušta vaš računar, a bez nje fajl ostaje nečitljiv.',
+      'U svakodnevnom radu sve ide preko tastature: trenutna pretraga, paleta komandi i tri okna koja se mogu proširiti ili skupiti. Lozinku ili jednokratni kod kopirate jednim potezom, a međuspremnik se ubrzo sam očisti.',
+      'Kagiryu je još u razvoju: verzija 0.2 objediniće sve što je potrebno za svakodnevnu upotrebu. Tajne ostaju u Rust jezgru, a interfejs dobija vrednost samo kada je otkrijete. Biometrija, provera zdravlja lozinki, prilozi, passkey ključevi, proširenje za pregledač i sinhronizacija dolaze kasnije.',
+    ],
+    fonctions: [
+      {
+        titre: 'Sve sa tastature',
+        texte:
+          'Pretraga reaguje od prvog slova, a paleta komandi pokreće bilo koju radnju bez napuštanja tastature. Fascikle i oznake u jednom oknu, lista u drugom, stavka u trećem: svako okno se može proširiti ili skupiti.',
+        puces: ['Trenutna pretraga', 'Paleta komandi', 'Potpuna navigacija tastaturom'],
+        legende: '',
+      },
+      {
+        titre: 'Ugrađeni jednokratni kodovi',
+        texte:
+          'Dodajte TOTP kod stavci preko njene otpauth:// adrese ili slike njenog QR koda: Kagiryu prikazuje kod i preostalo vreme i kopira ga jednim potezom.',
+        puces: [
+          'Adresa otpauth:// ili slika QR koda',
+          'Odbrojavanje do sledećeg koda',
+          'Kopija se automatski briše iz međuspremnika',
+        ],
+        legende: '',
+      },
+      {
+        titre: 'Međuspremnik pod kontrolom',
+        texte:
+          'Kopiranje se obavlja u Rust jezgru: tajna ne prolazi kroz interfejs, a međuspremnik se briše posle zadatog vremena. Lozinka se prikazuje samo kada to zatražite.',
+        puces: [
+          'Automatsko brisanje međuspremnika',
+          'Tajna se prikazuje samo na zahtev',
+          'Generator lozinki i pristupnih fraza',
+        ],
+        legende: '',
+      },
+      {
+        titre: 'Prelazak sa drugog menadžera',
+        texte:
+          'Uvezite JSON izvoz iz Bitwardena ili CSV fajl iz pregledača i nastavite sa svojim stavkama. Za rezervnu kopiju ili prelazak na drugi računar, šifrovani izvoz nosi ceo sef.',
+        puces: [
+          'Bitwarden (JSON), pregledači i opšti CSV',
+          'Šifrovani izvoz, spreman za ponovni uvoz',
+          'Izvoz u čistom tekstu, uz upozorenje',
+        ],
+        legende: '',
+      },
+      {
+        titre: 'Rezervne kopije i rotacija ključeva',
+        texte:
+          'Kagiryu čuva šifrovane rezervne kopije vašeg sefa i ume da obnovi svoje ključeve za šifrovanje. Manifest sefa je autentifikovan: svaka izmena fajla se otkriva.',
+        puces: [
+          'Šifrovane rezervne kopije kojima upravlja aplikacija',
+          'Rotacija ključeva sefa',
+          'Autentifikovan manifest',
+        ],
+        legende: '',
+      },
+    ],
+  },
 };

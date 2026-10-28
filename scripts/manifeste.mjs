@@ -11,7 +11,8 @@
  * Arborescence attendue (voir public/telechargements/README.md) :
  *
  *   telechargements/
- *     <application>/          gitsune, datanuki, loginu, makeneko, snapitachi, galerisu, kodama
+ *     <application>/          gitsune, datanuki, loginu, makeneko, snapitachi, galerisu, kodama,
+ *                             kagiryu
  *       <version>/            0.3.0, 1.0.0-beta.1…
  *         notes.md            notes de version (facultatif)
  *       historique.json       notes de toutes les releases (recuperer-releases.mjs, facultatif)

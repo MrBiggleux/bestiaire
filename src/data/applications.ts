@@ -20,7 +20,7 @@ import publication from '../../publication.json';
 import type { Systeme } from '../lib/telechargements';
 
 export type AppId =
-  'gitsune' | 'datanuki' | 'loginu' | 'makeneko' | 'snapitachi' | 'galerisu' | 'kodama';
+  'gitsune' | 'datanuki' | 'loginu' | 'makeneko' | 'snapitachi' | 'galerisu' | 'kodama' | 'kagiryu';
 
 /** Nom d'une icône de src/components/IconePoint.tsx. */
 export type IconePoint =
@@ -78,7 +78,15 @@ export type IconePoint =
   | 'webhook'
   | 'route'
   | 'list-checks'
-  | 'chart-gantt';
+  | 'chart-gantt'
+  | 'verrouillage'
+  | 'fiches'
+  | 'generateur'
+  | 'accessibilite'
+  | 'palette'
+  | 'totp'
+  | 'copie'
+  | 'sauvegardes';
 
 /** Ce qui ne dépend pas de la langue. */
 export interface DonneesApplication {
@@ -275,6 +283,26 @@ export const APPLICATIONS: DonneesApplication[] = [
       { icone: 'list-checks', capture: 'kodama-assertions.webp' },
       { icone: 'rapide', capture: 'kodama-visualiseur.webp' },
       { icone: 'import', capture: 'kodama-import-postman.webp' },
+    ],
+  },
+  {
+    id: 'kagiryu',
+    nom: 'Kagiryu',
+    // Le mot de la technique est japonais : 鍵 kagi, la clé ; et le dragon, 竜 ryū.
+    mot: 'kagi',
+    animal: 'ryū',
+    kanji: '竜',
+    icones: ['hors-ligne', 'chiffrement', 'verrouillage', 'fiches', 'generateur', 'accessibilite'],
+    plateformes: ['windows', 'macos', 'linux'],
+    statut: 'developpement',
+    // Pas encore de capture : l'application est masquée tant que le MVP (0.2) n'est pas sorti.
+    captures: [],
+    fonctions: [
+      { icone: 'palette', capture: null },
+      { icone: 'totp', capture: null },
+      { icone: 'copie', capture: null },
+      { icone: 'import', capture: null },
+      { icone: 'sauvegardes', capture: null },
     ],
   },
 ];
