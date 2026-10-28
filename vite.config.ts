@@ -6,8 +6,9 @@ import react from '@vitejs/plugin-react';
 import publication from './publication.json';
 
 /**
- * Retire du site construit les installateurs des applications non publiées
- * (publication.json) : Vite copie tout public/, y compris public/telechargements/<app>/.
+ * Retire du site construit ce qui ne doit pas être publié : Vite copie tout public/, y compris
+ * public/skipped/ (fichiers gardés en local) et public/telechargements/<app>/ des applications
+ * non publiées (publication.json).
  */
 function sansApplicationsMasquees(): Plugin {
   let sortie = 'dist';
@@ -18,6 +19,7 @@ function sansApplicationsMasquees(): Plugin {
       sortie = path.resolve(config.root, config.build.outDir);
     },
     async closeBundle() {
+      await rm(path.join(sortie, 'skipped'), { recursive: true, force: true });
       for (const [app, publiee] of Object.entries(publication.applications)) {
         if (!publiee) {
           await rm(path.join(sortie, 'telechargements', app), { recursive: true, force: true });

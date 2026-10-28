@@ -10,6 +10,10 @@ paquets/
 public/telechargements/*
 !public/telechargements/README.md
 
+# Fichiers gardés en local, jamais publiés : ni suivis par Git, ni copiés dans dist/
+# (vite.config.ts les retire du site construit).
+public/skipped/
+
 # Éditeurs / OS
 .vscode/*
 !.vscode/extensions.json

@@ -81,6 +81,9 @@ Chaque application du catalogue doit y figurer : un oubli ne compile pas
 (`npm run typecheck`), et les tests le vérifient aussi. Après un changement, republier le site
 (tag, lancement manuel du workflow, ou `npm run deployer`).
 
+Le dossier `public/skipped/` sert à garder en local des installateurs ou des paquets qu'on ne
+veut pas publier : il n'est ni suivi par Git, ni copié dans le site construit.
+
 ## Téléchargements
 
 Les installateurs se rangent dans `public/telechargements/<application>/<version>/`, non
