@@ -87,6 +87,21 @@ Les installateurs se rangent dans `public/telechargements/<application>/<version
 suivis par Git ; `npm run manifeste` produit le manifeste lu par le site. Convention
 complète : [public/telechargements/README.md](public/telechargements/README.md).
 
+### Mises à jour automatiques
+
+Kagiryu (et toute application listée dans `scripts/mises-a-jour.json`) se met à jour depuis
+ce site, avec `tauri-plugin-updater` : `npm run manifeste` écrit
+`telechargements/<application>/updates/stable.json` et `beta.json` d'après les artefacts
+signés (`.sig`) des dossiers de version, `npm run releases` recopie aussi les `.sig`, les
+archives macOS `.app.tar.gz` et les fichiers de fraîcheur signés par l'application
+(`freshness.json`, `freshness.json.sig`, jamais modifiés par le site), et le déploiement les
+garde en ligne comme les installateurs. Les adresses des manifestes sont absolues :
+`https://bestiaire-apps.runasp.net` par défaut (`scripts/mises-a-jour.json`), ou la variable
+`BESTIAIRE_URL`. Une application masquée n'a ni manifestes ni fichiers déployés : ceux de
+Kagiryu ne seront en ligne qu'une fois Kagiryu publiée dans `publication.json`. Détails :
+[public/telechargements/README.md](public/telechargements/README.md), « Mises à jour
+automatiques ».
+
 ## Publication (GitHub Pages)
 
 `.github/workflows/publication.yml` publie le site, installateurs compris, à chaque tag de

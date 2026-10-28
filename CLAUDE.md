@@ -21,7 +21,12 @@ README.md.
   Git (seul son README l'est) ; `scripts/manifeste.mjs` produit `manifeste.json`, lu au
   chargement par `src/lib/telechargements.ts` (`use()` + `<Suspense>`). Reconnaissance des
   fichiers : `scripts/lib/fichiers.mjs` (testé) ; convention dans
-  `public/telechargements/README.md` (garder les deux alignés).
+  `public/telechargements/README.md` (garder les deux alignés). Mises à jour
+  (`tauri-plugin-updater`, applications de `scripts/mises-a-jour.json`) : manifestes
+  `<app>/updates/{stable,beta}.json` écrits par `manifeste.mjs`, logique testée dans
+  `scripts/lib/mises-a-jour.mjs` ; `.sig`, `.app.tar.gz` et `freshness.json(.sig)` recopiés par
+  `recuperer-releases.mjs`, gardés en ligne par le déploiement ; fichiers de fraîcheur jamais
+  modifiés par le site.
 - Publication : `.github/workflows/publication.yml` (tag `v*`, manuel, `repository_dispatch`
   `release-publiee`) → `scripts/recuperer-releases.mjs` (releases des dépôts de
   `scripts/depots.json`, choix dans `scripts/lib/releases.mjs`, testé) → build → GitHub

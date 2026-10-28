@@ -4,6 +4,7 @@
  * scripts/recuperer-releases.mjs et ses tests.
  */
 import { comparerVersions, decrireFichier } from './fichiers.mjs';
+import { FICHIERS_FRAICHEUR } from './mises-a-jour.mjs';
 
 /**
  * Version d'un tag : `v0.3.0`, `0.3.0`, `loggy-v0.1.0` (release-please avec composant),
@@ -14,9 +15,40 @@ export function versionDepuisTag(tag) {
   return trouve ? trouve[1] : null;
 }
 
-/** Fichiers d'une release à proposer (installateurs), sans signatures ni latest.json. */
-export function fichiersUtiles(release) {
-  return (release.assets ?? []).filter((asset) => decrireFichier(asset.name) !== null);
+/**
+ * Fichiers d'une release à recopier : les installateurs, sans signatures ni latest.json. Pour
+ * une application qui se met à jour depuis le site (`miseAJour`), aussi les archives macOS
+ * `.app.tar.gz` et la signature (`.sig`) de chacun de ces fichiers.
+ */
+export function fichiersUtiles(release, { miseAJour = false } = {}) {
+  const assets = release.assets ?? [];
+  const installateurs = assets.filter((asset) => decrireFichier(asset.name) !== null);
+  if (!miseAJour) return installateurs;
+  const archives = assets.filter((asset) => /\.app\.tar\.gz$/i.test(asset.name));
+  const signes = new Set([...installateurs, ...archives].map((asset) => asset.name));
+  const signatures = assets.filter(
+    (asset) => /\.sig$/i.test(asset.name) && signes.has(asset.name.slice(0, -'.sig'.length)),
+  );
+  return [...installateurs, ...archives, ...signatures];
+}
+
+/**
+ * Fichiers de fraîcheur (`freshness.json` et sa signature, produits et signés par
+ * l'application) de la release la plus récente qui en a : `{ version, assets }`, ou `null`.
+ */
+export function fraicheurDepuisReleases(releases) {
+  const candidates = releases
+    .filter((release) => !release.draft && versionDepuisTag(release.tag_name))
+    .filter((release) => (release.assets ?? []).some((a) => a.name === FICHIERS_FRAICHEUR[0]))
+    .sort((a, b) => comparerVersions(versionDepuisTag(b.tag_name), versionDepuisTag(a.tag_name)));
+  const release = candidates[0];
+  if (!release) return null;
+  return {
+    version: versionDepuisTag(release.tag_name),
+    assets: FICHIERS_FRAICHEUR.map((nom) => release.assets.find((a) => a.name === nom)).filter(
+      Boolean,
+    ),
+  };
 }
 
 /**
