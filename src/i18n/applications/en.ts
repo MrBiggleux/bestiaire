@@ -116,36 +116,37 @@ export const applicationsEn: TextesApplications = {
     categorie: 'Database client',
     accroche: 'The fast, elegant database client, the heir to SQL Developer.',
     description:
-      'Seven engines behind one interface: SQL worksheets, execution plans, table design, diagrams and Entity Framework models. Passwords stay in the system keychain.',
+      'Seven engines and Salesforce behind one interface: SQL worksheets, execution plans, schema comparison, table design, diagrams and Entity Framework. Passwords stay in the system keychain.',
     points: [
       {
-        titre: 'Seven engines, one interface',
+        titre: 'Seven engines, plus Salesforce',
         texte:
-          'SQL Server, PostgreSQL, Oracle, MySQL, MariaDB, SQLite and DuckDB, served by a Rust engine.',
+          'SQL Server, PostgreSQL, Oracle, MySQL, MariaDB, SQLite and DuckDB behind a Rust engine, plus read-only Salesforce.',
       },
       {
         titre: 'SQL worksheets',
         texte:
-          'Clause-aware completion, run the statement under the cursor, SQL*Plus commands, .sql files kept in their encoding.',
+          'Clause-aware completion, joins suggested from foreign keys, fill-in snippets, and .sql files kept in their original encoding.',
       },
       {
         titre: 'Execution plans',
         texte:
-          'Normalised and analysed whatever the engine: costly operations stand out at a glance.',
+          'Estimated or actual, normalised for every engine: full scans, hot spots and wrong estimates are explained.',
       },
       {
-        titre: 'Visual design',
+        titre: 'Design and diagrams',
         texte:
-          'Tables, indexes, foreign keys, constraints and views; the script is generated in the database’s dialect.',
+          'Tables and views designed without writing DDL, relationships drawn with the mouse, export to PNG, SVG or a script.',
       },
       {
-        titre: 'Diagrams',
+        titre: 'Tidy connections',
         texte:
-          'Relationships drawn with the mouse, alignment, export to PNG, SVG or a creation script.',
+          'Folders, tags and colours; imported from SQL Developer, DBeaver, DataGrip, SSMS or pgAdmin, and checked all at once.',
       },
       {
-        titre: 'Entity Framework',
-        texte: 'EDMX models (EF 6) updated without losing your renames, and EF Core code.',
+        titre: 'Secrets in the keychain',
+        texte:
+          'Passwords and AI keys stay in the system keychain; moving your setup to another computer goes through an encrypted file.',
       },
     ],
     legendes: [
@@ -154,70 +155,70 @@ export const applicationsEn: TextesApplications = {
       'The execution plan of a SQL Server query',
     ],
     presentation: [
-      'Datanuki is for people who spend their days inside databases: developers, administrators, analysts. SQL Server at the office, PostgreSQL on a project, an old Oracle database to maintain, a DuckDB file for a quick analysis: everything opens in the same window, with the same gestures, without switching tools or habits.',
-      'Day to day, it stays out of the way. Tabs and SQL worksheets come back at the next launch, right where you left them; connections are sorted into folders and colored, production in red; the results grid stays smooth on long lists. And passwords never leave the system keychain.',
-      'Its spirit is that of SQL Developer, only lighter and more elegant. A Rust engine runs the queries, the polished interface wears Darcula, Nord, Solarized or its own colors, and its panels dock wherever you like, as in Visual Studio. It speaks French, English and Serbian.',
+      'Datanuki is for people who spend their days inside databases: developers, administrators, analysts. SQL Server at the office, PostgreSQL on a project, an old Oracle database to maintain, a DuckDB file for a quick analysis, a look at Salesforce data: everything opens in the same window, with the same gestures.',
+      'Day to day, it stays out of the way. Tabs and worksheets come back at the next launch; connections, brought over in a few clicks from your previous tool, sit in folders and under tags, production in red. And before a release, it compares staging with production, then writes the script that brings them back in line.',
+      'Its spirit is that of SQL Developer, only lighter. A Rust engine runs the queries, the interface wears Darcula, Nord or its own colours, and its panels dock as in Visual Studio. Optional AI helpers, off by default, write or explain a query without ever seeing the data. Datanuki speaks French, English and Serbian.',
     ],
     fonctions: [
       {
-        titre: 'An editor that reads queries',
+        titre: 'Compare two schemas',
         texte:
-          'Autocompletion offers what makes sense where the cursor is: columns of the joined tables after WHERE or ON, those of the target table after UPDATE … SET, and tables after FROM or JOIN.',
+          'Staging versus production: Datanuki reads two schemas in parallel and shows what differs, from columns and indexes to the code of views and routines, side by side. Data can be compared too, row by row, by key.',
         puces: [
-          'Highlighting in the database’s own dialect',
-          'Statement about to run highlighted beforehand',
-          'Worksheets and tabs back at the next launch',
+          'Synchronisation script reviewed before it runs',
+          'Renamed indexes and comments taken into account',
+          'Rows streamed from both sides',
         ],
         legende:
-          'A PostgreSQL worksheet: after WHERE, completion offers the columns of customers and orders, above the results of the previous query.',
+          'Comparing the demo PostgreSQL databases, staging and production: the order_total function, different between A and B, shown side by side.',
+      },
+      {
+        titre: 'A spreadsheet-like grid',
+        texte:
+          'Without touching the query, results group into collapsible sections, take colours from their values and add up in column footers, subtotals included. One click turns them into a chart, or into a map for geodata.',
+        puces: [
+          'Data edited in place, script shown before applying',
+          'Two results compared, changed cells highlighted',
+          'Excel and CSV export, every row included',
+        ],
+        legende:
+          'Orders from the demo PostgreSQL database grouped by country: coloured statuses, data bars on the amount and sums in the grid footer.',
       },
       {
         titre: 'Oracle scripts, SQL*Plus style',
         texte:
-          'SQL*Plus scripts run as they are: PROMPT shows up in the console, substitution variables are asked for when they are missing, and scripts called with @file run one after another with their arguments.',
+          'SQL*Plus scripts run as they are: PROMPT prints to the console, substitution variables are asked for when missing, and scripts called with @file run one after another, with their arguments.',
         puces: [
           'DEFINE, ACCEPT, VARIABLE and PRINT supported',
           'SPOOL output formatted by COLUMN and SET',
           'PL/SQL compilation errors with line and column',
         ],
         legende:
-          'A SQL*Plus script on a demo Oracle database: the console shows the PROMPT lines, the rows read and the duration of each statement.',
+          'A SQL*Plus script on the demo Oracle database: the console shows the PROMPT lines, the queries with their variables substituted and the duration of each statement.',
       },
       {
-        titre: 'Results and transactions under control',
+        titre: 'Live server activity',
         texte:
-          'Each query keeps its own result tab, up to twenty, so you can return to a SELECT without running it again. In manual commit mode, a badge flags pending changes until Commit or Rollback.',
+          'A button next to the bell shows the sessions of an open server: user, machine, program, running query and wait. Blocked sessions and the ones blocking them stand out at once; the list refreshes every five seconds.',
         puces: [
-          'Excel (.xlsx) and CSV export, every row included',
-          'Copy a value, a row, or as INSERT',
-          'Asked what to do before closing or quitting',
+          'Cancel a query or end a session, after confirmation',
+          'A session’s query reopened in a worksheet',
+          'PostgreSQL, SQL Server, Oracle, MySQL and MariaDB',
         ],
         legende:
-          'A demo PostgreSQL database in manual commit mode: two result tabs, the pending transaction badge and the export menu.',
-      },
-      {
-        titre: 'Design without writing DDL',
-        texte:
-          'The design windows create or change tables and views: columns, indexes, foreign keys, CHECK constraints. The script is written in the database’s dialect, ready to run or to copy into the worksheet.',
-        puces: [
-          'Auto-increment translated for each database',
-          'SQLite and DuckDB limits flagged in advance',
-          'Functions and procedures run with their parameters',
-        ],
-        legende:
-          'Editing the orders table: a column and an index added, with the generated PostgreSQL script right below.',
+          'Demo SQL Server database: session 52 blocks two other sessions, flagged in red above the worksheet’s results.',
       },
       {
         titre: 'From schema to Entity Framework',
         texte:
-          'Datanuki generates the Entity Framework 6 EDMX model with its T4 templates, or EF Core code just like dotnet ef dbcontext scaffold. Updating from the database keeps the renames made in Visual Studio.',
+          'Datanuki produces the Entity Framework 6 EDMX model with its T4 templates, or EF Core code like dotnet ef dbcontext scaffold. Updating from the database keeps the renames made in Visual Studio.',
         puces: [
           'Functions and procedures as context methods',
           'Diagram created from an existing EDMX',
           'EDMX files validated by Entity Framework 6 itself',
         ],
         legende:
-          'The Entity Framework window: generating an EDMX with three functions and procedures checked, plus the Visual Studio T4 templates.',
+          'The Entity Framework window: generating an EDMX with three functions and procedures checked and Visual Studio’s T4 templates.',
       },
     ],
   },
@@ -227,16 +228,16 @@ export const applicationsEn: TextesApplications = {
     categorie: 'Log viewer',
     accroche: 'The log viewer that follows the trail: fast, live and multi-source.',
     description:
-      'Loginu reads your files in place, even several gigabytes, recognises their format and shows new lines live. Several sources merge onto a single timeline.',
+      'Loginu reads your files in place, even several gigabytes, recognises their format and shows new lines live. Files and streams received over the network merge onto a single timeline.',
     points: [
       {
         titre: 'Really fast',
         texte: 'About 150 MB/s when loading, a search across 3 million lines in 0.2 s.',
       },
       {
-        titre: 'Live',
+        titre: 'Live updates',
         texte:
-          'Only appended bytes are re-read; rotation and truncation detected, folders watched.',
+          'Only appended bytes are re-read; rotation and truncation detected, new files in a watched folder added.',
       },
       {
         titre: 'Multi-source views',
@@ -246,32 +247,34 @@ export const applicationsEn: TextesApplications = {
       {
         titre: 'Formats recognised',
         texte:
-          'log4j, Serilog, NLog, JSON, journald, IIS, Kubernetes, syslog, SQL Server ERRORLOG…',
+          'Around forty: log4j, Serilog, NLog, JSON, journald, IIS, Kubernetes, syslog, SQL Server ERRORLOG…',
+      },
+      {
+        titre: 'Logs over the network',
+        texte:
+          'Seq-compatible HTTP, UDP, syslog and OpenTelemetry: each sender becomes a stream you can merge with your files.',
       },
       {
         titre: 'Filters and formatting',
-        texte: 'Per-column filters, columns extracted by regex, conditional formatting, bookmarks.',
-      },
-      {
-        titre: 'Profiles and traces',
-        texte: 'Flame graphs of CPU profiles, HAR network traces and SQL plans in the same window.',
+        texte:
+          'Per-column filters, columns extracted by regex, conditional formatting on the row or the cell.',
       },
     ],
     legendes: ['Two sources merged onto one timeline', 'An event’s details and its correlation'],
     presentation: [
       'Loginu is for people who spend their days in logs: developers, operations teams, support. Open a file, a folder or a stream received over the network, and everything shows up at once, even files of several gigabytes. The format is detected on its own, levels are harmonized, and new lines arrive while you read.',
-      'Day to day, it spares you the juggling between terminals: files from several services merge onto one timeline, a request is followed from one service to the next by its identifier, and the same window shows OpenTelemetry traces, CPU profiles and SQL queries. Workspaces keep tabs and filters, ready to share with the team.',
+      'Day to day, it spares you the juggling between terminals: files from several services merge onto one timeline, a request is followed from one service to the next by its identifier, and the same window shows OpenTelemetry traces, CPU profiles and SQL queries. Panels dock wherever you like, as in Visual Studio, and workspaces are shared with the team.',
       'Everything happens on your machine: a Rust engine, a polished interface, light, dark and high-contrast themes, shortcuts that follow each system. The AI assistants stay optional and are off by default. And when the team prefers a browser, the Loginu server publishes the same interface on a shared machine.',
     ],
     fonctions: [
       {
         titre: 'Filter, group, bookmark',
         texte:
-          'Column filters, full-text or regex search with highlighting, grouping by logger, source or level: millions of lines shrink to what matters, and bookmarks, set like breakpoints, bring you straight back to them.',
+          'Full-text or regex search with highlighting, grouping by logger, source or level: millions of lines shrink to what matters, and bookmarks, set like breakpoints, bring you straight back to them in a single move.',
         puces: [
           'Harmonized levels: INFO, Information and info together',
-          'Columns extracted by regex, conditional formatting',
           'Colored, annotated bookmarks, saved in the workspace',
+          'Errors added to bookmarks, browsed without filtering the grid',
         ],
         legende:
           'Logs grouped by logger, the “user=” search highlighted and three bookmarks listed in the Bookmarks panel.',
@@ -283,10 +286,10 @@ export const applicationsEn: TextesApplications = {
         puces: [
           '“Follow this identifier” filters every source',
           'Traces and logs received over OTLP/HTTP, one stream per service',
-          'Zoom, hover for details, click to find the line',
+          'Browser HAR requests linked to the server logs',
         ],
         legende:
-          'The Trace panel shows the waterfall of a GET api/cart request: three SQL queries on a timeline, critical path outlined.',
+          'The Trace panel unfolds a failed POST api/payments request: three SQL queries on a timeline, failed spans hatched.',
       },
       {
         titre: 'See where the time goes',
@@ -317,7 +320,7 @@ export const applicationsEn: TextesApplications = {
         texte:
           'Off by default, the AI assistants explain an event, turn a plain-language request into verified filters and analyze the errors of a view: summary, timeline, probable cause, leads, then your own questions.',
         puces: [
-          'Claude, ChatGPT, Gemini, Copilot or a local model',
+          'Claude, ChatGPT, Gemini, Copilot, local models; OpenAI-compatible (coming soon)',
           'Secrets masked before sending, by default',
           'API keys kept in the system keychain',
         ],
@@ -332,12 +335,12 @@ export const applicationsEn: TextesApplications = {
     categorie: 'Build automation',
     accroche: 'Build automation in the spirit of Visual Build Pro, with a command line for CI.',
     description:
-      'Makeneko describes a build as a tree of steps, or a diagram, with macros, conditions and branches. The same project runs in the app and in Jenkins, Bamboo or Azure DevOps.',
+      'Makeneko describes a build as a tree of steps, or a diagram, with macros, conditions and branches. The same project runs in the app, in Jenkins, Bamboo or Azure DevOps, or as a standalone program.',
     points: [
       {
         titre: 'Tree or diagram',
         texte:
-          'Conditions, “Then” and “Else” branches, subroutines, loops and cleanup steps that always run.',
+          'Conditions, “Then” and “Else” branches, child steps, subroutines, loops and cleanup steps that always run.',
       },
       {
         titre: 'In parallel',
@@ -347,11 +350,12 @@ export const applicationsEn: TextesApplications = {
       {
         titre: 'Actions for the whole cycle',
         texte:
-          'MSBuild, Visual Studio, .NET tests, Git, SVN, NuGet, npm, Docker, SQL Server, code signing…',
+          'MSBuild, Visual Studio, .NET tests, Git, SVN, NuGet, npm, SQL Server, code signing, OpenAPI calls…',
       },
       {
-        titre: 'Deployment',
-        texte: 'PsExec, WinRM, SSH, Web Deploy, Windows services, Robocopy, FTP and SFTP.',
+        titre: 'Deployment and servers',
+        texte:
+          'PsExec, WinRM, SSH, Web Deploy, IIS, Windows services, Robocopy, Docker, FTP and SFTP.',
       },
       {
         titre: 'Protected secrets',
@@ -361,7 +365,7 @@ export const applicationsEn: TextesApplications = {
       {
         titre: 'Continuous integration',
         texte:
-          'Command line, import of Visual Build Pro projects and migration to native pipelines.',
+          'Command line: live or JSON output, clear exit codes, generated Bamboo specs and Azure pipelines.',
       },
     ],
     legendes: [
@@ -371,7 +375,7 @@ export const applicationsEn: TextesApplications = {
     ],
     presentation: [
       'Makeneko is for people who ship desktop software and want a build they can read: compile, test, analyse, package, then deploy, one step at a time. Every step has a name, a condition and a failure behaviour, so you can see at a glance what is about to happen, and what just did.',
-      'Day to day, you build the whole project or part of it, validate it before running, follow the output live and, when a step misbehaves, set a breakpoint to look closer. Cleanup steps always run, and every build leaves its own log.',
+      'Day to day, you build the whole project or part of it, follow the output live and, when a step misbehaves, set a breakpoint to look closer. Once it works, the build moves to the server or becomes a program you can hand over. Optional AI helpers, off by default, can also write a script or explain a failure.',
       'The spirit is still that of Visual Build Pro, whose .bld projects open directly, but on Windows, macOS and Linux, with a Rust engine shared by the app and the command line: the build you run on your machine is the same one Jenkins, Bamboo or Azure DevOps runs.',
     ],
     fonctions: [
@@ -388,40 +392,40 @@ export const applicationsEn: TextesApplications = {
           'A build paused on a breakpoint inside a loop: an arrow on the “Comparer” step, and the Watches tab where macros changed since the previous pause show in red.',
       },
       {
-        titre: 'Macros everywhere',
+        titre: 'A build as a program',
         texte:
-          'A value that changes is written once, as %NAME%, in any field, with its expanded value right in front of you. The % button opens a picker that searches by name or value, scope by scope.',
+          '“Export as a console application” creates a program that runs the build with a double-click or from the command line, on a machine without Makeneko: the project, its sub-projects and the files its steps refer to are inside.',
         puces: [
-          'Five scopes, from temporary to system macros',
-          'Categories carried over from Visual Build Pro',
-          '$[ … ] expressions: dates, maths, JSONPath',
+          'Same options and exit codes as makeneko run',
+          'Encrypted vault and global steps bundled',
+          'Export refused while a secret is in plain text',
         ],
         legende:
-          'The Macros tab of a project imported from Visual Build Pro: macros grouped by category, an empty secret to fill in, a $[ split(…) ] expression and effective values.',
+          'The “Console application” window for the Application .NET project: three bundled files (the project, a file used by a step, a sub-project) and the matching makeneko pack command.',
       },
       {
-        titre: 'Validate before you build',
+        titre: 'Alerts and security scans',
         texte:
-          'Without running anything, validation spots invalid identifiers, macro names and conditions, missing subroutines, then macros nobody provides and empty secrets. Everything shows up in the Problems panel.',
+          'The “Notify” step posts to a Microsoft Teams, Slack, Discord, Google Chat or Mattermost channel through a webhook. Veracode and GitHub Advanced Security count flaws or alerts by severity and fail the build at the chosen threshold.',
         puces: [
-          'Compiler errors listed once, with their step',
-          'Import notes to tick off as you fix them',
-          'Prerequisites: programs, Windows, reachable machines',
+          'An alert on every failure, from the global steps',
+          'Webhook address never written to the output',
+          'SARIF report uploaded to GitHub code scanning',
         ],
         legende:
-          'The Problems panel after a validation: an empty secret to fill in, and the notes from a Visual Build Pro import, ready to tick off.',
+          'The global steps: a Microsoft Teams alert called on every failure, with the webhook address masked, and the Veracode and GitHub Advanced Security scans in the palette.',
       },
       {
-        titre: 'OpenAPI calls',
+        titre: 'Coming from Visual Build Pro',
         texte:
-          'The “API call” step reads the OpenAPI description of a REST API, GitHub’s included, and offers its operations in a list, with their parameters. JSON responses then feed macros, conditions and loops.',
+          'A .bld project opens as a Makeneko project, with an import report to tick off as you fix things. Visual Build Pro’s VBScript scripts work as they are, and a .bld can even stay in the hands of VisBuildCmd.',
         puces: [
-          'Token, Basic or API key, from a secret macro',
-          'Next pages merged, waits on rate limits',
-          'Values extracted by JSONPath, JSON comparison',
+          'Encrypted values turned into secret macros to fill in',
+          'Step indentation kept as child steps',
+          'Global macros and subroutines imported too',
         ],
         legende:
-          'An “API call” step from the GitHub sample project: searching “repos/” among the documented operations, each with its method and summary.',
+          'The import report for “Publication web.bld”: an encrypted value to fill in, a macro to provide, a missing global subroutine and ignored settings.',
       },
       {
         titre: 'Towards native pipelines',
@@ -443,67 +447,71 @@ export const applicationsEn: TextesApplications = {
     categorie: 'Screen capture',
     accroche: 'Advanced screen capture, fast and elegant: the lightweight alternative to SnagIt.',
     description:
-      'Snapitachi aims for instant capture, a complete annotation editor and a searchable library, without ever sending anything to the cloud. Work on the first version is under way.',
+      'Snapitachi aims for instant capture, a complete annotation editor and a searchable library, without ever sending anything to the cloud. The first version is under development: its foundation, the selection opening in a flash over the frozen screen, is already in place and measured.',
     points: [
       {
-        titre: 'In a flash',
-        texte: 'Under 150 ms from shortcut to selection, the capture straight in the clipboard.',
-      },
-      {
-        titre: 'Every mode',
+        titre: 'Lightning-fast, measured',
         texte:
-          'Full screen, region, window, delayed or repeated capture, several screens with different DPI.',
+          'From trigger to a frozen, dimmed screen: 57 ms on Windows, 116 ms on macOS, against a 150 ms target.',
       },
       {
-        titre: 'Pixel-perfect',
-        texte: 'Magnifier, live dimensions, colour picker and snapping to windows.',
-      },
-      {
-        titre: 'Annotation editor',
-        texte: 'Arrows, shapes, text, numbered steps, highlighter, cropping and blurring.',
-      },
-      {
-        titre: 'Library',
-        texte: 'All your captures indexed, with thumbnails and search by app, title and date.',
-      },
-      {
-        titre: 'Nothing leaves',
-        texte: 'The app makes no network requests: your captures stay with you.',
-      },
-    ],
-    legendes: [],
-    presentation: [
-      'Snapitachi is for people who capture their screen all day long: for a ticket, some documentation, a tutorial or a mock-up review. The ambition of its first version fits in one sentence: one shortcut, a precise selection, and the image is already in the clipboard, ready to paste.',
-      'Then everything is meant to stay within reach: an editor to add arrows, number or blur whatever needs it, and a library that keeps each capture with the app and the window it came from. Captures will be ordinary files, stored in the folder of your choice, never in a closed format.',
-      'Snapitachi is in development, in the spirit of the suite: fast first, local always. It is designed to wait quietly in the notification area, using no CPU at rest and making no network requests at all. Windows, macOS and Linux X11 are fully targeted; on Wayland, a simpler mode is planned.',
-    ],
-    fonctions: [
-      {
-        titre: 'From shortcut to clipboard',
+        titre: 'Every mode planned',
         texte:
-          'The selection windows will be prepared in advance: the first version aims for under 150 ms between the shortcut and the selection, then under 50 ms for the captured region to reach the clipboard.',
-        puces: [
-          'Selection preloaded on every screen',
-          'Per mode: copy, save or open the editor',
-          'Time of each step in the advanced settings',
-        ],
-        legende: '',
+          'Full screen, active screen, region, window, last area and delayed capture, across screens with different DPI.',
       },
       {
-        titre: 'Selection down to the pixel',
-        texte:
-          'Planned for the first version: on the frozen screen, you draw, move and adjust the region pixel by pixel with the arrow keys, helped by a magnifier, live dimensions and snapping to windows.',
-        puces: [
-          'Colour picker: HEX, RGB or HSL',
-          'Window mode: hover, then one click',
-          'Selections spanning several screens',
-        ],
-        legende: '',
+        titre: 'Pixel-perfect precision',
+        texte: 'Planned: magnifier, live dimensions, colour picker and snapping to window edges.',
       },
       {
         titre: 'Non-destructive annotations',
         texte:
-          'The planned editor keeps the original image intact and saves annotations separately: you will be able to reopen a capture days later to move an arrow or fix some text, before exporting the final image.',
+          'Planned: arrows, shapes, text, numbered steps, highlighter, cropping and blurring, editable later on.',
+      },
+      {
+        titre: 'Real files',
+        texte:
+          'Planned: PNG files named after your template, and a local index to find them in a few keystrokes.',
+      },
+      {
+        titre: 'Nothing leaves',
+        texte:
+          'No account, no telemetry, no remote service: your captures never leave your machine.',
+      },
+    ],
+    legendes: [],
+    presentation: [
+      'Snapitachi is for people who capture their screen all day long: for a ticket, documentation, a tutorial or a mock-up review. Its first version comes down to one promise: a shortcut, a precise selection, and the image is already in the clipboard, ready to paste.',
+      'Development started with the hardest part: speed. Everything is prepared at startup, so when a capture is triggered each screen is simply frozen and dimmed, with nothing created on the spot. Measured on real hardware on Windows and macOS, this foundation already meets the 150 ms budget. Selection, magnifier and colour picker are now being built on top.',
+      'Next will come an editor to add arrows, numbers or blur, and a library of real files, stored in the folder of your choice. Snapitachi will wait in the notification area, using almost nothing at rest and sending nothing over the network. Windows, macOS and Linux X11 are fully targeted; on Wayland, a simpler mode is planned.',
+    ],
+    fonctions: [
+      {
+        titre: 'Frozen screen in a flash',
+        texte:
+          'Already in place: for each screen, a native backdrop and a transparent overlay are prepared at startup, and rebuilt when a screen changes. When a capture is triggered, nothing is created: the image is frozen and dimmed in 57 ms on Windows, across two 4K screens.',
+        puces: [
+          'Measurements and method published in the repository',
+          'A right-click cancels and frees everything',
+          'Planned: in the clipboard in under 50 ms',
+        ],
+        legende: '',
+      },
+      {
+        titre: 'Pixel-precise selection',
+        texte:
+          'Planned for the first version: on the frozen screen, the region is drawn, moved and adjusted pixel by pixel from the keyboard, helped by a magnifier, live dimensions and snapping to windows. The multi-screen geometry is already in place.',
+        puces: [
+          'Colour picker: HEX, RGB or HSL',
+          'Window mode: hover, then click',
+          'Selection spanning several screens',
+        ],
+        legende: '',
+      },
+      {
+        titre: 'Annotate without damage',
+        texte:
+          'The planned editor keeps the original image intact and saves annotations separately: you will be able to reopen a capture days later to move an arrow or fix a piece of text, before exporting the final image.',
         puces: [
           'Numbered steps, renumbered automatically',
           'Blur and pixelation made permanent on export',
@@ -512,9 +520,9 @@ export const applicationsEn: TextesApplications = {
         legende: '',
       },
       {
-        titre: 'Captures neatly filed',
+        titre: 'Neatly stored captures',
         texte:
-          'In the first version, each capture will be an ordinary file, named after your template and tagged with the app, the window title and the date. A local index, which can be rebuilt at any time, will find it in a few keystrokes.',
+          'In the first version, each capture will be a real file, named after your template and tagged with the app, the window title and the date. A local index, rebuildable at any time, will find it in a few keystrokes.',
         puces: [
           'Name template: date, app, title, counter',
           'Metadata also written into the PNG file',
@@ -525,9 +533,9 @@ export const applicationsEn: TextesApplications = {
       {
         titre: 'Always within reach',
         texte:
-          'Snapitachi is designed to wait in the notification area, with no window open: one global shortcut per mode, a delayed capture with a countdown, and a command line for scripts.',
+          'Snapitachi is designed to wait in the notification area, with no window open: a global shortcut per mode, a delayed capture with a countdown, and a command line for scripts.',
         puces: [
-          'Closing the window hides it, never quits',
+          'Closing the window hides it, without quitting',
           'Starts with the system, already hidden',
           'Wayland: basic mode through the portal',
         ],
@@ -541,16 +549,17 @@ export const applicationsEn: TextesApplications = {
     categorie: 'Photo management',
     accroche: 'The local-first photo manager: your photo library organised, found, protected.',
     description:
-      'Galerisu imports, sorts and finds your photos, spots duplicates and encrypts sensitive images. Its PostgreSQL database is built in: nothing to install, and a portable version fits on a USB stick.',
+      'Galerisu imports, sorts and finds your photos, spots duplicates and encrypts private images. Its PostgreSQL database is built in: nothing to install, and a portable version fits on a USB stick.',
     points: [
       {
-        titre: 'Import and scan',
+        titre: 'Column view',
         texte:
-          'Drag and drop or a recursive folder scan, processed in the background, WebP thumbnails.',
+          'One click shows the photo or entry on the right, with its rating and links; a double-click opens it.',
       },
       {
         titre: 'Duplicates and similar images',
-        texte: 'Exact duplicates and visually close images, found and grouped.',
+        texte:
+          'Exact copies and visually close images spotted, then merged without losing people, albums or tags.',
       },
       {
         titre: 'Automatic rules',
@@ -563,8 +572,9 @@ export const applicationsEn: TextesApplications = {
           'Aliases and portraits, albums, coloured tags, sites and geographic positions, ratings and favourites.',
       },
       {
-        titre: 'Encryption and privacy',
-        texte: 'Sensitive images encrypted, private gallery and privacy mode in one click.',
+        titre: 'Everyday discretion',
+        texte:
+          'Private images encrypted on disk, a separate gallery and a privacy mode that hides everything in one click.',
       },
       {
         titre: 'Nothing to install',
@@ -575,8 +585,8 @@ export const applicationsEn: TextesApplications = {
     legendes: [],
     presentation: [
       'Galerisu is for people whose photos pile up in endless folders: family memories, archives, images gathered over the years. It brings them together in a single library, sorts them by people, albums and tags, and helps you find the one you are looking for without digging through your disk.',
-      'Sorting almost takes care of itself: rules read file names as soon as photos are imported, duplicates are spotted and copies merged without losing their details. Sensitive images can be made private and vanish from the screen in one click, so you can browse your photos without fearing a glance over your shoulder.',
-      'Everything stays with you: the PostgreSQL database ships with the app and starts with it, with no server to install. The portable version carries images, database and settings in a single folder. As for the AI features, they exist but stay off until you turn them on, and a local model can power them.',
+      'Sorting almost takes care of itself: rules read file names as soon as photos are imported, duplicates are spotted and copies merged without losing their links. For browsing, the column view shows each photo or album next to the list, without leaving the page (coming soon). And private images vanish from the screen in one click.',
+      'Everything stays with you: the PostgreSQL database ships with the app and starts with it, and the portable version carries images, database and settings in a single folder. The suite’s themes and a high-contrast mode come included. The optional AI features stay off until you turn them on, and a local model can power them.',
     ],
     fonctions: [
       {
@@ -591,9 +601,20 @@ export const applicationsEn: TextesApplications = {
         legende: '',
       },
       {
+        titre: 'Find every photo',
+        texte:
+          'The gallery filters by person, album, tag, site, position or rating, and scrolls smoothly even on a very large library. In the column view, an album or a person lists its photos, and the one you pick opens in a fourth column (coming soon).',
+        puces: [
+          'Rating and favourite editable in the pane (coming soon)',
+          'Resizable columns, view can be turned off (coming soon)',
+          'Multiple selection: tags, albums, people in bulk',
+        ],
+        legende: '',
+      },
+      {
         titre: 'Duplicates unmasked',
         texte:
-          'Galerisu spots exact copies, then groups visually close images using a perceptual fingerprint. To merge, you pick the version to keep: it takes over the people, albums and tags of the copies being deleted.',
+          'Galerisu spots exact copies, then groups visually close images using a perceptual fingerprint. To merge, you pick the version to keep: it takes over the people, albums, tags, sites and positions of the copies being deleted.',
         puces: [
           'Similarity threshold set with a slider',
           'False positives stay ignored in later scans',
@@ -604,22 +625,11 @@ export const applicationsEn: TextesApplications = {
       {
         titre: 'Rules that do the sorting',
         texte:
-          'A rule links a file name pattern to actions: album, person, tag, site, rating, favourite or private image. It applies on every import, or in one click to existing photos, after a preview of what will change.',
+          'A rule links a file name pattern to actions: album, person, tag, site, position, rating, favourite or private image. It applies on every import, or in one click to existing photos, after a preview of what will change.',
         puces: [
           'Contains, starts with, ends with or regular expression',
           'Files view: the rules targeting each file',
           'Optional AI: one sentence, a draft rule',
-        ],
-        legende: '',
-      },
-      {
-        titre: 'Find every photo',
-        texte:
-          'The gallery filters by person, album, tag, site, position or rating, and scrolls smoothly thanks to virtualised grids, even on a very large library. The full-screen viewer zooms and moves from one photo to the next with the keyboard.',
-        puces: [
-          'People with aliases, portrait and linked albums',
-          'Multiple selection: tags, albums, people in bulk',
-          'Random gallery to rediscover your photos',
         ],
         legende: '',
       },
@@ -657,27 +667,29 @@ export const applicationsEn: TextesApplications = {
       {
         titre: 'REST and GraphQL',
         texte:
-          'Scoped variables, environments and no-code assertions; JavaScript scripts planned for 0.3.',
+          'Scoped variables, environments, authentication up to OAuth2 with PKCE; JavaScript scripts and GraphQL introspection planned for 0.3.',
       },
       {
-        titre: 'Test campaigns',
+        titre: 'Smooth with huge responses',
         texte:
-          'A collection or a folder replayed once or many times, with a CSV or JSON data set, followed live.',
+          'Only the visible lines are drawn: a multi-megabyte response stays smooth, JSONPath filter and search included.',
       },
       {
-        titre: 'Trails',
-        texte: 'Chains of requests drawn as a diagram and run step by step.',
+        titre: 'Campaigns and Trails',
+        texte:
+          'Collections replayed over a CSV or JSON data set, and chains of requests drawn as a diagram, debugged step by step.',
       },
       {
         titre: 'On the command line',
-        texte: 'The kodama command for continuous integration: exit codes and a JUnit report.',
+        texte:
+          'The kodama command for continuous integration: the same collections, campaigns and Trails, exit codes, JUnit and HTML reports.',
       },
     ],
     legendes: [],
     presentation: [
       'Kodama is for developers and testers who call APIs all day and want to keep their requests at home. No account to create, no team space in the cloud: a collection is just a folder, each request a small YAML file that Git versions and a code review reads without effort.',
       'Day to day, you compose a request, send it, and the echo comes straight back: a leaf colored by the status, the duration and a body that stays readable even when it is huge. Then you go further: assertions without code, campaigns replayed over a dataset, Trails drawn as a diagram, and the same collection in continuous integration.',
-      'Kodama is still in development: the groundwork of version 0.1 is complete and v1.0 is under way. AI helpers, off by default, explain an error or suggest assertions, and the values of secret variables stay masked from them. Running JavaScript scripts and GraphQL introspection are planned for 0.3.',
+      'Kodama is still in development: the groundwork of 0.1 is complete, Trails are in, and OAuth2, proxy, certificates and cookies have just arrived. Optional AI helpers, off by default, explain an error or suggest assertions, without ever seeing the value of a secret variable. JavaScript scripts and GraphQL introspection are planned for 0.3.',
     ],
     fonctions: [
       {
@@ -717,28 +729,28 @@ export const applicationsEn: TextesApplications = {
           '“Créer un utilisateur”: three passing assertions, including the JSON schema, and the ID taken from the response.',
       },
       {
-        titre: 'Built for huge responses',
+        titre: 'OAuth2, proxy and cookies',
         texte:
-          'Even a multi-megabyte response stays smooth: only the visible lines are drawn. A JSONPath filter keeps just the values you need, and the timeline breaks down DNS, connection, TLS and server wait.',
+          'Kodama fetches OAuth2 tokens itself, through authorization code with PKCE or client credentials, keeps them in the keychain and refreshes them before they expire. Proxy, corporate certificate authorities and client certificates are set once for the machine.',
         puces: [
-          'Search, folding blocks, copy a value’s path',
-          'Preview of HTML pages and images',
-          'Received cookies and the request actually sent',
+          'System, manual or SOCKS5 proxy, with exclusions',
+          'PEM or PKCS#12 client certificates (mTLS)',
+          'One editable cookie jar per environment',
         ],
         legende:
-          'A response of 20,000 items filtered with $.items[*].name: 20,000 values found, shown in the same viewer.',
+          '“Lister les utilisateurs” with OAuth2 and PKCE: a valid token, refreshed automatically, and the request as sent, token and cookie masked.',
       },
       {
         titre: 'Imports, exports and documentation',
         texte:
-          'A Postman, Insomnia or Bruno collection, an OpenAPI definition or a HAR recording becomes Kodama files, with a report of what is left to do. No secret is ever written in plain text.',
+          'A Postman, Insomnia or Bruno collection (OAuth2 included), an OpenAPI definition or a HAR recording becomes Kodama files, with a report of what is left to do. No secret is ever written in plain text.',
         puces: [
           'OpenAPI export and standalone HTML documentation',
           'Code samples: cURL, C#, Python, Go…',
           'Collection updated from its OpenAPI definition',
         ],
         legende:
-          'The import report of a Postman collection: secrets to fill in, OAuth2 not yet supported, scripts kept.',
+          'The import report of a Postman collection: secrets to fill in, the OAuth2 client’s among them, and scripts kept for 0.3.',
       },
     ],
   },

@@ -71,6 +71,8 @@ export const en: Messages = {
     suivante: 'Next',
     presentation: 'Overview',
     fonctions: 'Key features',
+    aVenir: 'Coming soon',
+    aVenirAide: 'Not in the published version yet: coming with the next one.',
   },
   captures: {
     aVenir: 'Screenshots coming soon.',

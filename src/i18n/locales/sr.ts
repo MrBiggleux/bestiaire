@@ -73,6 +73,8 @@ export const sr: Messages = {
     suivante: 'Sledeća',
     presentation: 'Predstavljanje',
     fonctions: 'Ključne funkcije',
+    aVenir: 'Uskoro',
+    aVenirAide: 'Još nije u objavljenoj verziji: stiže sa sledećom.',
   },
   captures: {
     aVenir: 'Snimci ekrana uskoro.',

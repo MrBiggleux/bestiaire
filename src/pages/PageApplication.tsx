@@ -1,5 +1,6 @@
 import { ArrowLeft, ArrowRight, ScrollText } from 'lucide-react';
 import { Suspense, use } from 'react';
+import { BadgeAVenir } from '../components/BadgeAVenir';
 import { Captures } from '../components/Captures';
 import { FonctionsCles } from '../components/FonctionsCles';
 import { IconeApp } from '../components/IconeApp';
@@ -86,7 +87,10 @@ export function PageApplication({ app }: { app: Application }) {
               <span className="point-icone">
                 <IconePoint nom={point.icone} />
               </span>
-              <h3>{point.titre}</h3>
+              <h3>
+                {point.titre}
+                {point.aVenir && <BadgeAVenir />}
+              </h3>
               <p>{point.texte}</p>
             </div>
           ))}

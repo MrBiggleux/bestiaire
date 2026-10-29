@@ -114,34 +114,37 @@ export const applicationsSr: TextesApplications = {
     categorie: 'Klijent za baze podataka',
     accroche: 'Brz i elegantan klijent za baze podataka, naslednik SQL Developera.',
     description:
-      'Sedam mehanizama iza jednog interfejsa: SQL radni listovi, planovi izvršavanja, dizajn tabela, dijagrami i Entity Framework modeli. Lozinke ostaju u sistemskom privesku ključeva.',
+      'Sedam baza i Salesforce iza jednog interfejsa: SQL radni listovi, planovi izvršavanja, poređenje šema, dizajn tabela, dijagrami i Entity Framework. Lozinke ostaju u sistemskom privesku ključeva.',
     points: [
       {
-        titre: 'Sedam baza, jedan interfejs',
+        titre: 'Sedam baza, plus Salesforce',
         texte:
-          'SQL Server, PostgreSQL, Oracle, MySQL, MariaDB, SQLite i DuckDB, uz mehanizam napisan u Rustu.',
+          'SQL Server, PostgreSQL, Oracle, MySQL, MariaDB, SQLite i DuckDB uz mehanizam napisan u Rustu, plus Salesforce samo za čitanje.',
       },
       {
         titre: 'SQL radni listovi',
         texte:
-          'Dovršavanje prema klauzuli, izvršavanje naredbe pod kursorom, SQL*Plus komande, .sql fajlovi u svom kodiranju.',
+          'Dovršavanje prema klauzuli, spojevi predloženi na osnovu stranih ključeva, isečci za popunjavanje, .sql fajlovi u svom kodiranju.',
       },
       {
         titre: 'Planovi izvršavanja',
-        texte: 'Normalizovani i analizirani za svaku bazu: skupe operacije se odmah uočavaju.',
-      },
-      {
-        titre: 'Vizuelni dizajn',
         texte:
-          'Tabele, indeksi, strani ključevi, ograničenja i pogledi; skripta se pravi na dijalektu baze.',
+          'Procenjeni ili stvarni, normalizovani za svaku bazu: puna skeniranja, vruće tačke i pogrešne procene su objašnjeni.',
       },
       {
-        titre: 'Dijagrami',
-        texte: 'Veze iscrtane mišem, poravnavanje, izvoz u PNG, SVG ili skriptu za kreiranje.',
+        titre: 'Dizajn i dijagrami',
+        texte:
+          'Tabele i pogledi pravljeni bez pisanja DDL-a, veze iscrtane mišem, izvoz u PNG, SVG ili skriptu.',
       },
       {
-        titre: 'Entity Framework',
-        texte: 'EDMX modeli (EF 6) ažurirani bez gubitka vaših preimenovanja, i EF Core kod.',
+        titre: 'Uredne konekcije',
+        texte:
+          'Fascikle, oznake i boje; preuzete iz SQL Developera, DBeavera, DataGripa, SSMS-a ili pgAdmina, i proverene sve odjednom.',
+      },
+      {
+        titre: 'Tajne u privesku ključeva',
+        texte:
+          'Lozinke i AI ključevi ostaju u sistemskom privesku ključeva; prenos na drugi računar ide kroz šifrovan fajl.',
       },
     ],
     legendes: [
@@ -150,22 +153,34 @@ export const applicationsSr: TextesApplications = {
       'Plan izvršavanja SQL Server upita',
     ],
     presentation: [
-      'Datanuki je namenjen svima koji dane provode u bazama podataka: programerima, administratorima, analitičarima. SQL Server u kancelariji, PostgreSQL na projektu, stara Oracle baza koju treba održavati, DuckDB fajl za brzu analizu: sve se otvara u istom prozoru, istim pokretima, bez menjanja alata i navika.',
-      'U svakodnevnom radu ne smeta. Kartice i SQL radni listovi vraćaju se pri sledećem pokretanju, tamo gde ste ih ostavili; konekcije se slažu po fasciklama i boje, produkcija crvenom; mreža rezultata ostaje glatka i na dugim spiskovima. A lozinke nikad ne napuštaju sistemski privezak ključeva.',
-      'Njegov duh je duh SQL Developera, samo lakši i elegantniji. Mehanizam napisan u Rustu izvršava upite, doteran interfejs nosi Darcula, Nord, Solarized ili sopstvene boje, a paneli se usidravaju gde god želite, kao u Visual Studiju. Govori francuski, engleski i srpski.',
+      'Datanuki je namenjen svima koji dane provode u bazama podataka: programerima, administratorima, analitičarima. SQL Server u kancelariji, PostgreSQL na projektu, stara Oracle baza koju treba održavati, DuckDB fajl za brzu analizu, pogled na Salesforce podatke: sve se otvara u istom prozoru, istim pokretima.',
+      'U svakodnevnom radu ne smeta. Kartice i radni listovi vraćaju se pri sledećem pokretanju; konekcije, preuzete u nekoliko klikova iz prethodnog alata, slažu se po fasciklama i oznakama, produkcija crvenom. A pre isporuke poredi test okruženje sa produkcijom, pa napiše skriptu koja ih ponovo usklađuje.',
+      'Njegov duh je duh SQL Developera, samo lakši. Mehanizam napisan u Rustu izvršava upite, interfejs nosi Darcula, Nord ili sopstvene boje, a paneli se usidravaju kao u Visual Studiju. AI pomoćnici, neobavezni i podrazumevano isključeni, pišu ili objašnjavaju upit a da nikad ne vide podatke. Datanuki govori francuski, engleski i srpski.',
     ],
     fonctions: [
       {
-        titre: 'Editor koji čita upit',
+        titre: 'Poređenje dve šeme',
         texte:
-          'Automatsko dovršavanje nudi ono što ima smisla na mestu kursora: kolone spojenih tabela posle WHERE ili ON, kolone ciljne tabele posle UPDATE … SET, a tabele posle FROM ili JOIN.',
+          'Test okruženje naspram produkcije: Datanuki paralelno čita dve šeme i pokazuje šta se razlikuje, od kolona i indeksa do koda pogleda i rutina, jedno pored drugog. I podaci se porede, red po red, po ključu.',
         puces: [
-          'Bojenje sintakse prema dijalektu baze',
-          'Naredba koja će se izvršiti unapred istaknuta',
-          'Radni listovi i kartice vraćeni pri sledećem pokretanju',
+          'Skripta za sinhronizaciju pregleda se pre izvršavanja',
+          'Preimenovani indeksi i komentari uzeti u obzir',
+          'Redovi se čitaju u toku sa obe strane',
         ],
         legende:
-          'PostgreSQL radni list: posle WHERE, dovršavanje nudi kolone tabela customers i orders, iznad rezultata prethodnog upita.',
+          'Poređenje demo PostgreSQL baza, test i produkcija: funkcija order_total, različita između A i B, prikazana jedno pored drugog.',
+      },
+      {
+        titre: 'Mreža kao tabela u Excelu',
+        texte:
+          'Bez diranja upita, rezultati se grupišu u odeljke koji se sklapaju, boje prema vrednostima i sabiraju u podnožju kolone, sa međuzbirovima. Jedan klik ih pretvara u grafikon, ili u mapu za geopodatke.',
+        puces: [
+          'Podaci izmenjeni na licu mesta, skripta pre primene',
+          'Dva rezultata upoređena, izmenjene ćelije istaknute',
+          'Izvoz u Excel i CSV, svi redovi',
+        ],
+        legende:
+          'Porudžbine iz demo PostgreSQL baze grupisane po zemlji: obojeni statusi, trake podataka na iznosu i zbirovi u podnožju mreže.',
       },
       {
         titre: 'Oracle skripte kao u SQL*Plusu',
@@ -177,30 +192,19 @@ export const applicationsSr: TextesApplications = {
           'PL/SQL greške kompajliranja sa redom i kolonom',
         ],
         legende:
-          'SQL*Plus skripta na demo Oracle bazi: konzola prikazuje PROMPT redove, pročitane redove i trajanje svake naredbe.',
+          'SQL*Plus skripta na demo Oracle bazi: konzola prikazuje PROMPT redove, upite sa zamenjenim promenljivama i trajanje svake naredbe.',
       },
       {
-        titre: 'Rezultati i transakcije pod kontrolom',
+        titre: 'Aktivnost servera uživo',
         texte:
-          'Svaki upit čuva svoju karticu rezultata, do dvadeset njih, pa se SELECT-u vraćate bez ponovnog izvršavanja. U ručnom potvrđivanju, oznaka podseća na izmene na čekanju dok ne izaberete Potvrdi ili Poništi.',
+          'Dugme pored zvonceta prikazuje sesije otvorenog servera: korisnika, računar, program, upit u toku i čekanje. Blokirane sesije i one koje ih blokiraju odmah se uočavaju; spisak se osvežava na svakih pet sekundi.',
         puces: [
-          'Izvoz u Excel (.xlsx) i CSV, svi redovi',
-          'Kopiranje vrednosti, reda ili kao INSERT',
-          'Pitanje pre zatvaranja ili izlaska iz aplikacije',
+          'Otkazan upit ili zatvorena sesija, uz potvrdu',
+          'Upit sesije otvoren u radnom listu',
+          'PostgreSQL, SQL Server, Oracle, MySQL i MariaDB',
         ],
         legende:
-          'Demo PostgreSQL baza u ručnom potvrđivanju: dve kartice rezultata, oznaka transakcije na čekanju i meni za izvoz.',
-      },
-      {
-        titre: 'Dizajn bez pisanja DDL-a',
-        texte:
-          'Prozori za dizajn prave ili menjaju tabele i poglede: kolone, indekse, strane ključeve, CHECK ograničenja. Skripta se piše na dijalektu baze, spremna za izvršavanje ili kopiranje u radni list.',
-        puces: [
-          'Automatsko povećanje prilagođeno svakoj bazi',
-          'Ograničenja SQLite-a i DuckDB-a unapred naznačena',
-          'Funkcije i procedure se izvršavaju sa parametrima',
-        ],
-        legende: 'Izmena tabele orders: dodati kolona i indeks, a ispod njih PostgreSQL skripta.',
+          'Demo SQL Server baza: sesija 52 blokira dve druge sesije, označene crvenom iznad rezultata radnog lista.',
       },
       {
         titre: 'Od šeme do Entity Frameworka',
@@ -222,7 +226,7 @@ export const applicationsSr: TextesApplications = {
     categorie: 'Pregledač logova',
     accroche: 'Pregledač logova koji prati trag: brz, u realnom vremenu i sa više izvora.',
     description:
-      'Loginu čita vaše fajlove na mestu, čak i od više gigabajta, prepoznaje njihov format i prikazuje nove redove uživo. Više izvora se spaja na jednu vremensku liniju.',
+      'Loginu čita vaše fajlove na mestu, čak i od više gigabajta, prepoznaje njihov format i prikazuje nove redove uživo. Fajlovi i tokovi primljeni preko mreže spajaju se na jednu vremensku liniju.',
     points: [
       {
         titre: 'Zaista brz',
@@ -231,7 +235,7 @@ export const applicationsSr: TextesApplications = {
       {
         titre: 'U realnom vremenu',
         texte:
-          'Ponovo se čitaju samo dodati bajtovi; rotacija i skraćivanje fajlova se prepoznaju, fascikle se prate.',
+          'Ponovo se čitaju samo dodati bajtovi; rotacija i skraćivanje se prepoznaju, novi fajlovi praćene fascikle se dodaju.',
       },
       {
         titre: 'Prikazi sa više izvora',
@@ -241,15 +245,17 @@ export const applicationsSr: TextesApplications = {
       {
         titre: 'Prepoznati formati',
         texte:
-          'log4j, Serilog, NLog, JSON, journald, IIS, Kubernetes, syslog, ERRORLOG SQL Servera…',
+          'Četrdesetak njih: log4j, Serilog, NLog, JSON, journald, IIS, Kubernetes, syslog, ERRORLOG SQL Servera…',
+      },
+      {
+        titre: 'Logovi preko mreže',
+        texte:
+          'HTTP kompatibilan sa Seq-om, UDP, syslog i OpenTelemetry: svaki pošiljalac postaje tok koji se spaja sa vašim fajlovima.',
       },
       {
         titre: 'Filteri i formatiranje',
-        texte: 'Filteri po koloni, kolone izdvojene regexom, uslovno formatiranje, obeleživači.',
-      },
-      {
-        titre: 'Profili i tragovi',
-        texte: 'Flame graph CPU profila, HAR mrežni tragovi i SQL planovi u istom prozoru.',
+        texte:
+          'Filteri po koloni, kolone izdvojene regexom, uslovno formatiranje celog reda ili samo ćelije.',
       },
     ],
     legendes: [
@@ -258,18 +264,18 @@ export const applicationsSr: TextesApplications = {
     ],
     presentation: [
       'Loginu je za one koji dane provode u logovima: programere, timove za održavanje, podršku. Otvorite fajl, fasciklu ili tok primljen preko mreže i sve se odmah prikazuje, čak i fajlovi od više gigabajta. Format se prepoznaje sam, nivoi se usklađuju, a novi redovi stižu dok čitate.',
-      'U svakodnevnom radu štedi žongliranje između terminala: fajlovi više servisa spajaju se na jednu vremensku liniju, zahtev se prati od servisa do servisa po svom identifikatoru, a isti prozor prikazuje OpenTelemetry tragove, CPU profile i SQL upite. Radni prostori čuvaju kartice i filtere, spremni za deljenje sa timom.',
+      'U svakodnevnom radu štedi žongliranje između terminala: fajlovi više servisa spajaju se na jednu vremensku liniju, zahtev se prati od servisa do servisa po svom identifikatoru, a isti prozor prikazuje OpenTelemetry tragove, CPU profile i SQL upite. Paneli se usidre gde želite, kao u Visual Studiju, a radni prostori se dele sa timom.',
       'Sve se dešava na vašem računaru: mehanizam u Rustu, doteran interfejs, svetle, tamne i teme visokog kontrasta, prečice prilagođene svakom sistemu. AI asistenti su opcioni i podrazumevano isključeni. A kada tim više voli pregledač, Loginu server objavljuje isti interfejs na zajedničkoj mašini.',
     ],
     fonctions: [
       {
         titre: 'Filtriranje, grupisanje, obeleživači',
         texte:
-          'Filteri po koloni, pretraga celog teksta ili regexom sa isticanjem, grupisanje po loggeru, izvoru ili nivou: milioni redova svode se na suštinu, a obeleživači, postavljeni kao tačke prekida, vode vas nazad do njih.',
+          'Pretraga celog teksta ili regexom sa isticanjem, grupisanje po loggeru, izvoru ili nivou: milioni redova svode se na suštinu, a obeleživači, postavljeni kao tačke prekida, jednim potezom vas vraćaju do njih.',
         puces: [
           'Usklađeni nivoi: INFO, Information i info zajedno',
-          'Kolone izdvojene regexom, uslovno formatiranje',
           'Obojeni obeleživači s beleškama, sačuvani u radnom prostoru',
+          'Greške dodate u obeleživače, pregled bez filtriranja tabele',
         ],
         legende:
           'Logovi grupisani po loggeru, istaknuta pretraga „user=“ i tri obeleživača na panelu Obeleživači.',
@@ -281,10 +287,10 @@ export const applicationsSr: TextesApplications = {
         puces: [
           '„Prati ovaj identifikator“ filtrira sve izvore',
           'Tragovi i logovi primljeni preko OTLP/HTTP, tok po servisu',
-          'Zumiranje, detalji pri prelasku mišem, klik vodi do reda',
+          'HAR zahtevi pregledača povezani sa logovima servera',
         ],
         legende:
-          'Panel Trag prikazuje kaskadu zahteva GET api/cart: tri SQL upita na vremenskoj liniji, kritična putanja uokvirena.',
+          'Panel Trag razvija neuspeli zahtev POST api/payments: tri SQL upita na vremenskoj liniji, spanovi sa greškom šrafirani.',
       },
       {
         titre: 'Gde odlazi vreme',
@@ -315,7 +321,7 @@ export const applicationsSr: TextesApplications = {
         texte:
           'Podrazumevano isključeni, AI asistenti objašnjavaju događaj, pretvaraju zahtev na prirodnom jeziku u proverene filtere i analiziraju greške jednog prikaza: rezime, hronologija, verovatan uzrok, smernice, pa vaša pitanja.',
         puces: [
-          'Claude, ChatGPT, Gemini, Copilot ili lokalni model',
+          'Claude, ChatGPT, Gemini, Copilot, lokalni model; OpenAI-kompatibilni (uskoro)',
           'Tajne podrazumevano maskirane pre slanja',
           'API ključevi u sistemskom privesku ključeva',
         ],
@@ -330,25 +336,26 @@ export const applicationsSr: TextesApplications = {
     categorie: 'Automatizacija buildova',
     accroche: 'Automatizacija buildova u duhu Visual Build Pro-a, sa komandnom linijom za CI.',
     description:
-      'Makeneko opisuje build kao stablo koraka, ili dijagram, sa makroima, uslovima i granama. Isti projekat radi u aplikaciji i u Jenkinsu, Bamboou ili Azure DevOps-u.',
+      'Makeneko opisuje build kao stablo koraka, ili dijagram, sa makroima, uslovima i granama. Isti projekat radi u aplikaciji, u Jenkinsu, Bamboou ili Azure DevOps-u, ili kao samostalan program.',
     points: [
       {
         titre: 'Stablo ili dijagram',
         texte:
-          'Uslovi, grane „Onda” i „Inače”, podrutine, petlje i koraci čišćenja koji se uvek izvršavaju.',
+          'Uslovi, grane „Onda” i „Inače”, podređeni koraci, podrutine, petlje i koraci čišćenja koji se uvek izvršavaju.',
       },
       {
-        titre: 'Paralelno',
+        titre: 'Paralelno izvršavanje',
         texte: 'Testovi, CodeQL i SonarQube uporedo, ili u pozadini do koraka „Čekaj”.',
       },
       {
         titre: 'Akcije za ceo ciklus',
         texte:
-          'MSBuild, Visual Studio, .NET testovi, Git, SVN, NuGet, npm, Docker, SQL Server, potpisivanje koda…',
+          'MSBuild, Visual Studio, .NET testovi, Git, SVN, NuGet, npm, SQL Server, potpisivanje koda, OpenAPI pozivi…',
       },
       {
-        titre: 'Raspoređivanje',
-        texte: 'PsExec, WinRM, SSH, Web Deploy, Windows servisi, Robocopy, FTP i SFTP.',
+        titre: 'Raspoređivanje i serveri',
+        texte:
+          'PsExec, WinRM, SSH, Web Deploy, IIS, Windows servisi, Robocopy, Docker, FTP i SFTP.',
       },
       {
         titre: 'Zaštićene tajne',
@@ -358,7 +365,7 @@ export const applicationsSr: TextesApplications = {
       {
         titre: 'Kontinuirana integracija',
         texte:
-          'Komandna linija, uvoz Visual Build Pro projekata i migracija u nativne pipeline-ove.',
+          'Komandna linija: izlaz uživo ili u JSON-u, jasni izlazni kodovi, generisani Bamboo specs i Azure pipeline-ovi.',
       },
     ],
     legendes: [
@@ -368,7 +375,7 @@ export const applicationsSr: TextesApplications = {
     ],
     presentation: [
       'Makeneko je namenjen onima koji prave desktop softver i žele čitljiv build: kompajliranje, testiranje, analiza, pakovanje pa raspoređivanje, korak po korak. Svaki korak ima ime, uslov i ponašanje u slučaju greške; na prvi pogled se vidi šta će se desiti, i šta se već desilo.',
-      'Svakodnevno se pokreće ceo projekat ili njegov deo, proverava se pre pokretanja, izlaz se prati uživo, a kada neki korak zapne, postavi se tačka prekida da bi se bolje pogledao. Koraci čišćenja se uvek izvršavaju, a svaki build ostavlja svoj log.',
+      'Svakodnevno se pokreće ceo projekat ili njegov deo, izlaz se prati uživo, a kada neki korak zapne, postavi se tačka prekida da bi se bolje pogledao. Kad sve radi, build prelazi na server ili postaje program koji se može predati dalje. Opcioni AI pomoćnici, podrazumevano isključeni, umeju i da napišu skriptu ili objasne grešku.',
       'Duh je ostao onaj iz Visual Build Pro-a, čiji se .bld projekti otvaraju direktno, ali na Windowsu, macOS-u i Linuxu, sa Rust jezgrom koje dele aplikacija i komandna linija: build pokrenut na vašem računaru isti je onaj koji radi u Jenkinsu, Bamboou ili Azure DevOps-u.',
     ],
     fonctions: [
@@ -385,40 +392,40 @@ export const applicationsSr: TextesApplications = {
           'Build pauziran na tački prekida unutar petlje: strelica na koraku „Comparer” i kartica Praćenje, gde su makroi promenjeni od prethodne pauze prikazani crvenom.',
       },
       {
-        titre: 'Makroi svuda',
+        titre: 'Build pretvoren u program',
         texte:
-          'Vrednost koja se menja piše se jednom, kao %NAZIV%, u bilo kom polju, a njena razvijena vrednost je stalno pred očima. Dugme % otvara birač koji traži po nazivu ili vrednosti, opseg po opseg.',
+          '„Izvezi kao konzolnu aplikaciju” pravi program koji pokreće build dvoklikom ili iz komandne linije, na računaru bez Makeneka: unutra su projekat, njegovi potprojekti i fajlovi koje koraci pominju.',
         puces: [
-          'Pet opsega, od privremenih do sistemskih makroa',
-          'Kategorije preuzete iz Visual Build Pro-a',
-          'Izrazi $[ … ]: datumi, računanje, JSONPath',
+          'Iste opcije i izlazni kodovi kao makeneko run',
+          'Šifrovani trezor i globalni koraci ugrađeni',
+          'Izvoz odbijen dok je neka tajna nešifrovana',
         ],
         legende:
-          'Kartica Makroi projekta uvezenog iz Visual Build Pro-a: makroi raspoređeni po kategorijama, prazna tajna koju treba uneti, izraz $[ split(…) ] i efektivne vrednosti.',
+          'Prozor „Konzolna aplikacija” projekta Application .NET: tri ugrađena fajla (projekat, fajl koji koristi jedan korak, potprojekat) i odgovarajuća komanda makeneko pack.',
       },
       {
-        titre: 'Provera pre builda',
+        titre: 'Upozorenja i bezbednosne analize',
         texte:
-          'Bez ikakvog izvršavanja, provera pronalazi neispravne identifikatore, nazive makroa i uslove, podrutine koje ne postoje, zatim makroe koje niko ne obezbeđuje i prazne tajne. Sve se prikazuje u panelu Problemi.',
+          'Korak „Obavesti” javlja kanalu Microsoft Teams, Slack, Discord, Google Chat ili Mattermost preko webhooka. Veracode i GitHub Advanced Security broje propuste ili upozorenja po ozbiljnosti i obaraju build na izabranom pragu.',
         puces: [
-          'Greške kompajlera navedene jednom, uz svoj korak',
-          'Napomene uvoza za štikliranje tokom ispravki',
-          'Preduslovi: programi, Windows, dostupne mašine',
+          'Upozorenje pri svakoj grešci, iz globalnih koraka',
+          'Adresa webhooka nikad ne ide u izlaz',
+          'SARIF izveštaj poslat u GitHub code scanning',
         ],
         legende:
-          'Panel Problemi posle provere: prazna tajna koju treba uneti i napomene iz uvoza Visual Build Pro projekta, spremne za štikliranje.',
+          'Globalni koraci: upozorenje za Microsoft Teams koje se poziva pri svakoj grešci, sa skrivenom adresom webhooka, i u paleti analize Veracode i GitHub Advanced Security.',
       },
       {
-        titre: 'OpenAPI pozivi',
+        titre: 'Iz Visual Build Pro-a',
         texte:
-          'Korak „Poziv API-ja” čita OpenAPI dokumentaciju REST API-ja, uključujući GitHubov, i nudi njegove operacije u listi, sa parametrima. JSON odgovori zatim pune makroe, uslove i petlje.',
+          'Projekat .bld se otvara kao Makeneko projekat, sa izveštajem o uvozu koji se štiklira tokom ispravki. VBScript skripte iz Visual Build Pro-a rade bez izmena, a .bld se može i dalje prepustiti VisBuildCmd-u.',
         puces: [
-          'Token, Basic ili API ključ, iz tajnog makroa',
-          'Sledeće stranice spojene, čekanje na ograničenje brzine',
-          'Vrednosti izdvojene JSONPath-om, poređenje JSON-a',
+          'Šifrovane vrednosti postaju tajni makroi za unos',
+          'Uvlačenje koraka preneto kao podređeni koraci',
+          'Globalni makroi i podrutine se takođe uvoze',
         ],
         legende:
-          'Korak „Poziv API-ja” iz primera za GitHub: pretraga „repos/” među dokumentovanim operacijama, uz metod i kratak opis svake.',
+          'Izveštaj o uvozu za „Publication web.bld”: šifrovana vrednost koju treba uneti, makro koji treba obezbediti, globalna podrutina koja ne postoji i zanemarena podešavanja.',
       },
       {
         titre: 'Ka nativnim pipeline-ovima',
@@ -440,57 +447,60 @@ export const applicationsSr: TextesApplications = {
     categorie: 'Snimanje ekrana',
     accroche: 'Napredno snimanje ekrana, brzo i elegantno: laka alternativa SnagIt-u.',
     description:
-      'Snapitachi teži trenutnom snimanju, potpunom uređivaču anotacija i biblioteci sa pretragom, bez ikakvog slanja u oblak. Razvoj prve verzije je u toku.',
+      'Snapitachi teži trenutnom snimanju, potpunom uređivaču anotacija i biblioteci sa pretragom, bez ikakvog slanja u oblak. Prva verzija je u razvoju: njen temelj, munjevito otvaranje selekcije preko zamrznutog ekrana, već je na mestu i izmeren.',
     points: [
       {
-        titre: 'Za tren oka',
-        texte: 'Manje od 150 ms od prečice do selekcije, snimak odmah u međuspremniku.',
+        titre: 'Munjevito, izmereno',
+        texte:
+          'Od okidanja do zamrznutog, zatamnjenog ekrana: 57 ms na Windows-u, 116 ms na macOS-u, uz cilj od 150 ms.',
       },
       {
-        titre: 'Svi režimi',
+        titre: 'Svi predviđeni režimi',
         texte:
-          'Ceo ekran, oblast, prozor, odloženo ili ponovljeno snimanje, više ekrana sa različitim DPI.',
+          'Ceo ekran, aktivni ekran, oblast, prozor, poslednja oblast i odloženo snimanje, na ekranima sa različitim DPI.',
       },
       {
         titre: 'Precizno do piksela',
-        texte: 'Lupa, dimenzije uživo, pipeta i privlačenje uz prozore.',
+        texte: 'Predviđeno: lupa, dimenzije uživo, pipeta i privlačenje uz ivice prozora.',
       },
       {
-        titre: 'Uređivač anotacija',
-        texte: 'Strelice, oblici, tekst, numerisani koraci, marker, isecanje i zamućivanje.',
-      },
-      {
-        titre: 'Biblioteka',
+        titre: 'Anotacije bez oštećenja',
         texte:
-          'Svi vaši snimci indeksirani, sa sličicama i pretragom po aplikaciji, naslovu i datumu.',
+          'Predviđeno: strelice, oblici, tekst, numerisani koraci, marker, isecanje i zamućivanje, izmenljivi i naknadno.',
+      },
+      {
+        titre: 'Pravi fajlovi',
+        texte:
+          'Predviđeno: PNG fajlovi nazvani po vašem šablonu i lokalni indeks koji ih pronalazi posle nekoliko slova.',
       },
       {
         titre: 'Ništa ne izlazi',
-        texte: 'Aplikacija ne šalje nijedan mrežni zahtev: vaši snimci ostaju kod vas.',
+        texte:
+          'Bez naloga, bez telemetrije, bez udaljenih servisa: vaši snimci ne napuštaju vaš računar.',
       },
     ],
     legendes: [],
     presentation: [
-      'Snapitachi je namenjen onima koji ceo dan snimaju ekran: za tiket, dokumentaciju, uputstvo ili pregled makete. Cilj njegove prve verzije staje u jednu rečenicu: jedna prečica, precizna selekcija, i slika je već u međuspremniku, spremna da je nalepite gde god vam treba.',
-      'Zatim je sve zamišljeno da ostane nadohvat ruke: uređivač za strelice, numerisanje ili zamućivanje onoga što treba, i biblioteka koja čuva svaki snimak zajedno sa aplikacijom i prozorom iz kog potiče. Snimci će biti obični fajlovi, u fascikli po vašem izboru, nikada u zatvorenom formatu.',
-      'Snapitachi je u razvoju, u duhu celog paketa: pre svega brz, uvek lokalan. Zamišljen je da diskretno čeka u sistemskoj traci, bez trošenja procesora u mirovanju i bez ijednog mrežnog zahteva. Windows, macOS i Linux X11 ciljani su u potpunosti; za Wayland je predviđen jednostavniji režim.',
+      'Snapitachi je namenjen onima koji ceo dan snimaju ekran: za tiket, dokumentaciju, uputstvo ili pregled makete. Njegova prva verzija staje u jedno obećanje: jedna prečica, precizna selekcija, i slika je već u međuspremniku, spremna da je nalepite gde god vam treba.',
+      'Razvoj je počeo od najtežeg dela: brzine. Sve se priprema pri pokretanju, pa se pri okidanju svaki ekran samo zamrzne i zatamni, bez stvaranja ičega novog. Izmeren na pravom hardveru pod Windows-om i macOS-om, ovaj temelj već ispunjava budžet od 150 ms. Selekcija, lupa i pipeta sada se grade na njemu.',
+      'Zatim dolaze uređivač za strelice, numerisanje ili zamućivanje i biblioteka pravih fajlova, u fascikli po vašem izboru. Snapitachi će čekati u sistemskoj traci, gotovo bez potrošnje u mirovanju i bez ikakvog slanja preko mreže. Windows, macOS i Linux X11 ciljani su u potpunosti; za Wayland je predviđen jednostavniji režim.',
     ],
     fonctions: [
       {
-        titre: 'Od prečice do međuspremnika',
+        titre: 'Zamrznut ekran za tren oka',
         texte:
-          'Prozori za selekciju biće pripremljeni unapred: prva verzija cilja manje od 150 ms između prečice i selekcije, a zatim manje od 50 ms da snimljena oblast stigne u međuspremnik.',
+          'Već postoji: za svaki ekran, izvorna pozadina i providni sloj pripremaju se pri pokretanju i ponovo grade kada se ekran promeni. Pri okidanju ništa se ne stvara: slika se zamrzava i zatamnjuje za 57 ms pod Windows-om, na dva 4K ekrana.',
         puces: [
-          'Selekcija unapred učitana na svakom ekranu',
-          'Po režimu: kopiranje, čuvanje ili uređivač',
-          'Trajanje svakog koraka u naprednim podešavanjima',
+          'Merenja i metoda objavljeni u repozitorijumu',
+          'Desni klik otkazuje i sve oslobađa',
+          'Predviđeno: međuspremnik za manje od 50 ms',
         ],
         legende: '',
       },
       {
         titre: 'Selekcija do piksela',
         texte:
-          'Predviđeno za prvu verziju: na zamrznutom ekranu oblast se crta, pomera i podešava do piksela strelicama na tastaturi, uz pomoć lupe, dimenzija uživo i privlačenja uz ivice prozora.',
+          'Predviđeno za prvu verziju: na zamrznutom ekranu oblast se crta, pomera i podešava do piksela sa tastature, uz pomoć lupe, dimenzija uživo i privlačenja uz prozore. Geometrija za više ekrana već je spremna.',
         puces: [
           'Pipeta: boja u HEX, RGB ili HSL',
           'Režim prozora: prelazak mišem, pa klik',
@@ -539,15 +549,17 @@ export const applicationsSr: TextesApplications = {
     categorie: 'Upravljanje fotografijama',
     accroche: 'Lokalni menadžer fotografija: vaša fototeka sređena, pronađena, zaštićena.',
     description:
-      'Galerisu uvozi, razvrstava i pronalazi vaše fotografije, otkriva duplikate i šifruje osetljive slike. Njegova PostgreSQL baza je ugrađena: ništa ne treba instalirati, a prenosiva verzija staje na USB fleš.',
+      'Galerisu uvozi, razvrstava i pronalazi vaše fotografije, otkriva duplikate i šifruje privatne slike. Njegova PostgreSQL baza je ugrađena: ništa ne treba instalirati, a prenosiva verzija staje na USB fleš.',
     points: [
       {
-        titre: 'Uvoz i skeniranje',
-        texte: 'Prevlačenje ili rekurzivno skeniranje fascikle, obrada u pozadini, WebP sličice.',
+        titre: 'Prikaz u kolonama',
+        texte:
+          'Jedan klik prikazuje fotografiju ili stavku desno, sa ocenom i vezama; dvostruki klik je otvara.',
       },
       {
         titre: 'Duplikati i slične slike',
-        texte: 'Tačni duplikati i vizuelno slične slike, pronađeni i grupisani.',
+        texte:
+          'Tačne kopije i vizuelno slične slike pronađene, pa spojene bez gubitka osoba, albuma i tagova.',
       },
       {
         titre: 'Automatska pravila',
@@ -560,8 +572,9 @@ export const applicationsSr: TextesApplications = {
           'Nadimci i portreti, albumi, obojeni tagovi, sajtovi i geografske pozicije, ocene i omiljene.',
       },
       {
-        titre: 'Šifrovanje i privatnost',
-        texte: 'Šifrovane osetljive slike, privatna galerija i režim privatnosti jednim klikom.',
+        titre: 'Svakodnevna diskrecija',
+        texte:
+          'Privatne slike šifrovane na disku, posebna galerija i režim privatnosti koji sve skriva jednim klikom.',
       },
       {
         titre: 'Ništa za instaliranje',
@@ -572,8 +585,8 @@ export const applicationsSr: TextesApplications = {
     legendes: [],
     presentation: [
       'Galerisu je za one čije se fotografije gomilaju u beskrajnim fasciklama: porodične uspomene, arhive, slike skupljane godinama. Okuplja ih u jednu fototeku, razvrstava po osobama, albumima i tagovima, i pomaže vam da pronađete onu koju tražite bez preturanja po disku.',
-      'Razvrstavanje ide gotovo samo od sebe: pravila čitaju imena fajlova već pri uvozu, duplikati se otkrivaju, a kopije spajaju bez gubitka podataka. Osetljive slike postaju privatne i nestaju sa ekrana jednim klikom, pa fotografije možete da pregledate bez straha od pogleda preko ramena.',
-      'Sve ostaje kod vas: PostgreSQL baza dolazi sa aplikacijom i pokreće se zajedno s njom, bez servera za instaliranje. Prenosiva verzija nosi slike, bazu i podešavanja u jednoj fascikli. AI funkcije postoje, ali ostaju isključene dok ih ne uključite, a može ih pokretati i lokalni model.',
+      'Razvrstavanje ide gotovo samo od sebe: pravila čitaju imena fajlova već pri uvozu, duplikati se otkrivaju, a kopije spajaju bez gubitka veza. Za pregledanje, prikaz u kolonama pokazuje svaku fotografiju ili album pored liste, bez napuštanja stranice (uskoro). A privatne slike nestaju sa ekrana jednim klikom.',
+      'Sve ostaje kod vas: PostgreSQL baza dolazi sa aplikacijom i pokreće se zajedno s njom, a prenosiva verzija nosi slike, bazu i podešavanja u jednoj fascikli. Teme celog paketa i režim visokog kontrasta su uključeni. Opcione AI funkcije ostaju isključene dok ih ne uključite, a može ih pokretati i lokalni model.',
     ],
     fonctions: [
       {
@@ -588,9 +601,20 @@ export const applicationsSr: TextesApplications = {
         legende: '',
       },
       {
+        titre: 'Pronađite svaku fotografiju',
+        texte:
+          'Galerija se filtrira po osobi, albumu, tagu, sajtu, poziciji ili oceni i glatko se pomera čak i u ogromnoj fototeci. U prikazu u kolonama album ili osoba prikazuje svoje fotografije, a ona koju izaberete otvara se u četvrtoj koloni (uskoro).',
+        puces: [
+          'Ocena i omiljeno menjaju se u panelu (uskoro)',
+          'Kolone promenljive širine, prikaz se može isključiti (uskoro)',
+          'Višestruki izbor: tagovi, albumi, osobe odjednom',
+        ],
+        legende: '',
+      },
+      {
         titre: 'Duplikati razotkriveni',
         texte:
-          'Galerisu pronalazi tačne kopije, a zatim grupiše vizuelno slične slike pomoću perceptivnog otiska. Pri spajanju birate verziju koju čuvate: ona preuzima osobe, albume i tagove obrisanih kopija.',
+          'Galerisu pronalazi tačne kopije, a zatim grupiše vizuelno slične slike pomoću perceptivnog otiska. Pri spajanju birate verziju koju čuvate: ona preuzima osobe, albume, tagove, sajtove i pozicije obrisanih kopija.',
         puces: [
           'Prag sličnosti podešava se klizačem',
           'Lažni pogoci ostaju ignorisani i kasnije',
@@ -601,22 +625,11 @@ export const applicationsSr: TextesApplications = {
       {
         titre: 'Pravila koja razvrstavaju',
         texte:
-          'Pravilo povezuje obrazac imena fajla sa radnjama: album, osoba, tag, sajt, ocena, omiljeno ili privatna slika. Primenjuje se pri svakom uvozu, ili jednim klikom na postojeće fotografije, posle pregleda onoga što će se promeniti.',
+          'Pravilo povezuje obrazac imena fajla sa radnjama: album, osoba, tag, sajt, pozicija, ocena, omiljeno ili privatna slika. Primenjuje se pri svakom uvozu, ili jednim klikom na postojeće fotografije, posle pregleda onoga što će se promeniti.',
         puces: [
           'Sadrži, počinje sa, završava se sa ili regularni izraz',
           'Prikaz Fajlovi: pravila koja ciljaju svaki fajl',
           'Opcioni AI: jedna rečenica, nacrt pravila',
-        ],
-        legende: '',
-      },
-      {
-        titre: 'Pronađite svaku fotografiju',
-        texte:
-          'Galerija se filtrira po osobi, albumu, tagu, sajtu, poziciji ili oceni i glatko se pomera zahvaljujući virtuelizovanim mrežama, čak i u ogromnoj fototeci. Pregledač preko celog ekrana zumira i prelazi sa fotografije na fotografiju tastaturom.',
-        puces: [
-          'Osobe sa nadimcima, portretom i povezanim albumima',
-          'Višestruki izbor: tagovi, albumi, osobe odjednom',
-          'Nasumična galerija za ponovno otkrivanje fotografija',
         ],
         legende: '',
       },
@@ -655,27 +668,29 @@ export const applicationsSr: TextesApplications = {
       {
         titre: 'REST i GraphQL',
         texte:
-          'Promenljive sa opsezima, okruženja i provere bez koda; JavaScript skripte planirane za 0.3.',
+          'Promenljive sa opsezima, okruženja, autentifikacija sve do OAuth2 sa PKCE; JavaScript skripte i GraphQL introspekcija planirani su za 0.3.',
       },
       {
-        titre: 'Kampanje testova',
+        titre: 'Glatko i uz ogromne odgovore',
         texte:
-          'Kolekcija ili fascikla ponovljena jednom ili više puta, sa CSV ili JSON skupom podataka, uz praćenje uživo.',
+          'Crtaju se samo vidljivi redovi: odgovor od nekoliko megabajta ostaje gladak, uz JSONPath filter i pretragu.',
       },
       {
-        titre: 'Staze',
-        texte: 'Nizovi zahteva nacrtani kao dijagram i izvršavani korak po korak.',
+        titre: 'Kampanje i Staze',
+        texte:
+          'Kolekcije ponovljene nad CSV ili JSON skupom podataka i nizovi zahteva nacrtani kao dijagram, debagovani korak po korak.',
       },
       {
         titre: 'Iz komandne linije',
-        texte: 'Komanda kodama za kontinuiranu integraciju: izlazni kodovi i JUnit izveštaj.',
+        texte:
+          'Komanda kodama za kontinuiranu integraciju: iste kolekcije, kampanje i Staze, izlazni kodovi, JUnit i HTML izveštaji.',
       },
     ],
     legendes: [],
     presentation: [
       'Kodama je namenjena programerima i testerima koji ceo dan pozivaju API-je i žele da njihovi zahtevi ostanu kod njih. Nema naloga, nema timskog prostora u oblaku: kolekcija je obična fascikla, a svaki zahtev mali YAML fajl koji Git čuva u verzijama i koji se lako čita u pregledu koda.',
       'U svakodnevnom radu sastavite zahtev, pošaljete ga i eho se odmah vraća: list obojen prema statusu, trajanje i telo koje ostaje čitljivo čak i kada je ogromno. Zatim idete dalje: provere bez koda, kampanje ponovljene nad skupom podataka, Staze nacrtane kao dijagram i ista kolekcija u kontinuiranoj integraciji.',
-      'Kodama je još u razvoju: osnova verzije 0.1 je završena, a rad na verziji 1.0 napreduje. AI pomoćnici, isključeni po podrazumevanoj vrednosti, objašnjavaju grešku ili predlažu provere, a vrednosti tajnih promenljivih ostaju im sakrivene. Izvršavanje JavaScript skripti i GraphQL introspekcija planirani su za 0.3.',
+      'Kodama je još u razvoju: osnova verzije 0.1 je završena, Staze su tu, a OAuth2, proksi, sertifikati i kolačići su upravo stigli. Opcioni AI pomoćnici, isključeni po podrazumevanoj vrednosti, objašnjavaju grešku ili predlažu provere, a da nikada ne vide vrednost tajne promenljive. JavaScript skripte i GraphQL introspekcija planirani su za 0.3.',
     ],
     fonctions: [
       {
@@ -715,28 +730,28 @@ export const applicationsSr: TextesApplications = {
           '„Créer un utilisateur”: tri uspešne provere, uključujući JSON šemu, i identifikator preuzet iz odgovora.',
       },
       {
-        titre: 'Pregledač za ogromne odgovore',
+        titre: 'OAuth2, proksi i kolačići',
         texte:
-          'Čak i odgovor od nekoliko megabajta ostaje gladak: crtaju se samo vidljivi redovi. JSONPath filter zadržava samo korisne vrednosti, a hronologija razlaže DNS, povezivanje, TLS i čekanje servera.',
+          'Kodama sama pribavlja OAuth2 tokene, preko autorizacionog koda sa PKCE ili client credentials, čuva ih u privesku ključeva i osvežava ih pre isteka. Proksi, korporativni sertifikacioni autoriteti i klijentski sertifikati podešavaju se jednom za računar.',
         puces: [
-          'Pretraga, skupljanje blokova, kopiranje putanje vrednosti',
-          'Pregled HTML stranica i slika',
-          'Primljeni kolačići i zahtev koji je zaista poslat',
+          'Sistemski, ručni ili SOCKS5 proksi, sa izuzecima',
+          'Klijentski sertifikati PEM ili PKCS#12 (mTLS)',
+          'Tegla kolačića po okruženju, sa izmenama',
         ],
         legende:
-          'Odgovor od 20.000 artikala filtriran izrazom $.items[*].name: pronađeno 20.000 vrednosti, prikazanih u istom pregledaču.',
+          '„Lister les utilisateurs” sa OAuth2 i PKCE: važeći token, automatski osvežavan, i zahtev kako je poslat, sa sakrivenim tokenom i kolačićem.',
       },
       {
         titre: 'Uvoz, izvoz i dokumentacija',
         texte:
-          'Postman, Insomnia ili Bruno kolekcija, OpenAPI definicija ili HAR snimak postaju Kodama fajlovi, uz izveštaj o onome što još treba uraditi. Nijedna tajna se ne upisuje kao običan tekst.',
+          'Postman, Insomnia ili Bruno kolekcija (uključujući OAuth2), OpenAPI definicija ili HAR snimak postaju Kodama fajlovi, uz izveštaj o onome što još treba uraditi. Nijedna tajna se ne upisuje kao običan tekst.',
         puces: [
           'Izvoz u OpenAPI i samostalna HTML dokumentacija',
           'Primeri koda: cURL, C#, Python, Go…',
           'Kolekcija ažurirana iz svoje OpenAPI definicije',
         ],
         legende:
-          'Izveštaj o uvozu Postman kolekcije: tajne za unos, OAuth2 još nije podržan, skripte sačuvane.',
+          'Izveštaj o uvozu Postman kolekcije: tajne za unos, među njima i tajna OAuth2 klijenta, i skripte sačuvane za 0.3.',
       },
     ],
   },

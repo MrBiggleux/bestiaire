@@ -75,6 +75,8 @@ export const fr = {
     suivante: 'Suivante',
     presentation: 'Présentation',
     fonctions: 'Fonctions clés',
+    aVenir: 'À venir',
+    aVenirAide: 'Pas encore dans la version publiée : arrive avec la prochaine.',
   },
   captures: {
     aVenir: 'Captures d’écran à venir.',

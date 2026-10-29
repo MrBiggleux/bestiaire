@@ -78,7 +78,11 @@ export type IconePoint =
   | 'webhook'
   | 'route'
   | 'list-checks'
-  | 'chart-gantt';
+  | 'chart-gantt'
+  | 'activity'
+  | 'radio-tower'
+  | 'bell-ring'
+  | 'columns-3';
 
 /** Ce qui ne dépend pas de la langue. */
 export interface DonneesApplication {
@@ -90,12 +94,17 @@ export interface DonneesApplication {
   kanji: string;
   /** Icônes des six points forts, dans l'ordre des textes. */
   icones: IconePoint[];
+  /**
+   * Rangs (0 à 5) des points forts qui ne sont pas encore dans une version publiée : badge
+   * « À venir ». À vider à la release suivante, comme les `aVenir` de `fonctions`.
+   */
+  pointsAVenir?: number[];
   plateformes: Systeme[];
   statut: 'disponible' | 'developpement';
   /** Fichiers de public/captures/, dans l'ordre des légendes. */
   captures: string[];
   /** Fonctions clés, dans l'ordre des textes `fonctions` : icône et capture qui l'illustre. */
-  fonctions: { icone: IconePoint; capture: string | null }[];
+  fonctions: { icone: IconePoint; capture: string | null; aVenir?: boolean }[];
 }
 
 /** Textes d'une application dans une langue. */
@@ -123,6 +132,8 @@ export interface PointFort {
   icone: IconePoint;
   titre: string;
   texte: string;
+  /** Pas encore dans une version publiée. */
+  aVenir: boolean;
 }
 
 export interface Capture {
@@ -137,12 +148,14 @@ export interface Fonction {
   puces: string[];
   /** `null` : pas encore de capture, une illustration la remplace. */
   capture: Capture | null;
+  /** Pas encore dans une version publiée. */
+  aVenir: boolean;
 }
 
 /** Une application avec ses textes dans la langue courante. */
 export interface Application
   extends
-    Omit<DonneesApplication, 'icones' | 'captures' | 'fonctions'>,
+    Omit<DonneesApplication, 'icones' | 'pointsAVenir' | 'captures' | 'fonctions'>,
     Omit<TextesApplication, 'points' | 'legendes' | 'fonctions'> {
   points: PointFort[];
   captures: Capture[];
@@ -174,15 +187,15 @@ export const APPLICATIONS: DonneesApplication[] = [
     mot: 'data',
     animal: 'tanuki',
     kanji: '狸',
-    icones: ['base', 'feuille', 'plan', 'conception', 'diagramme', 'entites'],
+    icones: ['base', 'feuille', 'plan', 'conception', 'import', 'cle'],
     plateformes: ['windows', 'macos', 'linux'],
     statut: 'disponible',
     captures: ['datanuki-accueil.webp', 'datanuki-diagramme.webp', 'datanuki-plan.webp'],
     fonctions: [
-      { icone: 'feuille', capture: 'datanuki-completion.webp' },
+      { icone: 'git-compare', capture: 'datanuki-comparaison.webp' },
+      { icone: 'sheet', capture: 'datanuki-grille.webp' },
       { icone: 'square-terminal', capture: 'datanuki-sqlplus.webp' },
-      { icone: 'sheet', capture: 'datanuki-resultats.webp' },
-      { icone: 'conception', capture: 'datanuki-conception-table.webp' },
+      { icone: 'activity', capture: 'datanuki-activite.webp' },
       { icone: 'entites', capture: 'datanuki-entity-framework.webp' },
     ],
   },
@@ -192,7 +205,7 @@ export const APPLICATIONS: DonneesApplication[] = [
     mot: 'log',
     animal: 'inu',
     kanji: '犬',
-    icones: ['rapide', 'direct', 'sources', 'formats', 'filtres', 'profil'],
+    icones: ['rapide', 'direct', 'sources', 'formats', 'radio-tower', 'filtres'],
     plateformes: ['windows', 'macos', 'linux'],
     statut: 'disponible',
     captures: ['loginu-vue-multi-sources.webp', 'loginu-detail.webp'],
@@ -216,9 +229,9 @@ export const APPLICATIONS: DonneesApplication[] = [
     captures: ['makeneko-arbre.webp', 'makeneko-diagramme.webp', 'makeneko-parallele.webp'],
     fonctions: [
       { icone: 'bug', capture: 'makeneko-debogage.webp' },
-      { icone: 'variable', capture: 'makeneko-macros.webp' },
-      { icone: 'shield-check', capture: 'makeneko-validation.webp' },
-      { icone: 'webhook', capture: 'makeneko-api.webp' },
+      { icone: 'square-terminal', capture: 'makeneko-application-console.webp' },
+      { icone: 'bell-ring', capture: 'makeneko-notifications.webp' },
+      { icone: 'import', capture: 'makeneko-import-vbp.webp' },
       { icone: 'route', capture: 'makeneko-migration.webp' },
     ],
   },
@@ -228,7 +241,7 @@ export const APPLICATIONS: DonneesApplication[] = [
     mot: 'snap',
     animal: 'itachi',
     kanji: '鼬',
-    icones: ['capture', 'modes', 'loupe', 'editeur', 'bibliotheque', 'hors-ligne'],
+    icones: ['rapide', 'modes', 'loupe', 'editeur', 'bibliotheque', 'hors-ligne'],
     plateformes: ['windows', 'macos', 'linux'],
     statut: 'developpement',
     captures: [],
@@ -246,15 +259,16 @@ export const APPLICATIONS: DonneesApplication[] = [
     mot: 'galerie',
     animal: 'risu',
     kanji: '栗鼠',
-    icones: ['import', 'doublons', 'regles', 'personnes', 'chiffrement', 'portable'],
+    icones: ['columns-3', 'doublons', 'regles', 'personnes', 'chiffrement', 'portable'],
+    pointsAVenir: [0],
     plateformes: ['windows', 'macos'],
     statut: 'disponible',
     captures: [],
     fonctions: [
       { icone: 'import', capture: null },
+      { icone: 'images', capture: null },
       { icone: 'doublons', capture: null },
       { icone: 'regles', capture: null },
-      { icone: 'images', capture: null },
       { icone: 'chiffrement', capture: null },
     ],
   },
@@ -265,7 +279,7 @@ export const APPLICATIONS: DonneesApplication[] = [
     mot: 'echo',
     animal: 'kodama',
     kanji: '木霊',
-    icones: ['hors-ligne', 'feuille', 'requete', 'campagnes', 'sentiers', 'terminal'],
+    icones: ['hors-ligne', 'feuille', 'requete', 'rapide', 'sentiers', 'terminal'],
     plateformes: ['windows', 'macos', 'linux'],
     statut: 'developpement',
     captures: [],
@@ -273,7 +287,7 @@ export const APPLICATIONS: DonneesApplication[] = [
       { icone: 'sentiers', capture: 'kodama-sentier.webp' },
       { icone: 'campagnes', capture: 'kodama-campagne.webp' },
       { icone: 'list-checks', capture: 'kodama-assertions.webp' },
-      { icone: 'rapide', capture: 'kodama-visualiseur.webp' },
+      { icone: 'cle', capture: 'kodama-oauth2.webp' },
       { icone: 'import', capture: 'kodama-import-postman.webp' },
     ],
   },
@@ -299,7 +313,7 @@ export const APPLICATIONS_VISIBLES = APPLICATIONS.filter(
 
 /** Réunit les données d'une application et ses textes dans une langue. */
 export function avecTextes(donnees: DonneesApplication, textes: TextesApplication): Application {
-  const { icones, captures, fonctions, ...reste } = donnees;
+  const { icones, pointsAVenir = [], captures, fonctions, ...reste } = donnees;
   return {
     ...reste,
     traduction: textes.traduction,
@@ -307,10 +321,14 @@ export function avecTextes(donnees: DonneesApplication, textes: TextesApplicatio
     categorie: textes.categorie,
     accroche: textes.accroche,
     description: textes.description,
-    points: icones.map((icone, i) => ({ icone, ...textes.points[i] })),
+    points: icones.map((icone, i) => ({
+      icone,
+      ...textes.points[i],
+      aVenir: pointsAVenir.includes(i),
+    })),
     captures: captures.map((fichier, i) => ({ fichier, legende: textes.legendes[i] ?? '' })),
     presentation: textes.presentation,
-    fonctions: fonctions.map(({ icone, capture }, i) => {
+    fonctions: fonctions.map(({ icone, capture, aVenir = false }, i) => {
       const { titre, texte, puces, legende } = textes.fonctions[i];
       return {
         icone,
@@ -318,6 +336,7 @@ export function avecTextes(donnees: DonneesApplication, textes: TextesApplicatio
         texte,
         puces,
         capture: capture ? { fichier: capture, legende } : null,
+        aVenir,
       };
     }),
   };

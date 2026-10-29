@@ -3,6 +3,7 @@ import { memo, useMemo, useState } from 'react';
 import type { Application, Capture, Fonction } from '../data/applications';
 import { useRevele } from '../hooks/useRevele';
 import { useT } from '../i18n';
+import { BadgeAVenir } from './BadgeAVenir';
 import { IconePoint } from './IconePoint';
 import { Visionneuse } from './Visionneuse';
 
@@ -80,7 +81,10 @@ const LigneFonction = memo(function LigneFonction({
         <span className="point-icone">
           <IconePoint nom={fonction.icone} />
         </span>
-        <h3>{fonction.titre}</h3>
+        <h3>
+          {fonction.titre}
+          {fonction.aVenir && <BadgeAVenir />}
+        </h3>
         <p>{fonction.texte}</p>
         <ul className="fonction-puces">
           {fonction.puces.map((puce) => (

@@ -51,6 +51,10 @@ import {
   Webhook,
   ListChecks,
   ChartGantt,
+  Activity,
+  RadioTower,
+  BellRing,
+  Columns3,
   type LucideIcon,
 } from 'lucide-react';
 import type { IconePoint as Nom } from '../data/applications';
@@ -111,6 +115,10 @@ const ICONES: Record<Nom, LucideIcon> = {
   route: Route,
   'list-checks': ListChecks,
   'chart-gantt': ChartGantt,
+  activity: Activity,
+  'radio-tower': RadioTower,
+  'bell-ring': BellRing,
+  'columns-3': Columns3,
 };
 
 export function IconePoint({ nom, taille = 20 }: { nom: Nom; taille?: number }) {
