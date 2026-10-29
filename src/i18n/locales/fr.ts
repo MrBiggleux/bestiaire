@@ -55,6 +55,16 @@ export const fr = {
     appelTexte:
       'Les installateurs pour Windows, macOS et Linux, avec leurs empreintes de vérification.',
     appelBouton: 'Voir les téléchargements',
+    iaSurtitre: 'Transparence',
+    iaTitre: 'Fait avec l’IA, et nous le disons',
+    iaTexte1:
+      'Les applications du Bestiaire et ce site sont l’œuvre d’une seule personne, épaulée par une intelligence artificielle : Claude Code, d’Anthropic. Une grande partie du code, des textes et des captures d’écran a été produite avec elle.',
+    iaTexte2:
+      'L’IA ne décide de rien : chaque fonction est voulue, demandée et essayée à la main, sur de vrais projets, avant d’être publiée.',
+    iaTexte3:
+      'Si vous préférez vous tenir à l’écart des logiciels écrits avec l’IA, nous le comprenons : c’est pour que vous puissiez choisir en connaissance de cause que nous l’écrivons ici.',
+    iaTexte4:
+      'À ne pas confondre : ce qui précède concerne la façon dont les applications sont fabriquées. À l’usage, certaines proposent aussi des aides IA ; elles sont facultatives et désactivées par défaut, et rien n’est envoyé à un modèle tant que vous ne les avez pas activées.',
   },
   application: {
     retour: 'Toutes les applications',
@@ -154,5 +164,7 @@ export const fr = {
     slogan: 'Des applications de bureau rapides, élégantes et locales.',
     notes:
       'Tauri 2 · React · Rust — Windows, macOS et Linux. Ce site ne dépose aucun cookie et ne charge aucune ressource extérieure.',
+
+    ia: 'Applications et site développés avec l’aide de l’IA (Claude Code).',
   },
 };

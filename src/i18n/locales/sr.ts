@@ -53,6 +53,16 @@ export const sr: Messages = {
     appelTitre: 'Spremni da usvojite ljubimca?',
     appelTexte: 'Instalacioni programi za Windows, macOS i Linux, sa kontrolnim zbirovima.',
     appelBouton: 'Pogledajte preuzimanja',
+    iaSurtitre: 'Transparentnost',
+    iaTitre: 'Napravljeno uz AI, i to otvoreno kažemo',
+    iaTexte1:
+      'Aplikacije Bestiaire-a i ovaj sajt delo su jedne osobe, uz pomoć veštačke inteligencije: Claude Code, kompanije Anthropic. Veliki deo koda, tekstova i snimaka ekrana nastao je uz nju.',
+    iaTexte2:
+      'AI ne odlučuje ni o čemu: svaka funkcija je željena, zatražena i isprobana ručno, na pravim projektima, pre objavljivanja.',
+    iaTexte3:
+      'Ako radije izbegavate softver napisan uz pomoć AI-ja, razumemo: ovo pišemo da biste mogli da birate sa punim saznanjem.',
+    iaTexte4:
+      'Da ne bude zabune: sve gore navedeno odnosi se na to kako se aplikacije prave. U radu, neke od njih nude i AI pomoćnike; oni su opcioni i podrazumevano isključeni, i ništa se ne šalje modelu dok ih ne uključite.',
   },
   application: {
     retour: 'Sve aplikacije',
@@ -153,5 +163,7 @@ export const sr: Messages = {
     slogan: 'Brze, elegantne i lokalne desktop aplikacije.',
     notes:
       'Tauri 2 · React · Rust — Windows, macOS i Linux. Ovaj sajt ne postavlja kolačiće i ne učitava spoljne resurse.',
+
+    ia: 'Aplikacije i sajt razvijeni uz pomoć AI-ja (Claude Code).',
   },
 };
