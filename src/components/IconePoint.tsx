@@ -55,6 +55,9 @@ import {
   RadioTower,
   BellRing,
   Columns3,
+  BriefcaseBusiness,
+  MessageSquareCode,
+  FileClock,
   type LucideIcon,
 } from 'lucide-react';
 import type { IconePoint as Nom } from '../data/applications';
@@ -119,6 +122,9 @@ const ICONES: Record<Nom, LucideIcon> = {
   'radio-tower': RadioTower,
   'bell-ring': BellRing,
   'columns-3': Columns3,
+  'briefcase-business': BriefcaseBusiness,
+  'message-square-code': MessageSquareCode,
+  'file-clock': FileClock,
 };
 
 export function IconePoint({ nom, taille = 20 }: { nom: Nom; taille?: number }) {

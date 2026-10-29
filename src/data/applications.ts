@@ -82,7 +82,10 @@ export type IconePoint =
   | 'activity'
   | 'radio-tower'
   | 'bell-ring'
-  | 'columns-3';
+  | 'columns-3'
+  | 'briefcase-business'
+  | 'message-square-code'
+  | 'file-clock';
 
 /** Ce qui ne dépend pas de la langue. */
 export interface DonneesApplication {
@@ -169,16 +172,16 @@ export const APPLICATIONS: DonneesApplication[] = [
     mot: 'Git',
     animal: 'kitsune',
     kanji: '狐',
-    icones: ['branches', 'blocs', 'pull-request', 'cle', 'signature', 'ia'],
+    icones: ['branches', 'blocs', 'pull-request', 'cle', 'signature', 'webhook'],
     plateformes: ['windows', 'macos', 'linux'],
     statut: 'disponible',
     captures: ['gitsune-graphe.webp', 'gitsune-pull-requests.webp'],
     fonctions: [
-      { icone: 'layout-dashboard', capture: 'gitsune-accueil.webp' },
-      { icone: 'git-compare', capture: 'gitsune-diff.webp' },
+      { icone: 'briefcase-business', capture: 'gitsune-mon-travail.webp', aVenir: true },
+      { icone: 'message-square-code', capture: 'gitsune-revue.webp', aVenir: true },
       { icone: 'blocs', capture: 'gitsune-indexation.webp' },
+      { icone: 'file-clock', capture: 'gitsune-blame.webp', aVenir: true },
       { icone: 'git-merge', capture: 'gitsune-conflits.webp' },
-      { icone: 'square-kanban', capture: 'gitsune-tableau.webp' },
     ],
   },
   {

@@ -9,37 +9,37 @@ export const applicationsFr: TextesApplications = {
     accroche:
       'Le client Git élégant et rapide : la clarté visuelle de GitKraken, l’efficacité de Fork.',
     description:
-      'Gitsune réunit l’historique, l’indexation, les conflits, les pull requests et les issues dans une interface rapide, même sur un dépôt de 50 000 commits. Git est embarqué : rien d’autre à installer.',
+      'Gitsune réunit l’historique, l’indexation, les conflits, les pull requests et les issues dans une interface rapide, même sur des dizaines de milliers de commits. Git est embarqué : rien d’autre à installer.',
     points: [
       {
         titre: 'Graphe des commits',
         texte:
-          'Coloré par branche, avec avatars, tags et remises ; virtualisé pour rester fluide sur des dizaines de milliers de commits.',
+          'Coloré par branche, avec avatars, tags et remises ; chargé par pages pour rester fluide sur des dizaines de milliers de commits.',
       },
       {
         titre: 'Indexation bloc par bloc',
         texte:
-          'Fichier par fichier ou bloc par bloc, diff en ligne ou côte à côte, assistant de résolution des conflits à trois volets.',
+          'Fichier par fichier ou bloc par bloc, diff unifié ou côte à côte avec coloration syntaxique ; lignes choisies une à une (à venir).',
       },
       {
         titre: 'Pull requests et issues',
         texte:
-          'Pull requests GitHub, Azure DevOps et GitLab (relectures, vérifications de CI) ; issues aussi chez Bitbucket ; tableaux par glisser-déposer.',
+          'PR GitHub, Azure DevOps et GitLab avec relectures et CI ; issues et tableaux, Bitbucket compris ; relecture complète dans Gitsune (à venir).',
       },
       {
         titre: 'Multi-comptes et SSH',
         texte:
-          'Un compte par dépôt, jetons rangés dans le trousseau du système, génération de clés ed25519.',
+          'Un compte par dépôt, jetons rangés dans le trousseau du système, clés ed25519 ; connexion Microsoft pour Azure DevOps (à venir).',
       },
       {
-        titre: 'Commits signés et conventionnels',
+        titre: 'Commits signés et encadrés',
         texte:
-          'Signature OpenPGP, SSH ou X.509 ; aide à la saisie des Conventional Commits, branches protégées.',
+          'Signature OpenPGP, SSH ou X.509, Conventional Commits guidés, branches protégées et règles communes à tous vos dépôts.',
       },
       {
-        titre: 'Assistants IA',
+        titre: 'Hooks et skills d’équipe',
         texte:
-          'Instructions, skills et agents de Claude, Copilot, Codex ou Cursor, édités et partagés avec l’équipe.',
+          'Modèles de hooks prêts à l’emploi, sources partagées par l’équipe, instructions et skills des assistants de code éditées sur place.',
       },
     ],
     legendes: [
@@ -47,46 +47,57 @@ export const applicationsFr: TextesApplications = {
       'Les pull requests, piles de PR comprises',
     ],
     presentation: [
-      'Gitsune s’adresse à ceux qui passent leurs journées dans Git : développeurs, responsables de version, équipes qui jonglent entre GitHub, Azure DevOps et GitLab. Chaque dépôt s’ouvre dans un onglet, graphe, branches et modifications sous les yeux, et l’accueil rappelle où l’on en était : ce qui reste à commiter, à tirer ou à pousser.',
+      'Gitsune s’adresse à ceux qui passent leurs journées dans Git : développeurs, responsables de version, équipes qui jonglent entre GitHub, Azure DevOps et GitLab. Chaque dépôt s’ouvre dans un onglet, graphe, branches et modifications sous les yeux, et la vue « Mon travail » rassemble les branches à pousser et les pull requests de tous vos comptes (à venir).',
       'Au quotidien, il évite les allers-retours : on indexe un bloc plutôt qu’un fichier entier, on résout un conflit sans éditeur extérieur, on suit relectures et vérifications de CI sans ouvrir le navigateur. Les gestes risqués, comme supprimer une branche protégée ou y pousser en force, demandent toujours confirmation.',
-      'Rapide et local : le moteur Rust embarque Git, rien d’autre à installer, et l’interface reste fluide sur un dépôt de 50 000 commits. Les jetons dorment dans le trousseau du système. Thèmes soignés, palette de commandes, aide intégrée en français, en anglais et en serbe : un client Git qu’on a plaisir à garder ouvert.',
+      'Rapide et local : le moteur Rust embarque Git, rien d’autre à installer, et les jetons dorment dans le trousseau du système. Des aides IA facultatives, désactivées par défaut, proposent un message de commit ou relisent un diff, avec Claude, ChatGPT, Gemini, Copilot ou un modèle local. Thèmes soignés, contraste élevé, aide intégrée en trois langues.',
     ],
     fonctions: [
       {
-        titre: 'L’accueil qui fait le point',
+        titre: 'Mon travail, tous comptes confondus',
         texte:
-          'L’accueil rassemble les dépôts épinglés et récents, avec leur branche, leurs fichiers modifiés et leurs commits en avance ou en retard, à côté de vos commits de la semaine et du mois.',
+          'Une seule vue rassemble les branches de vos dépôts qui attendent un push, vos pull requests ouvertes et les relectures qu’on vous demande, sur GitHub, GitLab et Azure DevOps. Une PR s’ouvre directement en relecture dans son clone local.',
         puces: [
-          'Espaces de travail affichés selon leur arborescence',
-          'Onglets groupés, colorés et étiquetés, à la Chromium',
-          'Série de jours et carte d’activité sur douze semaines',
+          'Push de la branche courante en un clic',
+          'Nouvelles demandes de relecture notifiées',
+          'Pull requests de toute une organisation, filtrées',
         ],
         legende:
-          'L’accueil de Gitsune : statistiques de commits, dépôts épinglés et récents, espace de travail.',
+          'La vue « Mon travail » : branches à pousser à gauche, pull requests de deux comptes à droite.',
       },
       {
-        titre: 'Historique et diff précis',
+        titre: 'Relire une PR sur place',
         texte:
-          'Cherchez un commit par message, auteur ou SHA, limitez le graphe à une branche, puis ouvrez chaque fichier modifié en diff unifié ou côte à côte, avec coloration syntaxique et contexte réglable.',
+          'Conversation, fils de discussion et diff de tous les fichiers s’affichent dans Gitsune. Commentez une ligne, marquez un fichier comme vu, puis terminez la revue : commenter, approuver ou demander des changements, tout part d’un bloc.',
         puces: [
-          'Issues et pull requests liées dans le détail',
-          'Navigation au clavier entre changements et fichiers',
-          'Statistiques du dépôt : auteurs, activité, heures',
+          'Diff unifié ou côte à côte, en arborescence',
+          'Commentaires en attente jusqu’à la fin',
+          'Merge requests GitLab et PR Azure DevOps',
         ],
         legende:
-          'Le diff côte à côte d’un fichier, à côté du détail d’un commit signé et de ses issues liées.',
+          'La revue d’une pull request : le diff d’un fichier et un fil de discussion à sa ligne.',
       },
       {
         titre: 'Des commits faits avec soin',
         texte:
           'Indexez un fichier entier ou seulement certains blocs, abandonnez ceux qui n’ont rien à faire là, puis écrivez un message vérifié selon la convention du dépôt avant de commiter, ou de commiter et pousser d’un coup.',
         puces: [
+          'Lignes choisies une à une dans le diff (à venir)',
           'Type Conventional Commits complété au clavier',
-          'Correcteur orthographique dans les messages',
-          'Amend et signature OpenPGP, SSH ou X.509',
+          'Correcteur orthographique, amend et signature',
         ],
         legende:
-          'Un fichier modifié indexé bloc par bloc, avec un message de commit reconnu conforme.',
+          'Trois lignes choisies dans le diff d’un fichier, avec un message de commit reconnu conforme.',
+      },
+      {
+        titre: 'Blame et historique d’une ligne',
+        texte:
+          'Le blame montre l’auteur, le commit et l’âge de chaque bloc de lignes ; un clic ouvre la fiche du commit avec sa pull request d’origine. On remonte le temps pas à pas, jusqu’à la version qui a créé une ligne.',
+        puces: [
+          'Blame avant un commit, renommages suivis',
+          'Historique d’un fichier, chargé par pages',
+          'Lignes pas encore commitées signalées',
+        ],
+        legende: 'Le blame d’un fichier et la fiche d’un commit, avec sa pull request d’origine.',
       },
       {
         titre: 'Conflits résolus sur place',
@@ -94,23 +105,11 @@ export const applicationsFr: TextesApplications = {
           'Quand une fusion, un rebase ou un cherry-pick s’arrête, un bandeau l’annonce et l’assistant parcourt les conflits un à un : la nôtre, la leur, les deux ou l’origine, avec un résultat modifiable à la main.',
         puces: [
           'Continuer, passer ou annuler l’opération en cours',
-          'Les deux versions, dans un ordre ou l’autre',
+          'Ou un outil externe : WinMerge, Meld, KDiff3…',
           'Fichier indexé dès qu’il est marqué résolu',
         ],
         legende:
           'L’assistant de résolution d’une fusion en conflit, les deux versions gardées dans le résultat.',
-      },
-      {
-        titre: 'Issues et tableaux de l’équipe',
-        texte:
-          'Les issues de GitHub, GitLab, Azure Boards et Bitbucket se filtrent, se commentent et se créent sans quitter Gitsune ; les cartes de GitHub Projects, des tableaux GitLab et d’Azure Boards se déplacent par glisser-déposer.',
-        puces: [
-          'Filtres par état, étiquettes, « assignées à moi »',
-          'Fermeture comme terminée ou non prévue',
-          'Une branche créée directement pour une issue',
-        ],
-        legende:
-          'Le tableau GitHub Projects d’un dépôt de démonstration, avec ses colonnes Todo, In progress et Done.',
       },
     ],
   },

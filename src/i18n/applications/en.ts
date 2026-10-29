@@ -9,104 +9,103 @@ export const applicationsEn: TextesApplications = {
     accroche:
       'The elegant, fast Git client: the visual clarity of GitKraken, the efficiency of Fork.',
     description:
-      'Gitsune brings history, staging, conflicts, pull requests and issues together in a fast interface, even on a repository with 50,000 commits. Git is built in: nothing else to install.',
+      'Gitsune brings history, staging, conflicts, pull requests and issues together in a fast interface, even across tens of thousands of commits. Git is built in: nothing else to install.',
     points: [
       {
         titre: 'Commit graph',
         texte:
-          'Coloured by branch, with avatars, tags and stashes; virtualised to stay smooth across tens of thousands of commits.',
+          'Coloured by branch, with avatars, tags and stashes; loaded page by page to stay smooth across tens of thousands of commits.',
       },
       {
         titre: 'Hunk-by-hunk staging',
         texte:
-          'File by file or hunk by hunk, inline or side-by-side diffs, a three-pane conflict resolution assistant.',
+          'File by file or hunk by hunk, unified or side-by-side diffs with syntax highlighting; individually picked lines (coming soon).',
       },
       {
         titre: 'Pull requests and issues',
         texte:
-          'Pull requests on GitHub, Azure DevOps and GitLab (reviews, CI checks); issues on Bitbucket too; drag-and-drop boards.',
+          'GitHub, Azure DevOps and GitLab PRs with reviews and CI; issues and boards, Bitbucket included; full in-app reviewing (coming soon).',
       },
       {
         titre: 'Multiple accounts and SSH',
         texte:
-          'One account per repository, tokens kept in the system keychain, ed25519 key generation.',
+          'One account per repository, tokens kept in the system keychain, ed25519 keys; Microsoft sign-in for Azure DevOps (coming soon).',
       },
       {
-        titre: 'Signed, conventional commits',
+        titre: 'Signed, well-kept commits',
         texte:
-          'OpenPGP, SSH or X.509 signing; help writing Conventional Commits, protected branches.',
+          'OpenPGP, SSH or X.509 signing, guided Conventional Commits, protected branches and rules shared by all your repositories.',
       },
       {
-        titre: 'AI assistants',
+        titre: 'Team hooks and skills',
         texte:
-          'Instructions, skills and agents for Claude, Copilot, Codex or Cursor, edited and shared with the team.',
+          'Ready-made hook templates, sources shared across the team, and coding assistants’ instructions and skills edited in place.',
       },
     ],
     legendes: ['The commit graph and a commit’s details', 'Pull requests, including PR stacks'],
     presentation: [
-      'Gitsune is for people who spend their days in Git: developers, release managers, teams juggling GitHub, Azure DevOps and GitLab. Each repository opens in its own tab, with its graph, branches and changes in view, and the home screen reminds you where you left off: what is still to commit, pull or push.',
+      'Gitsune is for people who spend their days in Git: developers, release managers, teams juggling GitHub, Azure DevOps and GitLab. Each repository opens in its own tab, with its graph, branches and changes in view, and the “My work” view gathers the branches to push and the pull requests from all your accounts (coming soon).',
       'Day to day, it saves you the back-and-forth: stage a single hunk rather than a whole file, resolve a conflict without an external editor, follow reviews and CI checks without opening the browser. Risky moves, such as deleting a protected branch or force-pushing to it, always ask for confirmation first.',
-      'Fast and local: the Rust engine has Git built in, so there is nothing else to install, and the interface stays smooth on a repository with 50,000 commits. Tokens sleep in the system keychain. Polished themes, a command palette, built-in help in French, English and Serbian: a Git client you enjoy keeping open.',
+      'Fast and local: the Rust engine has Git built in, so there is nothing else to install, and tokens sleep in the system keychain. Optional AI helpers, off by default, suggest a commit message or review a diff, with Claude, ChatGPT, Gemini, Copilot or a local model. Polished themes, high contrast, built-in help in three languages.',
     ],
     fonctions: [
       {
-        titre: 'Your day at a glance',
+        titre: 'My work, across every account',
         texte:
-          'The home screen gathers pinned and recent repositories, with their branch, changed files and commits ahead or behind, next to your commit counts for the past week and month.',
+          'A single view gathers the branches of your repositories waiting for a push, your open pull requests and the reviews requested from you, on GitHub, GitLab and Azure DevOps. A PR opens straight into review in its local clone.',
         puces: [
-          'Workspaces shown as their folder tree',
-          'Chromium-style tabs with groups, colours and labels',
-          'Day streak and a twelve-week activity map',
+          'Push the current branch in one click',
+          'New review requests trigger a notification',
+          'Pull requests from a whole organisation, filtered',
         ],
         legende:
-          'The Gitsune home screen: commit statistics, pinned and recent repositories, a workspace.',
+          'The “My work” view: branches to push on the left, pull requests from two accounts on the right.',
       },
       {
-        titre: 'Precise history and diffs',
+        titre: 'Review a PR in place',
         texte:
-          'Search for a commit by message, author or SHA, narrow the graph down to one branch, then open each changed file as a unified or side-by-side diff, with syntax highlighting and adjustable context.',
+          'The conversation, discussion threads and the diff of every file appear in Gitsune. Comment on a line, mark a file as viewed, then finish the review: comment, approve or request changes, all sent in one go.',
         puces: [
-          'Linked issues and pull requests in the details',
-          'Keyboard navigation between changes and files',
-          'Repository statistics: authors, activity, working hours',
+          'Unified or side-by-side diff, as a tree',
+          'Comments stay pending until you finish',
+          'GitLab merge requests and Azure DevOps PRs',
         ],
-        legende:
-          'A side-by-side file diff, next to the details of a signed commit and its linked issues.',
+        legende: 'Reviewing a pull request: a file’s diff and a discussion thread at its line.',
       },
       {
         titre: 'Carefully crafted commits',
         texte:
-          'Stage a whole file or just some of its hunks, discard the ones that do not belong, then write a message checked against the repository’s convention before committing, or committing and pushing in one go.',
+          'Stage a whole file or only some of its hunks, discard the ones that don’t belong, then write a message checked against the repository’s convention before committing, or committing and pushing in one go.',
         puces: [
+          'Lines picked one by one in the diff (coming soon)',
           'Conventional Commits type completed from the keyboard',
-          'Spell checker in commit messages',
-          'Amend, and OpenPGP, SSH or X.509 signing',
+          'Spell checker, amend and signing',
         ],
-        legende: 'A changed file staged hunk by hunk, with a commit message flagged as compliant.',
+        legende:
+          'Three lines picked in a file’s diff, with a commit message recognised as compliant.',
+      },
+      {
+        titre: 'Blame and line history',
+        texte:
+          'Blame shows the author, commit and age of every block of lines; a click opens the commit’s card with its originating pull request. Step back through time, all the way to the version that created a line.',
+        puces: [
+          'Blame before a commit, following renames',
+          'File history, loaded page by page',
+          'Uncommitted lines clearly flagged',
+        ],
+        legende: 'A file’s blame and a commit’s card, with its originating pull request.',
       },
       {
         titre: 'Conflicts resolved in place',
         texte:
           'When a merge, rebase or cherry-pick stops, a banner says so and the assistant walks through the conflicts one by one: ours, theirs, both or the base, with a result you can still edit by hand.',
         puces: [
-          'Continue, skip or abort the operation in progress',
-          'Both versions, in either order',
+          'Continue, skip or abort the current operation',
+          'Or an external tool: WinMerge, Meld, KDiff3…',
           'File staged as soon as it is marked resolved',
         ],
         legende:
-          'The resolution assistant for a conflicting merge, with both versions kept in the result.',
-      },
-      {
-        titre: 'Your team’s issues and boards',
-        texte:
-          'Issues from GitHub, GitLab, Azure Boards and Bitbucket can be filtered, commented on and created without leaving Gitsune; cards on GitHub Projects, GitLab boards and Azure Boards move by drag and drop.',
-        puces: [
-          'Filters by state, labels and “assigned to me”',
-          'Close as completed or not planned',
-          'A branch created straight from an issue',
-        ],
-        legende:
-          'The GitHub Projects board of a demo repository, with its Todo, In progress and Done columns.',
+          'The resolution assistant for a conflicted merge, with both versions kept in the result.',
       },
     ],
   },

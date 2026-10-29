@@ -8,81 +8,89 @@ export const applicationsSr: TextesApplications = {
     categorie: 'Git klijent',
     accroche: 'Elegantan i brz Git klijent: vizuelna jasnoća GitKrakena, efikasnost Forka.',
     description:
-      'Gitsune objedinjuje istoriju, indeksiranje, konflikte, pull requestove i issue-e u brzom interfejsu, čak i na repozitorijumu od 50.000 komitova. Git je ugrađen: ništa drugo ne treba instalirati.',
+      'Gitsune objedinjuje istoriju, indeksiranje, konflikte, pull requestove i issue-e u brzom interfejsu, čak i na desetinama hiljada komitova. Git je ugrađen: ništa drugo ne treba instalirati.',
     points: [
       {
         titre: 'Graf komitova',
         texte:
-          'Obojen po granama, sa avatarima, tagovima i stashevima; virtualizovan da ostane gladak i na desetinama hiljada komitova.',
+          'Obojen po granama, sa avatarima, tagovima i stashevima; učitava se po stranicama da ostane gladak i na desetinama hiljada komitova.',
       },
       {
         titre: 'Indeksiranje po blokovima',
         texte:
-          'Fajl po fajl ili blok po blok, diff u liniji ili uporedo, pomoćnik za rešavanje konflikata u tri panela.',
+          'Fajl po fajl ili blok po blok, diff u liniji ili uporedo sa isticanjem sintakse; pojedinačno izabrane linije (uskoro).',
       },
       {
         titre: 'Pull requestovi i issue-i',
         texte:
-          'Pull requestovi na GitHub-u, Azure DevOps-u i GitLab-u (pregledi, CI provere); issues i na Bitbucket-u; table sa prevlačenjem.',
+          'PR-ovi na GitHubu, Azure DevOpsu i GitLabu sa pregledima i CI-jem; issue-i i table, uključujući Bitbucket; kompletan pregled u Gitsuneu (uskoro).',
       },
       {
         titre: 'Više naloga i SSH',
         texte:
-          'Jedan nalog po repozitorijumu, tokeni u sistemskom privesku ključeva, generisanje ed25519 ključeva.',
+          'Jedan nalog po repozitorijumu, tokeni u sistemskom privesku ključeva, ed25519 ključevi; Microsoft prijava za Azure DevOps (uskoro).',
       },
       {
-        titre: 'Potpisani i konvencionalni komitovi',
+        titre: 'Potpisani i uređeni komitovi',
         texte:
-          'Potpisivanje OpenPGP, SSH ili X.509; pomoć pri pisanju Conventional Commits poruka, zaštićene grane.',
+          'Potpisivanje OpenPGP, SSH ili X.509, vođeni Conventional Commits, zaštićene grane i zajednička pravila za sve vaše repozitorijume.',
       },
       {
-        titre: 'AI asistenti',
+        titre: 'Hookovi i skillovi tima',
         texte:
-          'Uputstva, skillovi i agenti za Claude, Copilot, Codex ili Cursor, uređeni i podeljeni sa timom.',
+          'Gotovi šabloni hookova, izvori koje tim deli, uputstva i skillovi asistenata za kod uređeni na licu mesta.',
       },
     ],
     legendes: ['Graf komitova i detalji komita', 'Pull requestovi, uključujući nizove PR-ova'],
     presentation: [
-      'Gitsune je za one koji dane provode u Gitu: programere, zadužene za izdanja, timove koji žongliraju između GitHuba, Azure DevOpsa i GitLaba. Svaki repozitorijum se otvara u svojoj kartici, sa grafom, granama i izmenama pred očima, a početni ekran podseća gde ste stali: šta još treba komitovati, povući ili poslati.',
+      'Gitsune je za one koji dane provode u Gitu: programere, zadužene za izdanja, timove koji žongliraju između GitHuba, Azure DevOpsa i GitLaba. Svaki repozitorijum se otvara u svojoj kartici, sa grafom, granama i izmenama pred očima, a prikaz „Moj rad” okuplja grane za slanje i pull requestove sa svih vaših naloga (uskoro).',
       'Svakog dana štedi skakanje tamo-amo: indeksira se jedan blok umesto celog fajla, konflikt se rešava bez spoljnog editora, pregledi i CI provere prate se bez otvaranja pregledača. Rizični potezi, poput brisanja zaštićene grane ili prinudnog slanja na nju, uvek traže potvrdu.',
-      'Brz i lokalan: mehanizam u Rustu ima ugrađen Git, ništa drugo ne treba instalirati, a interfejs ostaje gladak i na repozitorijumu od 50.000 komitova. Tokeni miruju u sistemskom privesku ključeva. Doterane teme, paleta komandi, ugrađena pomoć na francuskom, engleskom i srpskom: Git klijent koji je prijatno držati otvorenim.',
+      'Brz i lokalan: mehanizam u Rustu ima ugrađen Git, ništa drugo ne treba instalirati, a tokeni miruju u sistemskom privesku ključeva. Opcione AI pomoći, podrazumevano isključene, predlažu poruku komita ili pregledaju diff, uz Claude, ChatGPT, Gemini, Copilot ili lokalni model. Doterane teme, visok kontrast, ugrađena pomoć na tri jezika.',
     ],
     fonctions: [
       {
-        titre: 'Sve na prvi pogled',
+        titre: 'Moj rad, sa svih naloga',
         texte:
-          'Početni ekran okuplja zakačene i nedavne repozitorijume, sa njihovom granom, izmenjenim fajlovima i komitovima ispred ili iza, pored vaših komitova u poslednjoj nedelji i mesecu.',
+          'Jedan prikaz okuplja grane vaših repozitorijuma koje čekaju slanje, vaše otvorene pull requestove i preglede koji se od vas traže, na GitHubu, GitLabu i Azure DevOpsu. PR se otvara pravo u pregled u svom lokalnom klonu.',
         puces: [
-          'Radni prostori prikazani po strukturi foldera',
-          'Kartice u grupama, sa bojama i oznakama, kao u Chromiumu',
-          'Niz dana i mapa aktivnosti za dvanaest nedelja',
+          'Slanje tekuće grane jednim klikom',
+          'Obaveštenje o novim zahtevima za pregled',
+          'Pull requestovi cele organizacije, filtrirani',
         ],
-        legende:
-          'Početni ekran Gitsunea: statistika komitova, zakačeni i nedavni repozitorijumi, radni prostor.',
+        legende: 'Prikaz „Moj rad”: grane za slanje levo, pull requestovi sa dva naloga desno.',
       },
       {
-        titre: 'Precizna istorija i diff',
+        titre: 'Pregled PR-a na licu mesta',
         texte:
-          'Potražite komit po poruci, autoru ili SHA, suzite graf na jednu granu, pa otvorite svaki izmenjeni fajl kao diff u liniji ili uporedo, sa isticanjem sintakse i podesivim kontekstom.',
+          'Razgovor, niti diskusije i diff svih fajlova prikazuju se u Gitsuneu. Komentarišite liniju, označite fajl kao pregledan, pa završite pregled: komentar, odobrenje ili zahtev za izmene, sve odlazi odjednom.',
         puces: [
-          'Povezani issue-i i pull requestovi u detaljima',
-          'Kretanje tastaturom između izmena i fajlova',
-          'Statistika repozitorijuma: autori, aktivnost, radni sati',
+          'Diff u liniji ili uporedo, kao stablo',
+          'Komentari na čekanju do kraja pregleda',
+          'GitLab merge requestovi i Azure DevOps PR-ovi',
         ],
-        legende:
-          'Uporedni diff fajla, pored detalja potpisanog komita i njegovih povezanih issue-a.',
+        legende: 'Pregled pull requesta: diff fajla i nit diskusije na njegovoj liniji.',
       },
       {
         titre: 'Pažljivo sastavljeni komitovi',
         texte:
           'Indeksirajte ceo fajl ili samo neke njegove blokove, odbacite one kojima tu nije mesto, pa napišite poruku proverenu po konvenciji repozitorijuma pre komita, ili komita i slanja odjednom.',
         puces: [
+          'Linije birane jedna po jedna u diffu (uskoro)',
           'Tip Conventional Commits dopunjen sa tastature',
-          'Provera pravopisa u porukama komitova',
-          'Amend i potpisivanje OpenPGP, SSH ili X.509',
+          'Provera pravopisa, amend i potpisivanje',
         ],
-        legende:
-          'Izmenjeni fajl indeksiran blok po blok, sa porukom komita prepoznatom kao ispravnom.',
+        legende: 'Tri linije izabrane u diffu fajla, sa porukom komita prepoznatom kao ispravnom.',
+      },
+      {
+        titre: 'Blame i istorija linije',
+        texte:
+          'Blame prikazuje autora, komit i starost svakog bloka linija; klik otvara karticu komita sa pull requestom iz kog potiče. Vreme se vraća korak po korak, sve do verzije koja je napravila liniju.',
+        puces: [
+          'Blame pre komita, uz praćenje preimenovanja',
+          'Istorija fajla, učitana po stranicama',
+          'Linije koje još nisu komitovane označene',
+        ],
+        legende: 'Blame fajla i kartica komita, sa pull requestom iz kog potiče.',
       },
       {
         titre: 'Konflikti rešeni na licu mesta',
@@ -90,21 +98,10 @@ export const applicationsSr: TextesApplications = {
           'Kada se merge, rebase ili cherry-pick zaustavi, traka to javlja, a pomoćnik prolazi kroz konflikte jedan po jedan: naša, njihova, obe ili osnovna verzija, uz rezultat koji se može ručno menjati.',
         puces: [
           'Nastavak, preskakanje ili prekid tekuće operacije',
-          'Obe verzije, bilo kojim redosledom',
+          'Ili spoljni alat: WinMerge, Meld, KDiff3…',
           'Fajl indeksiran čim se označi kao rešen',
         ],
         legende: 'Pomoćnik za rešavanje konfliktnog merge-a, sa obe verzije zadržane u rezultatu.',
-      },
-      {
-        titre: 'Issue-i i table tima',
-        texte:
-          'Issue-i sa GitHuba, GitLaba, Azure Boardsa i Bitbucketa filtriraju se, komentarišu i otvaraju bez napuštanja Gitsunea; kartice na GitHub Projects, GitLab tablama i Azure Boardsu pomeraju se prevlačenjem.',
-        puces: [
-          'Filteri po stanju, oznakama i „dodeljeni meni”',
-          'Zatvaranje kao završen ili neplaniran',
-          'Grana napravljena direktno za issue',
-        ],
-        legende: 'GitHub Projects tabla demo repozitorijuma, sa kolonama Todo, In progress i Done.',
       },
     ],
   },
