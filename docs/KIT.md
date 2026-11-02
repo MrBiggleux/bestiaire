@@ -16,10 +16,12 @@ crates/
   bestiaire-secrets/  secrets au trousseau du système, cache mémoire, magasins de test
   bestiaire-net/      client HTTP : rustls, user agent, délais, SSRF, reprises, erreurs codées
   bestiaire-logparse/ moteur d'analyse des logs : formats, décodeur par octets, profils, ANSI
+  bestiaire-connectors/ connecteurs : manifeste, registre, Jira, Confluence, webhooks
 packages/
   tsconfig.json       vérification des types des paquets (npm run kit:typecheck)
   vitest.config.ts    tests des paquets (npm run kit:test)
   log-render/         @bestiaire/log-render : syntaxe, couleurs ANSI, niveaux, <LogLines>
+  connectors/         @bestiaire/connectors : types du contrat, clés et adresses, liens
 ```
 
 Le site reste à la racine et ne dépend ni de `crates/` ni de `packages/` : son build
@@ -43,7 +45,8 @@ l'interface de chaque application traduit.
   `allow_local_network()` pour un serveur déclaré par l'utilisateur (Jira ou Confluence Data
   Center, GitHub Enterprise Server…) ; `send` reprend les requêtes idempotentes (3 tentatives,
   attente exponentielle, `Retry-After` respecté sur 429 / 503 jusqu'à 20 s), `send_retrying`
-  pour un `POST` sans effet (lecture GraphQL). Erreurs `{ code, subject?, detail? }` :
+  pour un `POST` sans effet (lecture GraphQL), `send_unchecked` pour lire soi-même une réponse
+  en erreur (mêmes reprises ; corps d'un 400 de Jira, statut d'un webhook). Erreurs `{ code, subject?, detail? }` :
   `invalidUrl`, `blocked`, `timeout`, `network`, `tokenRejected`, `forbidden`, `notFound`,
   `rateLimited`, `api` (sur le modèle de Gitsune, `check_status` / `net_error`).
 
@@ -72,6 +75,30 @@ l'interface de chaque application traduit.
   `BESTIAIRE_BLESS=1 cargo test -p bestiaire-logparse` (un test vérifie qu'elle est à jour ;
   hors Prettier).
 
+- **`bestiaire-connectors`** (repris d'Inkoi `crates/notylus-connectors` d5ddf2a, et de Gitsune,
+  branche `claude/jolly-turing-klsrc2` 2bfee43 `src-tauri/src/jira.rs`) : trait `Connector`
+  (manifeste, actions décrites en JSON Schema, réglages `config` / `configure` aux secrets
+  masqués, `Host`, `take_updates`), `ConnectorRegistry` (connecteurs activés par
+  l'utilisateur ; `with_builtins(&ClientConfig)` : webhook, Jira, Confluence), erreurs codées
+  `{ code, subject?, detail? }` (`noSite`, `issueNotFound`, `accountRequired`… et les codes
+  réseau de `bestiaire-net`). Un client `bestiaire-net` par connecteur, construit avec
+  l'identité de l'application (user agent), reprises sur 429 / 503 selon `Retry-After`.
+  - `atlassian` : site, identifiants (`none`, `basic`, `bearer`) et hébergement communs à Jira
+    et Confluence. L'hébergement (`cloud` ou `server`) est **choisi par l'utilisateur** et
+    enregistré dans le site, jamais deviné d'après l'hôte ; adresse normalisée. Internet public
+    seulement, sauf un site déclaré `localNetwork: true` (Data Center interne).
+  - `jira` : tickets par clé ou adresse, lots `key in (…)` (100 clés, clés inconnues retirées
+    puis requête relancée une fois), recherche (`/rest/api/3/search/jql` + `nextPageToken`
+    sur Cloud, `/rest/api/2/search` + `startAt` en auto-hébergé), filtres, tableaux Agile,
+    mentions, « mes tickets ouverts » (`my_issues`), catégorie de statut pour la couleur.
+  - `confluence` : pages favorites et suivies par CQL, pages par identifiant ou adresse,
+    modifications (`changes`), suivre / ne plus suivre ; manifeste `credentials_from: "jira"`.
+  - `webhook` : `POST` JSON vers l'internet public, statut rendu tel quel, jamais répété.
+  - `credentials` : secrets des réglages au trousseau (`connector:<id>:<chemin>`, chemin par
+    identifiant d'élément) et `borrow_tokens` (jeton d'un site du connecteur
+    `credentials_from`, seulement vers le même hôte).
+  - Essai sur un vrai site : `cargo run -p bestiaire-connectors --example jira -- <site> <clé>`.
+
 Vérifications (Linux : `sudo apt-get install libdbus-1-dev pkg-config`) :
 
 ```sh
@@ -99,6 +126,18 @@ packages/connectors/
   (textes passés en props ou clés de traduction), aucune dépendance vers une application.
 - Le code doit passer les réglages TypeScript les plus stricts de la suite : l'application
   vérifie les fichiers qu'elle importe avec ses propres options.
+
+### `@bestiaire/connectors`
+
+Sans dépendance. Types du contrat de `bestiaire-connectors` (manifeste, `ConnectorErrorCode`
+et `CONNECTOR_ERROR_CODES` pour vérifier que l'application traduit chaque code, sites, tickets,
+pages) et fonctions pures : `parseJiraKey`, `jiraKeyFromUrl`, `findJiraKeys`, `compactIssue`,
+`MY_ISSUES_JQL` (repris d'Inkoi `src/lib/jira.ts`) ; `confluencePageFromUrl`,
+`isConfluenceShortLink`, `parseConfluenceId` (Inkoi `src/lib/confluence.ts`) ;
+`normalizeBaseUrl`, `urlBelongsTo`, `suggestDeployment` (proposition d'un formulaire, jamais
+une décision), `looksLocal` ; liens vers les tickets dans un texte, repris de Gitsune
+`src/lib/links.ts` (ae9906a) : `hostedRules` (`#42`, `GH-3`, `AB#45`, `!7`), `trackerRules`,
+`linkify`, `trackerMatches`, `TRACKER_PRESETS`.
 
 ### `@bestiaire/log-render`
 
