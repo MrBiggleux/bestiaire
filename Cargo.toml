@@ -12,6 +12,24 @@ license = "MIT"
 repository = "https://github.com/MrBiggleux/bestiaire"
 rust-version = "1.85"
 
+[workspace.dependencies]
+bestiaire-net = { path = "crates/bestiaire-net" }
+bestiaire-secrets = { path = "crates/bestiaire-secrets" }
+
+# reqwest 0.13 : TLS par rustls (fournisseur aws-lc-rs, certificats du système par
+# rustls-platform-verifier), comme Inkoi ; Tauri tire déjà la 0.13.
+reqwest = { version = "0.13", default-features = false, features = [
+  "rustls",
+  "http2",
+  "charset",
+  "system-proxy",
+  "json",
+] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
+
 # Comme les applications. Sans effet sur elles (seul le profil de l'espace de travail
 # compilé compte) : utile pour mesurer ici.
 [profile.release]
