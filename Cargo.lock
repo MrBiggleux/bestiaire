@@ -196,6 +196,7 @@ dependencies = [
  "async-trait",
  "bestiaire-net",
  "bestiaire-secrets",
+ "futures-util",
  "serde",
  "serde_json",
  "tokio",

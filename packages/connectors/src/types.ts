@@ -44,7 +44,7 @@ export type ConnectorErrorCode =
   | 'notConfigurable'
   | 'invalidInput'
   | 'cancelled'
-  /* Sites */
+  /* Sites (Jira, Confluence) et comptes GitHub */
   | 'noSite'
   | 'unknownSite'
   | 'siteNotConfigured'
@@ -58,6 +58,14 @@ export type ConnectorErrorCode =
   | 'accountRequired'
   | 'unexpectedResponse'
   | 'keyringUnavailable'
+  /* GitHub */
+  | 'pullRequestNotFound'
+  | 'missingScope'
+  | 'ssoRequired'
+  | 'ownPullRequest'
+  | 'deviceCodeExpired'
+  | 'authorizationDenied'
+  | 'deviceFlowDisabled'
   /* Réseau */
   | 'invalidUrl'
   | 'blocked'
@@ -91,6 +99,13 @@ export const CONNECTOR_ERROR_CODES: readonly ConnectorErrorCode[] = [
   'accountRequired',
   'unexpectedResponse',
   'keyringUnavailable',
+  'pullRequestNotFound',
+  'missingScope',
+  'ssoRequired',
+  'ownPullRequest',
+  'deviceCodeExpired',
+  'authorizationDenied',
+  'deviceFlowDisabled',
   'invalidUrl',
   'blocked',
   'timeout',
@@ -240,4 +255,520 @@ export interface ConfluencePageList {
 /** Résultat de l'action `post` : le statut HTTP rendu par le service, tel quel. */
 export interface WebhookResult {
   status: number;
+}
+
+/* --- GitHub ---------------------------------------------------------------------------- */
+// Contrat du module `bestiaire_connectors::github` (repris de Gitsune ae9906a). Dates en
+// secondes Unix (`UnixTime`), énumérations en kebab-case, comme Gitsune.
+
+/** Secondes depuis l'époque Unix (UTC). */
+export type UnixTime = number;
+
+export type GitHubAuth =
+  /** Lecture anonyme des dépôts publics (REST seulement). */
+  | { type: 'none' }
+  /** Jeton d'accès personnel, classique (`ghp_`) ou à granularité fine (`github_pat_`). */
+  | { type: 'pat'; token: string; hasToken?: boolean }
+  /** Jeton OAuth de la connexion par code (`login_start` puis `login_wait`). */
+  | { type: 'oauth'; token: string; scopes?: string[]; hasToken?: boolean };
+
+export interface GitHubAccount {
+  id: string;
+  name: string;
+  /** `github.com`, hôte d'un GitHub Enterprise Server, ou origine `http://…` interne. */
+  host: string;
+  auth: GitHubAuth;
+  /** Identifiant chez GitHub, lu à la vérification ou à la connexion. */
+  login?: string;
+  /** Serveur du réseau local déclaré par l'utilisateur (protection SSRF levée pour lui). */
+  localNetwork?: boolean;
+  /** Application OAuth de la connexion par code sur ce serveur (GHES). */
+  oauthClientId?: string;
+}
+
+export interface GitHubConfig {
+  accounts: GitHubAccount[];
+}
+
+export interface RateLimit {
+  limit: number;
+  remaining: number;
+  used: number;
+  /** Remise à zéro (secondes Unix). */
+  reset: UnixTime;
+  /** `core`, `graphql`, `search`… */
+  resource: string | null;
+}
+
+export type TokenKind = 'classic' | 'fineGrained' | 'oauth' | 'app' | 'unknown';
+
+/** Résultat de l'action `test` (et `check` de `login_wait`). */
+export interface AccountCheck {
+  login: string;
+  name: string | null;
+  avatarUrl: string | null;
+  email: string | null;
+  tokenKind: TokenKind;
+  /** Portées accordées ; `null` : illisibles (jeton à granularité fine). */
+  scopes: string[] | null;
+  /** Portées voulues absentes ; vide si on ne peut pas le savoir. */
+  missingScopes: string[];
+  rateLimit: RateLimit | null;
+}
+
+/** Résultat de `login_start` : code à afficher, page où l'entrer. */
+export interface DeviceLogin {
+  flowId: string;
+  userCode: string;
+  verificationUri: string;
+  /** Durée de validité du code (secondes). */
+  expiresIn: number;
+  interval: number;
+}
+
+/** Résultat de `login_wait` : le compte enregistré (sans jeton) et sa vérification. */
+export interface DeviceLoginResult {
+  account: GitHubAccount;
+  check: AccountCheck;
+}
+
+export interface RepoRef {
+  owner: string;
+  name: string;
+}
+
+export interface Repository {
+  fullName: string;
+  name: string;
+  owner: string;
+  description: string | null;
+  httpsUrl: string;
+  sshUrl: string | null;
+  webUrl: string;
+  private: boolean;
+  fork: boolean;
+  archived: boolean;
+  defaultBranch: string | null;
+  language: string | null;
+  pushedAt: UnixTime | null;
+}
+
+export interface RepositoryList {
+  items: Repository[];
+  truncated: boolean;
+}
+
+/** État à lister : PR et issues. */
+export type PrFilter = 'open' | 'closed' | 'all';
+
+export interface IssueUser {
+  login: string;
+  avatarUrl: string | null;
+}
+
+export interface IssueLabel {
+  name: string;
+  /** Couleur de GitHub en hexadécimal sans `#` : une donnée, pas une couleur du thème. */
+  color: string;
+  description: string | null;
+}
+
+export type IssueState = 'open' | 'closed';
+export type IssueStateReason = 'completed' | 'not-planned' | 'reopened' | 'duplicate';
+
+export interface Issue {
+  id: string;
+  number: number;
+  title: string;
+  state: IssueState;
+  stateReason: IssueStateReason | null;
+  author: IssueUser | null;
+  labels: IssueLabel[];
+  assignees: IssueUser[];
+  comments: number;
+  milestone: string | null;
+  url: string;
+  createdAt: UnixTime;
+  updatedAt: UnixTime;
+  closedAt: UnixTime | null;
+}
+
+export interface IssueComment {
+  id: string;
+  author: IssueUser | null;
+  body: string;
+  url: string;
+  createdAt: UnixTime;
+}
+
+export interface LinkedPullRequest {
+  number: number;
+  title: string;
+  url: string;
+  state: 'open' | 'merged' | 'closed';
+}
+
+export interface IssueProjectItem {
+  itemId: string;
+  projectId: string;
+  projectNumber: number;
+  projectTitle: string;
+  projectUrl: string;
+  status: string | null;
+}
+
+export interface IssueDetail {
+  issue: Issue;
+  body: string;
+  comments: IssueComment[];
+  linkedPullRequests: LinkedPullRequest[];
+  projects: IssueProjectItem[];
+  /** Projets illisibles (portée `read:project` absente…) : le reste est là. */
+  projectsError: ConnectorError | null;
+}
+
+export interface IssueQuery {
+  state?: PrFilter;
+  labels?: string[];
+  assignedToMe?: boolean;
+  createdByMe?: boolean;
+  search?: string;
+}
+
+export interface IssueList {
+  items: Issue[];
+  total: number;
+  viewer: string | null;
+}
+
+export interface IssueMeta {
+  labels: IssueLabel[];
+  assignees: IssueUser[];
+  viewer: string | null;
+}
+
+export interface NewIssue {
+  title: string;
+  body?: string;
+  labels?: string[];
+  assignees?: string[];
+}
+
+export interface IssueUpdate {
+  title?: string;
+  body?: string;
+  state?: IssueState;
+  stateReason?: IssueStateReason;
+  labels?: string[];
+  assignees?: string[];
+}
+
+export interface IssueTitle {
+  number: number;
+  title: string;
+  state: 'open' | 'closed' | 'merged';
+  pullRequest: boolean;
+  url: string;
+}
+
+export type ReviewState =
+  'approved' | 'changes-requested' | 'review-required' | 'commented' | 'none';
+export type CheckState = 'success' | 'failure' | 'pending' | 'neutral' | 'none';
+
+export interface CheckRun {
+  name: string;
+  state: CheckState;
+  url: string | null;
+}
+
+export interface Reviewer {
+  name: string;
+  avatarUrl: string | null;
+  state: ReviewState;
+}
+
+export interface PullRequest {
+  id: string;
+  number: number;
+  title: string;
+  author: string;
+  authorAvatar: string | null;
+  sourceBranch: string;
+  targetBranch: string;
+  url: string;
+  draft: boolean;
+  state: 'open' | 'merged' | 'closed';
+  review: ReviewState;
+  reviewers: Reviewer[];
+  checks: CheckState;
+  /** Détail des vérifications (action `pull_requests` seulement). */
+  checkRuns: CheckRun[];
+  comments: number;
+  additions: number | null;
+  deletions: number | null;
+  createdAt: UnixTime;
+  updatedAt: UnixTime;
+}
+
+/** PR avec son dépôt (`propriétaire/nom`). */
+export type RepoPullRequest = PullRequest & { repo: string };
+
+export interface RepoFailure {
+  repo: string;
+  error: ConnectorError;
+}
+
+export interface RepoPullRequests {
+  items: RepoPullRequest[];
+  failed: RepoFailure[];
+}
+
+export interface MyPullRequests {
+  authored: RepoPullRequest[];
+  reviewRequested: RepoPullRequest[];
+}
+
+export interface CommitPullRequest {
+  number: number;
+  title: string;
+  url: string;
+  state: 'open' | 'merged' | 'closed';
+}
+
+export type DiffSide = 'left' | 'right';
+export type FileViewed = 'viewed' | 'unviewed' | 'dismissed';
+
+export interface PrFile {
+  path: string;
+  previousPath: string | null;
+  status: 'added' | 'modified' | 'removed' | 'renamed' | (string & {});
+  additions: number;
+  deletions: number;
+  patch: string | null;
+  viewed: FileViewed | null;
+}
+
+export interface PrComment {
+  id: string;
+  author: string;
+  authorAvatar: string | null;
+  body: string;
+  createdAt: UnixTime;
+  url: string | null;
+}
+
+export interface PrThread {
+  id: string;
+  path: string;
+  line: number | null;
+  startLine: number | null;
+  originalLine: number | null;
+  side: DiffSide;
+  outdated: boolean;
+  resolved: boolean;
+  canResolve: boolean;
+  canReply: boolean;
+  comments: PrComment[];
+}
+
+export interface PrEvent {
+  id: string;
+  kind: 'comment' | 'review';
+  author: string;
+  authorAvatar: string | null;
+  body: string;
+  state: ReviewState | null;
+  createdAt: UnixTime;
+  url: string | null;
+}
+
+export interface ReviewFeatures {
+  lineComments: boolean;
+  approve: boolean;
+  requestChanges: boolean;
+  resolveThreads: boolean;
+  viewedSync: boolean;
+}
+
+export interface PrDetail {
+  id: string;
+  number: number;
+  title: string;
+  body: string;
+  url: string;
+  author: string;
+  authorAvatar: string | null;
+  state: 'open' | 'merged' | 'closed';
+  draft: boolean;
+  sourceBranch: string;
+  targetBranch: string;
+  headSha: string;
+  baseSha: string;
+  viewer: string;
+  viewerIsAuthor: boolean;
+  review: ReviewState;
+  reviewers: Reviewer[];
+  files: PrFile[];
+  truncated: boolean;
+  events: PrEvent[];
+  threads: PrThread[];
+  features: ReviewFeatures;
+}
+
+export interface NewReviewComment {
+  path: string;
+  line: number;
+  startLine?: number | null;
+  side?: DiffSide;
+  body: string;
+}
+
+export interface ReviewSubmission {
+  event: 'comment' | 'approve' | 'request-changes';
+  body?: string;
+  /** `headSha` du détail : refusé par GitHub s'il a changé entre-temps. */
+  commitId: string;
+  comments?: NewReviewComment[];
+}
+
+export interface RunFilter {
+  /** Identifiant numérique ou nom de fichier (`ci.yml`). */
+  workflow?: string;
+  branch?: string;
+  event?: string;
+  status?: string;
+  actor?: string;
+  headSha?: string;
+  limit?: number;
+}
+
+export interface WorkflowRun {
+  id: number;
+  name: string;
+  displayTitle: string;
+  workflowId: number;
+  runNumber: number;
+  runAttempt: number;
+  status:
+    'queued' | 'in_progress' | 'completed' | 'waiting' | 'requested' | 'pending' | (string & {});
+  /** `null` tant que l'exécution n'est pas terminée. */
+  conclusion: string | null;
+  event: string;
+  branch: string | null;
+  headSha: string;
+  actor: string | null;
+  url: string;
+  createdAt: UnixTime;
+  updatedAt: UnixTime;
+  startedAt: UnixTime | null;
+}
+
+export interface RunList {
+  items: WorkflowRun[];
+  total: number;
+  truncated: boolean;
+}
+
+export interface JobStep {
+  number: number;
+  name: string;
+  status: string;
+  conclusion: string | null;
+  startedAt: UnixTime | null;
+  completedAt: UnixTime | null;
+}
+
+export interface WorkflowJob {
+  id: number;
+  runId: number;
+  name: string;
+  status: string;
+  conclusion: string | null;
+  startedAt: UnixTime | null;
+  completedAt: UnixTime | null;
+  url: string;
+  runnerName: string | null;
+  labels: string[];
+  steps: JobStep[];
+}
+
+/** Journal texte d'un job : horodatage en tête de ligne, séquences ANSI gardées. */
+export interface JobLog {
+  jobId: number;
+  text: string;
+  /** Début coupé (journal de plus de 32 Mo). */
+  truncated: boolean;
+}
+
+export interface ProjectSummary {
+  id: string;
+  number: number;
+  title: string;
+  url: string;
+  owner: string;
+  description: string | null;
+  closed: boolean;
+  linked: boolean;
+  items: number;
+}
+
+export interface ProjectOption {
+  id: string;
+  name: string;
+  /** Couleur nommée de GitHub (`gray`, `blue`…), à traduire en variable du thème. */
+  color: string | null;
+  description: string | null;
+}
+
+export interface ProjectField {
+  id: string;
+  name: string;
+  kind: 'single-select' | 'iteration' | 'other';
+  options: ProjectOption[];
+}
+
+export interface ProjectItem {
+  id: string;
+  kind: 'issue' | 'pull-request' | 'draft-issue' | 'redacted';
+  contentId: string | null;
+  number: number | null;
+  title: string;
+  url: string | null;
+  state: 'open' | 'closed' | 'merged' | 'draft' | null;
+  repository: string | null;
+  labels: IssueLabel[];
+  assignees: IssueUser[];
+  /** Option du champ des colonnes. */
+  status: string | null;
+  iteration: string | null;
+}
+
+export interface ProjectBoard {
+  project: ProjectSummary;
+  statusField: ProjectField | null;
+  fields: ProjectField[];
+  items: ProjectItem[];
+  truncated: boolean;
+}
+
+export interface ProjectItemMove {
+  projectId: string;
+  itemId: string;
+  fieldId: string;
+  /** `null` : retirer la valeur. */
+  optionId?: string | null;
+}
+
+/** Référence GitHub, comme `bestiaire_connectors::github::GitHubRef`. */
+export type GitHubRef =
+  /** Issue ou PR (`#42` ne dit pas laquelle). `repo` absent : le dépôt courant. */
+  | { kind: 'issue'; repo: RepoRef | null; number: number }
+  | { kind: 'pullRequest'; repo: RepoRef | null; number: number }
+  | { kind: 'commit'; repo: RepoRef | null; sha: string }
+  | { kind: 'run'; repo: RepoRef | null; runId: number; jobId: number | null };
+
+/** Résultat de l'action `resolve` : titre pour une issue ou une PR, `null` sinon. */
+export interface ResolvedReference {
+  reference: GitHubRef;
+  title: IssueTitle | null;
 }

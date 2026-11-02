@@ -1,5 +1,7 @@
 //! Faux serveur HTTP local pour les tests des connecteurs (repris des tests d'Inkoi) : répond
-//! selon le début de « MÉTHODE chemin » (ou du chemin seul) et note chaque requête.
+//! selon le début de « MÉTHODE chemin » (ou du chemin seul) et note chaque requête. `{base}`
+//! dans les en-têtes et le corps d'une réponse devient l'adresse du serveur (en-têtes `Link`
+//! de GitHub, adresses absolues).
 
 use std::sync::{Arc, Mutex};
 
@@ -73,8 +75,8 @@ async fn read_request(socket: &mut TcpStream) -> String {
 }
 
 /// Serveur à réponses fixes : `(route, statut, corps)`. Une route `début*extrait` exige aussi
-/// l'extrait plus loin dans l'adresse (paramètre de pagination, par exemple). Sans route
-/// correspondante : 404.
+/// l'extrait plus loin dans l'adresse ou dans le corps de la requête (paramètre de
+/// pagination, requête GraphQL, par exemple). Sans route correspondante : 404.
 pub async fn serve(routes: Vec<(&'static str, u16, Value)>) -> (String, Seen) {
     serve_replies(
         routes
@@ -125,7 +127,9 @@ pub async fn serve_replies(routes: Vec<(&'static str, Vec<Reply>)>) -> (String, 
                 }
             };
             let found = routes.iter().position(|(route, _)| match route.split_once('*') {
-                Some((start, needle)) => target(start).starts_with(start) && target(start).contains(needle),
+                Some((start, needle)) => {
+                    target(start).starts_with(start) && (target(start).contains(needle) || body.contains(needle))
+                }
                 None => target(route).starts_with(route),
             });
             let reply = match found {
@@ -137,15 +141,17 @@ pub async fn serve_replies(routes: Vec<(&'static str, Vec<Reply>)>) -> (String, 
                 }
                 None => Reply::json(404, r#"{"errorMessages":["Issue does not exist"]}"#),
             };
+            let base = format!("http://{address}");
+            let body = reply.body.replace("{base}", &base);
             let mut head = format!(
                 "HTTP/1.1 {} X\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n",
                 reply.status,
-                reply.body.len()
+                body.len()
             );
             for (name, value) in &reply.headers {
-                head.push_str(&format!("{name}: {value}\r\n"));
+                head.push_str(&format!("{name}: {}\r\n", value.replace("{base}", &base)));
             }
-            let _ = socket.write_all(format!("{head}\r\n{}", reply.body).as_bytes()).await;
+            let _ = socket.write_all(format!("{head}\r\n{body}").as_bytes()).await;
             let _ = socket.shutdown().await;
         }
     });

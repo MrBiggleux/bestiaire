@@ -25,8 +25,8 @@ pub enum ErrorCode {
     InvalidInput,
     /// Opération longue annulée par l'utilisateur.
     Cancelled,
-    /* Sites (Jira, Confluence) */
-    /// Aucun site configuré ; `subject` : le connecteur (`jira`, `confluence`).
+    /* Sites (Jira, Confluence) et comptes GitHub */
+    /// Aucun site (ou compte GitHub) configuré ; `subject` : le connecteur (`jira`, `github`…).
     NoSite,
     /// `subject` : l'identifiant de site demandé.
     UnknownSite,
@@ -51,6 +51,24 @@ pub enum ErrorCode {
     UnexpectedResponse,
     /// Jeton refusé par le trousseau du système (lecture ou écriture) ; `detail`.
     KeyringUnavailable,
+    /* GitHub */
+    /// Pull request inexistante ou invisible pour ce compte ; `subject` : `owner/repo#42`.
+    PullRequestNotFound,
+    /// Le jeton n'a pas la portée demandée ; `subject` : la portée (`repo`, `read:project`…),
+    /// ou la permission d'un jeton à granularité fine quand GitHub ne nomme aucune portée.
+    MissingScope,
+    /// Organisation protégée par SAML : le jeton doit y être autorisé ; `subject` : l'hôte,
+    /// `detail` : l'adresse d'autorisation donnée par GitHub (`X-GitHub-SSO`).
+    SsoRequired,
+    /// Approbation ou demande de changements sur sa propre pull request.
+    OwnPullRequest,
+    /// Connexion par code (« device flow ») : code expiré avant l'autorisation ; recommencer.
+    DeviceCodeExpired,
+    /// Connexion par code refusée par l'utilisateur sur la page de GitHub.
+    AuthorizationDenied,
+    /// Connexion par code désactivée pour l'application OAuth (réglage de l'application sur
+    /// GitHub) ; `subject` : l'identifiant client.
+    DeviceFlowDisabled,
     /* Réseau (mêmes codes que `bestiaire-net`, `subject` : le site ou l'hôte) */
     InvalidUrl,
     /// Adresse locale ou privée refusée : pour un serveur du réseau local, cocher l'option du
@@ -97,6 +115,13 @@ impl ErrorCode {
             Self::AccountRequired => "accountRequired",
             Self::UnexpectedResponse => "unexpectedResponse",
             Self::KeyringUnavailable => "keyringUnavailable",
+            Self::PullRequestNotFound => "pullRequestNotFound",
+            Self::MissingScope => "missingScope",
+            Self::SsoRequired => "ssoRequired",
+            Self::OwnPullRequest => "ownPullRequest",
+            Self::DeviceCodeExpired => "deviceCodeExpired",
+            Self::AuthorizationDenied => "authorizationDenied",
+            Self::DeviceFlowDisabled => "deviceFlowDisabled",
             Self::InvalidUrl => "invalidUrl",
             Self::Blocked => "blocked",
             Self::Timeout => "timeout",
@@ -242,7 +267,13 @@ mod tests {
             serde_json::json!({ "code": "issueNotFound", "subject": "PAY-404" })
         );
         assert_eq!(e.to_string(), "issueNotFound (PAY-404)");
-        for code in [ErrorCode::NoSite, ErrorCode::ShortLink, ErrorCode::KeyringUnavailable] {
+        for code in [
+            ErrorCode::NoSite,
+            ErrorCode::ShortLink,
+            ErrorCode::KeyringUnavailable,
+            ErrorCode::MissingScope,
+            ErrorCode::DeviceCodeExpired,
+        ] {
             assert_eq!(serde_json::to_value(code).unwrap(), code.as_str());
         }
         assert_eq!(Error::invalid_input("jql").detail("  "), err!(InvalidInput, "jql"));

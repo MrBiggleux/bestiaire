@@ -1,5 +1,5 @@
 //! Connecteurs de la suite Bestiaire : passerelles entre une application et des services
-//! externes (Jira, Confluence, webhooks), sans Tauri et sans texte traduit.
+//! externes (Jira, Confluence, GitHub, webhooks), sans Tauri et sans texte traduit.
 //!
 //! - [`Connector`] : manifeste (identité, permissions, actions décrites par un schéma JSON,
 //!   exposables telles quelles à l'IA), `invoke`, réglages (`config` / `configure`, secrets
@@ -7,6 +7,9 @@
 //! - [`atlassian`] : sites, identifiants et hébergement communs à Jira et Confluence (Cloud ou
 //!   Server / Data Center, **choisi par l'utilisateur**, jamais deviné d'après l'hôte) ;
 //! - [`jira`], [`confluence`], [`WebhookConnector`] ;
+//! - [`github`] : github.com et GitHub Enterprise Server (jeton personnel ou connexion par
+//!   code), issues, pull requests et revue, GitHub Actions et journaux, Projects v2 ; API
+//!   typée ([`github::GitHubApi`]) ou connecteur du registre ([`GitHubConnector`]) ;
 //! - [`credentials`] : secrets des réglages au trousseau (`bestiaire-secrets`) et reprise d'un
 //!   jeton entre connecteurs d'un même compte (`ConnectorManifest::credentials_from`) ;
 //! - [`Error`] : erreurs codées `{ code, subject?, detail? }` ([`ErrorCode`]).
@@ -16,7 +19,8 @@
 //! du réseau local doit être déclaré comme tel (`localNetwork`).
 //!
 //! Sources : Inkoi `crates/notylus-connectors` (d5ddf2a) et Gitsune, branche
-//! `claude/jolly-turing-klsrc2` (2bfee43) `src-tauri/src/jira.rs`. Corriger ici, puis monter
+//! `claude/jolly-turing-klsrc2` (2bfee43) `src-tauri/src/jira.rs`, et ae9906a
+//! `src-tauri/src/providers/github*.rs` pour GitHub. Corriger ici, puis monter
 //! le sous-module dans chaque application (docs/KIT.md).
 
 pub mod atlassian;
@@ -24,6 +28,7 @@ pub mod confluence;
 mod connector;
 pub mod credentials;
 mod error;
+pub mod github;
 pub mod jira;
 #[cfg(test)]
 mod testing;
@@ -34,6 +39,7 @@ pub use connector::{
     ActionSpec, Connector, ConnectorInfo, ConnectorManifest, ConnectorRegistry, ConnectorUpdates, Host, Permission,
 };
 pub use error::{Error, ErrorCode, Result};
+pub use github::GitHubConnector;
 pub use jira::JiraConnector;
 pub use webhook::WebhookConnector;
 

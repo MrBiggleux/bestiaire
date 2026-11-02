@@ -14,7 +14,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::error::err;
-use crate::{ConfluenceConnector, JiraConnector, Result, WebhookConnector};
+use crate::{ConfluenceConnector, GitHubConnector, JiraConnector, Result, WebhookConnector};
 
 /// Permissions déclarées, affichées à l'utilisateur avant activation.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -127,15 +127,18 @@ pub struct ConnectorRegistry {
 }
 
 impl ConnectorRegistry {
-    /// Registre pré-rempli avec les connecteurs du kit (webhook, Jira, Confluence), tous
-    /// désactivés. `client` : réglages du client HTTP de l'application (user agent, délais) ;
-    /// chaque connecteur garde l'internet public seulement, sauf pour un site déclaré sur le
-    /// réseau local (`localNetwork`).
+    /// Registre pré-rempli avec les connecteurs du kit (webhook, Jira, Confluence, GitHub),
+    /// tous désactivés. `client` : réglages du client HTTP de l'application (user agent,
+    /// délais) ; chaque connecteur garde l'internet public seulement, sauf pour un site
+    /// déclaré sur le réseau local (`localNetwork`). La connexion par code de GitHub demande
+    /// l'identifiant client de l'application : remplacer le connecteur par
+    /// `register(Arc::new(GitHubConnector::new(…).with_oauth_client_id(…)))`.
     pub fn with_builtins(client: &ClientConfig) -> Self {
         let mut registry = Self::default();
         registry.register(Arc::new(WebhookConnector::new(client.clone())));
         registry.register(Arc::new(JiraConnector::new(client.clone())));
         registry.register(Arc::new(ConfluenceConnector::new(client.clone())));
+        registry.register(Arc::new(GitHubConnector::new(client.clone())));
         registry
     }
 
@@ -258,7 +261,7 @@ mod tests {
             err!(UnknownConnector, "nope")
         );
         let ids: Vec<_> = registry.list().into_iter().map(|c| c.manifest.id).collect();
-        assert_eq!(ids, ["confluence", "jira", "webhook"]);
+        assert_eq!(ids, ["confluence", "github", "jira", "webhook"]);
         // Tous désactivés par défaut.
         assert!(registry.list().iter().all(|c| !c.enabled));
     }
@@ -268,7 +271,7 @@ mod tests {
         let registry = ConnectorRegistry::with_builtins(&ClientConfig::new(AppIdentity::new("Test", "1.0")));
         let confluence = serde_json::to_value(&registry.list()[0]).unwrap();
         assert_eq!(confluence["credentialsFrom"], "jira");
-        let jira = serde_json::to_value(&registry.list()[1]).unwrap();
+        let jira = serde_json::to_value(&registry.list()[2]).unwrap();
         assert!(jira.get("credentialsFrom").is_none());
     }
 }

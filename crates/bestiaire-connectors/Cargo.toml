@@ -1,6 +1,6 @@
 [package]
 name = "bestiaire-connectors"
-description = "Connecteurs de la suite Bestiaire : Jira, Confluence, webhooks (manifeste, registre, erreurs codées)"
+description = "Connecteurs de la suite Bestiaire : Jira, Confluence, GitHub, webhooks (manifeste, registre, erreurs codées)"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -11,12 +11,16 @@ rust-version.workspace = true
 async-trait = "0.1"
 bestiaire-net.workspace = true
 bestiaire-secrets.workspace = true
+futures-util = { version = "0.3", default-features = false, features = ["std"] }
 serde.workspace = true
 serde_json.workspace = true
-tokio = { workspace = true, features = ["sync"] }
+tokio = { workspace = true, features = ["sync", "time"] }
 
 [dev-dependencies]
 tokio = { workspace = true, features = ["io-util", "net"] }
 
 [[example]]
 name = "jira"
+
+[[example]]
+name = "github"

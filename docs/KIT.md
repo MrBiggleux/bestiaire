@@ -16,12 +16,13 @@ crates/
   bestiaire-secrets/  secrets au trousseau du système, cache mémoire, magasins de test
   bestiaire-net/      client HTTP : rustls, user agent, délais, SSRF, reprises, erreurs codées
   bestiaire-logparse/ moteur d'analyse des logs : formats, décodeur par octets, profils, ANSI
-  bestiaire-connectors/ connecteurs : manifeste, registre, Jira, Confluence, webhooks
+  bestiaire-connectors/ connecteurs : manifeste, registre, Jira, Confluence, GitHub, webhooks
 packages/
   tsconfig.json       vérification des types des paquets (npm run kit:typecheck)
   vitest.config.ts    tests des paquets (npm run kit:test)
   log-render/         @bestiaire/log-render : syntaxe, couleurs ANSI, niveaux, <LogLines>
-  connectors/         @bestiaire/connectors : types du contrat, clés et adresses, liens
+  connectors/         @bestiaire/connectors : types du contrat, clés et adresses, références
+                      GitHub, liens
 ```
 
 Le site reste à la racine et ne dépend ni de `crates/` ni de `packages/` : son build
@@ -46,7 +47,9 @@ l'interface de chaque application traduit.
   Center, GitHub Enterprise Server…) ; `send` reprend les requêtes idempotentes (3 tentatives,
   attente exponentielle, `Retry-After` respecté sur 429 / 503 jusqu'à 20 s), `send_retrying`
   pour un `POST` sans effet (lecture GraphQL), `send_unchecked` pour lire soi-même une réponse
-  en erreur (mêmes reprises ; corps d'un 400 de Jira, statut d'un webhook). Erreurs `{ code, subject?, detail? }` :
+  en erreur (mêmes reprises ; corps d'un 400 de Jira, statut d'un webhook),
+  `send_unchecked_retrying` pour les deux à la fois (lecture GraphQL de GitHub, en-têtes de
+  portées et de SSO lus par l'appelant). Erreurs `{ code, subject?, detail? }` :
   `invalidUrl`, `blocked`, `timeout`, `network`, `tokenRejected`, `forbidden`, `notFound`,
   `rateLimited`, `api` (sur le modèle de Gitsune, `check_status` / `net_error`).
 
@@ -79,8 +82,8 @@ l'interface de chaque application traduit.
   branche `claude/jolly-turing-klsrc2` 2bfee43 `src-tauri/src/jira.rs`) : trait `Connector`
   (manifeste, actions décrites en JSON Schema, réglages `config` / `configure` aux secrets
   masqués, `Host`, `take_updates`), `ConnectorRegistry` (connecteurs activés par
-  l'utilisateur ; `with_builtins(&ClientConfig)` : webhook, Jira, Confluence), erreurs codées
-  `{ code, subject?, detail? }` (`noSite`, `issueNotFound`, `accountRequired`… et les codes
+  l'utilisateur ; `with_builtins(&ClientConfig)` : webhook, Jira, Confluence, GitHub),
+  erreurs codées `{ code, subject?, detail? }` (`noSite`, `issueNotFound`, `accountRequired`… et les codes
   réseau de `bestiaire-net`). Un client `bestiaire-net` par connecteur, construit avec
   l'identité de l'application (user agent), reprises sur 429 / 503 selon `Retry-After`.
   - `atlassian` : site, identifiants (`none`, `basic`, `bearer`) et hébergement communs à Jira
@@ -97,7 +100,42 @@ l'interface de chaque application traduit.
   - `credentials` : secrets des réglages au trousseau (`connector:<id>:<chemin>`, chemin par
     identifiant d'élément) et `borrow_tokens` (jeton d'un site du connecteur
     `credentials_from`, seulement vers le même hôte).
-  - Essai sur un vrai site : `cargo run -p bestiaire-connectors --example jira -- <site> <clé>`.
+  - `github` (repris de Gitsune ae9906a : `accounts.rs` et, dans `src-tauri/src/providers/`,
+    `mod.rs`, `github.rs`, `github_issues.rs`, `github_review.rs`, `github_org.rs`,
+    `my_prs.rs` ; découplé de `gitsune_core`) :
+    - deux usages : `GitHubApi` (fonctions typées, compte passé à chaque appel :
+      `GitHubAccount::with_token(hôte, jeton)`, pour Gitsune) ou `GitHubConnector` (comptes
+      dans ses réglages, actions JSON, pour Baku et Inkoi) ;
+    - comptes : `github.com` (API `api.github.com`) ou GitHub Enterprise Server
+      (`<hôte>/api/v3`, `<hôte>/api/graphql`), réseau local sur déclaration
+      (`localNetwork`) ; jeton personnel (`pat`) ou OAuth (`oauth`), lecture anonyme ;
+    - connexion par code (OAuth device flow, `device`) : `login_start` → code et page à
+      afficher, `login_wait` → interroge GitHub au rythme demandé (`slow_down` allonge
+      l'intervalle ; `deviceCodeExpired`, `authorizationDenied`, `deviceFlowDisabled`,
+      `cancelled` par `login_cancel`), vérifie le compte et l'enregistre (`take_updates`).
+      Aucun secret client : l'identifiant client est celui de l'application
+      (`with_oauth_client_id`), ou celui du compte GHES (`oauthClientId`) ;
+    - droits (`scopes`) : portées manquantes (`X-OAuth-Scopes`, portées qui en incluent
+      d'autres), nature du jeton (classique, granularité fine, OAuth), refus diagnostiqués :
+      `missingScope` (404 / 403 avec `X-Accepted-OAuth-Scopes`, erreurs GraphQL
+      `INSUFFICIENT_SCOPES`), `ssoRequired` (`X-GitHub-SSO`), `rateLimited` (429, 403 de
+      limite secondaire repris selon `Retry-After`, limite primaire épuisée avec `reset`) ;
+      dernière limite vue (`last_rate_limit`) et `rate_limits` ;
+    - pagination : en-tête `Link` (pages lues par vagues parallèles quand `rel="last"` est
+      connu, sinon liens `next` suivis, jamais vers un autre hôte), curseurs GraphQL ;
+      GraphQL : lectures reprises, mutations jamais, données partielles par alias ;
+    - fonctions : dépôts ; issues (recherche, détail avec PR liées et projets, titres de
+      plusieurs numéros en une requête à alias, création, modification, commentaire) ; PR
+      (liste avec revues et vérifications en une requête, PR ouvertes de plusieurs dépôts
+      par lots à alias, « mes PR », PR d'un commit) ; revue (détail GraphQL + fichiers REST en
+      parallèle, état « vu », revue d'un bloc, `ownPullRequest`, réponse et résolution d'un
+      fil) ; Actions (exécutions filtrées, jobs, journal texte d'un job, fin gardée au-delà
+      de 32 Mo) ; Projects v2 (projets, tableau, déplacement, ajout, création) ; références
+      (`#42`, `owner/repo#42`, adresses d'issue, de PR, de commit, de job : `resolve`).
+  - Essai sur un vrai site : `cargo run -p bestiaire-connectors --example jira -- <site> <clé>` ;
+    sur un vrai compte GitHub (en-tête de `examples/github.rs`) :
+    `GITHUB_TOKEN=… cargo run -p bestiaire-connectors --example github -- <dépôt> [n | runs]`,
+    connexion par code : `GITHUB_CLIENT_ID=… cargo run … --example github -- login`.
 
 Vérifications (Linux : `sudo apt-get install libdbus-1-dev pkg-config`) :
 
@@ -137,7 +175,12 @@ pages) et fonctions pures : `parseJiraKey`, `jiraKeyFromUrl`, `findJiraKeys`, `c
 `normalizeBaseUrl`, `urlBelongsTo`, `suggestDeployment` (proposition d'un formulaire, jamais
 une décision), `looksLocal` ; liens vers les tickets dans un texte, repris de Gitsune
 `src/lib/links.ts` (ae9906a) : `hostedRules` (`#42`, `GH-3`, `AB#45`, `!7`), `trackerRules`,
-`linkify`, `trackerMatches`, `TRACKER_PRESETS`.
+`linkify`, `trackerMatches`, `TRACKER_PRESETS`. GitHub : types du contrat du module `github`
+(comptes, PR, revue, Actions, projets ; dates en secondes Unix) et références, même lecture
+que `github::refs` : `parseGitHubReference` (`#42`, `GH-42`, `owner/repo#42`,
+`owner/repo@sha`), `gitHubReferenceFromUrl` (issue, PR, commit, exécution et job Actions,
+hôtes des comptes), `findGitHubReferences`, `formatGitHubReference`, `gitHubReferenceUrl`,
+`parseRepoRef`, `isCommitSha`.
 
 ### `@bestiaire/log-render`
 
