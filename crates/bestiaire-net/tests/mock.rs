@@ -402,3 +402,29 @@ async fn adresse_invalide() {
     let e = client.send(client.get("pas une adresse")).await.unwrap_err();
     assert_eq!(e.code, ErrorCode::InvalidUrl);
 }
+
+#[tokio::test]
+async fn reponse_en_erreur_rendue_telle_quelle() {
+    // Reprise comme `send`, puis la réponse en erreur est rendue, corps compris.
+    let (base, seen) = serve(vec![
+        reply(429, "").header("Retry-After", "0"),
+        reply(
+            400,
+            r#"{"errorMessages":["An issue with key 'PAY-404' does not exist"]}"#,
+        ),
+    ])
+    .await;
+    let client = local();
+    let response = client.send_unchecked(client.get(format!("{base}/a"))).await.unwrap();
+    assert_eq!(response.status().as_u16(), 400);
+    let body: serde_json::Value = read_json(response).await.unwrap();
+    assert_eq!(body["errorMessages"][0], "An issue with key 'PAY-404' does not exist");
+    assert_eq!(hits(&seen), 2);
+
+    // La vérification de l'adresse reste faite.
+    let e = public()
+        .send_unchecked(public().get(format!("{base}/a")))
+        .await
+        .unwrap_err();
+    assert_eq!(e.code, ErrorCode::Blocked);
+}

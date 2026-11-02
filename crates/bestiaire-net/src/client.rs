@@ -180,15 +180,25 @@ impl HttpClient {
     /// sinon. Les requêtes idempotentes sont reprises selon la [`RetryPolicy`] ; les autres
     /// (`POST`, `PATCH`) partent une seule fois.
     pub async fn send(&self, request: RequestBuilder) -> Result<Response> {
-        self.execute(request, false).await
+        check_status(self.execute(request, false).await?).await
     }
 
     /// Comme [`Self::send`], mais reprend aussi une requête non idempotente : à réserver à
     /// celles qui ne modifient rien (lecture GraphQL en `POST`).
     pub async fn send_retrying(&self, request: RequestBuilder) -> Result<Response> {
-        self.execute(request, true).await
+        check_status(self.execute(request, true).await?).await
     }
 
+    /// Comme [`Self::send`] (adresse vérifiée, mêmes reprises), mais rend aussi une réponse en
+    /// erreur (4xx, 5xx) : seul un échec de transport est une erreur. Pour un appelant qui lit
+    /// le corps d'un refus (clés citées par Jira dans un 400) ou rend le statut tel quel
+    /// (webhook) ; [`crate::status_code`] et [`check_status`] restent à sa disposition.
+    pub async fn send_unchecked(&self, request: RequestBuilder) -> Result<Response> {
+        self.execute(request, false).await
+    }
+
+    /// Envoie avec les reprises de la [`RetryPolicy`] ; rend la dernière réponse, quel que soit
+    /// son statut.
     async fn execute(&self, request: RequestBuilder, retry_any: bool) -> Result<Response> {
         let mut request = request.build().map_err(net_error)?;
         ssrf::check_url(request.url(), self.scope)?;
@@ -216,10 +226,7 @@ impl HttpClient {
                     attempt += 1;
                 }
                 _ => {
-                    return match result {
-                        Ok(response) => check_status(response).await,
-                        Err(e) => Err(net_error(e)),
-                    };
+                    return result.map_err(net_error);
                 }
             }
         }
