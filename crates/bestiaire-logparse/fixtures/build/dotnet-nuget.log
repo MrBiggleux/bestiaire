@@ -1,0 +1,4 @@
+/Users/dev/Acme Shop/Acme.Shop/Acme.Shop.csproj : warning NU1902: Package 'System.Security.Cryptography.Pkcs' 9.0.4 has a known moderate severity vulnerability
+C:\src\Acme.Shop\Acme.Shop.csproj : warning NU1903: Package 'Newtonsoft.Json' 9.0.1 has a known high severity vulnerability [C:\src\Acme.sln]
+Acme.Tools.csproj : warning NU1603: Acme.Tools depends on Serilog (>= 3.0.0) but Serilog 3.0.0 was not found.
+CSC : error CS5001: Program does not contain a static 'Main' method suitable for an entry point

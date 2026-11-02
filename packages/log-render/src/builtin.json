@@ -394,7 +394,7 @@
     {
       "id": "dotnet-build",
       "format": "regex",
-      "pattern": "^\\s*(?:(?:(?<file>[^\\s:(][^(\\r\\n]*?)\\((?<line>\\d+)(?:,(?<column>\\d+))?(?:,(?<endLine>\\d+),(?<endColumn>\\d+))?\\)|(?<tool>[A-Za-z][\\w.-]*))\\s*:\\s*)?(?<level>error|warning|info)\\s+(?<code>[A-Za-z]+\\d+)\\s*:\\s*(?<message>.*?)(?:\\s+\\[(?<project>[^\\]\\r\\n]+)\\])?\\s*$|^\\s*(?<message__2>Build (?:(?<level__2>(?i:failed))|succeeded)\\b.*?)\\s*$|^\\s*(?<message__3>.+? (?<level__3>failed) with [1-9]\\d* error\\(s\\).*?)\\s*$|^\\s*(?<message__4>[1-9]\\d* (?<level__4>Error|Warning)\\(s\\))\\s*$|^\\s*(?<message__5>.*?)\\s*$",
+      "pattern": "^\\s*(?:(?:(?<file>[^\\s:(][^(\\r\\n]*?)\\((?<line>\\d+)(?:,(?<column>\\d+))?(?:,(?<endLine>\\d+),(?<endColumn>\\d+))?\\)|(?<file__2>(?:[A-Za-z]:)?[\\\\/][^\\r\\n]*?\\.\\w+|[^\\s:(\\\\/][^\\s:(]*[\\\\/][^\\r\\n]*?\\.\\w+|[^\\s:(\\\\/]+\\.(?:\\w*proj|slnx?|props|targets))|(?<tool>[A-Za-z][\\w.-]*))\\s*:\\s*)?(?<level>error|warning|info)\\s+(?<code>[A-Za-z]+\\d+)\\s*:\\s*(?<message>.*?)(?:\\s+\\[(?<project>[^\\]\\r\\n]+)\\])?\\s*$|^\\s*(?<message__2>Build (?:(?<level__2>(?i:failed))|succeeded)\\b.*?)\\s*$|^\\s*(?<message__3>.+? (?<level__3>failed) with [1-9]\\d* error\\(s\\).*?)\\s*$|^\\s*(?<message__4>[1-9]\\d* (?<level__4>Error|Warning)\\(s\\))\\s*$|^\\s*(?<message__5>.*?)\\s*$",
       "multiline": false,
       "customColumns": [],
       "defaultLevel": "",

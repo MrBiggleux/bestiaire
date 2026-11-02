@@ -192,12 +192,14 @@ pub fn builtin_profiles() -> Vec<BuiltinProfile> {
 pub fn build_profiles() -> Vec<BuiltinProfile> {
     vec![
         // `dotnet build` et MSBuild : `fichier(ligne,colonne): error CS1002: message [projet]`,
-        // erreurs d'outil (`CSC : error CS5001`), résumé `Build FAILED.` / `Build succeeded.` et
+        // fichier sans position (`App.csproj : warning NU1902: …` de NuGet), erreurs d'outil
+        // (`CSC : error CS5001`), résumé `Build FAILED.` / `Build succeeded.` et
         // décomptes ; journal en terminal de .NET 8 (`failed with 1 error(s)`).
         regex(
             "dotnet-build",
             concat!(
                 r"^\s*(?:(?:(?<file>[^\s:(][^(\r\n]*?)\((?<line>\d+)(?:,(?<column>\d+))?(?:,(?<endLine>\d+),(?<endColumn>\d+))?\)",
+                r"|(?<file__2>(?:[A-Za-z]:)?[\\/][^\r\n]*?\.\w+|[^\s:(\\/][^\s:(]*[\\/][^\r\n]*?\.\w+|[^\s:(\\/]+\.(?:\w*proj|slnx?|props|targets))",
                 r"|(?<tool>[A-Za-z][\w.-]*))\s*:\s*)?(?<level>error|warning|info)\s+(?<code>[A-Za-z]+\d+)\s*:\s*",
                 r"(?<message>.*?)(?:\s+\[(?<project>[^\]\r\n]+)\])?\s*$",
                 r"|^\s*(?<message__2>Build (?:(?<level__2>(?i:failed))|succeeded)\b.*?)\s*$",
@@ -342,6 +344,31 @@ mod tests {
         assert_eq!(lines[10], "level=WARN | message=1 Warning(s)");
         assert_eq!(lines[11], "level=ERROR | message=2 Error(s)");
         assert_eq!(lines[13], "message=Time Elapsed 00:00:02.41");
+
+        // Avertissements de NuGet : un fichier projet sans position, chemin Unix (avec espaces),
+        // Windows ou nom seul ; `CSC` reste un outil.
+        let nuget = build_output("dotnet-build", "dotnet-nuget.log");
+        assert!(
+            nuget[0].starts_with("file=/Users/dev/Acme Shop/Acme.Shop/Acme.Shop.csproj | level=WARN | code=NU1902 "),
+            "{}",
+            nuget[0]
+        );
+        assert!(
+            nuget[1].starts_with("file=C:\\src\\Acme.Shop\\Acme.Shop.csproj | level=WARN | code=NU1903 "),
+            "{}",
+            nuget[1]
+        );
+        assert!(nuget[1].ends_with("| project=C:\\src\\Acme.sln"), "{}", nuget[1]);
+        assert!(
+            nuget[2].starts_with("file=Acme.Tools.csproj | level=WARN | code=NU1603 "),
+            "{}",
+            nuget[2]
+        );
+        assert!(
+            nuget[3].starts_with("tool=CSC | level=ERROR | code=CS5001 "),
+            "{}",
+            nuget[3]
+        );
 
         let terminal = build_output("dotnet-build", "dotnet-terminal.log");
         assert_eq!(
