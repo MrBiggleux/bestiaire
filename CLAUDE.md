@@ -42,8 +42,12 @@ aussi le code partagé des applications (le « kit », voir la dernière section
 
 - Crates Rust `crates/bestiaire-*` (espace de travail Cargo à la racine, édition 2024,
   `rustfmt.toml` à 120 colonnes) : `bestiaire-secrets` (trousseau), `bestiaire-net` (client
-  HTTP, SSRF, reprises, erreurs codées sans texte traduit). Paquets TypeScript `packages/*`
-  (`@bestiaire/*`, sources seulement, `packages/tsconfig.json`, `packages/vitest.config.ts`).
+  HTTP, SSRF, reprises, erreurs codées sans texte traduit), `bestiaire-logparse` (moteur
+  d'analyse des logs repris de Loginu, profils de build, ANSI). Paquets TypeScript
+  `packages/*` (`@bestiaire/*`, sources seulement, `packages/tsconfig.json`,
+  `packages/vitest.config.ts`) : `@bestiaire/log-render` (rendu des logs). Motifs et niveaux
+  écrits une fois en Rust ; `packages/log-render/src/builtin.json` en est la copie générée
+  (`BESTIAIRE_BLESS=1 cargo test -p bestiaire-logparse`).
   Le site n'en dépend pas : son build et ses tests ne les lisent pas.
 - Consommés par les applications en sous-module `vendor/bestiaire` (dépendances Cargo `path`,
   alias Vite / TypeScript `@bestiaire/*`, CI avec le secret `BESTIAIRE_TOKEN`). Règle :

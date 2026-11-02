@@ -1,0 +1,15 @@
+{
+  "name": "@bestiaire/log-render",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Rendu des logs de la suite Bestiaire : syntaxe, couleurs ANSI, niveaux, lignes virtualisées",
+  "exports": {
+    ".": "./src/index.ts",
+    "./log-render.css": "./src/log-render.css"
+  },
+  "peerDependencies": {
+    "@tanstack/react-virtual": "^3.14.0",
+    "react": "^19.0.0"
+  }
+}

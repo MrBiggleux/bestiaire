@@ -15,10 +15,11 @@ rustfmt.toml          max_width = 120 (comme Inkoi)
 crates/
   bestiaire-secrets/  secrets au trousseau du système, cache mémoire, magasins de test
   bestiaire-net/      client HTTP : rustls, user agent, délais, SSRF, reprises, erreurs codées
+  bestiaire-logparse/ moteur d'analyse des logs : formats, décodeur par octets, profils, ANSI
 packages/
   tsconfig.json       vérification des types des paquets (npm run kit:typecheck)
   vitest.config.ts    tests des paquets (npm run kit:test)
-  <nom>/              un paquet @bestiaire/<nom> (aucun pour l'instant)
+  log-render/         @bestiaire/log-render : syntaxe, couleurs ANSI, niveaux, <LogLines>
 ```
 
 Le site reste à la racine et ne dépend ni de `crates/` ni de `packages/` : son build
@@ -45,6 +46,31 @@ l'interface de chaque application traduit.
   pour un `POST` sans effet (lecture GraphQL). Erreurs `{ code, subject?, detail? }` :
   `invalidUrl`, `blocked`, `timeout`, `network`, `tokenRejected`, `forbidden`, `notFound`,
   `rateLimited`, `api` (sur le modèle de Gitsune, `check_status` / `net_error`).
+
+- **`bestiaire-logparse`** (repris de Loginu `crates/loginu-core`, 0239938) : des octets aux
+  évènements découpés en colonnes, sans fichier suivi ni état global (Loginu garde ses vues,
+  ses flux réseau et sa barre de progression). `LineDecoder::new(&config)` puis `push(&octets)`
+  / `flush()` (évènements terminés, pour la sortie d'un processus) ou `feed` / `entries`
+  (fichier suivi, dernière ligne incomplète provisoire) ; UTF-8, Windows-1252 et UTF-16 (BOM).
+  `.with_ansi(true)` retire les séquences ANSI avant l'analyse et garde les couleurs de chaque
+  évènement (`Entry::ansi`, SGR 16 / 256 / 24 bits, gras, atténué, italique, souligné ;
+  `ansi::utf16_spans` pour l'interface). Formats : regex ligne à ligne (multi-lignes, colonnes
+  personnalisées, groupes `nom__2` qui remplissent la colonne `nom`), log4j XML, W3C, JSON
+  (CLEF, pino, GELF, Docker…), syslog RFC 5424, logfmt, CRI, export du journal systemd,
+  profils CPU, HAR. `detect_format_bytes` (début des données) et `detect_format` (fichier) ;
+  `level` (TRACE à FATAL), `time`, `query` (recherche et filtres évalués évènement par
+  évènement, `FieldAccess` implémenté par `Entry`). Profils : `builtin_profiles()` (journaux,
+  ceux de Loginu) et `build_profiles()` (`dotnet-build` : MSBuild / `dotnet build`, journal
+  en terminal de .NET 8 compris ; `tsc` ; `npm` : npm et Angular CLI, `ng build` et
+  `ng serve`) : une ligne par évènement, colonnes `file`, `line`, `column`, `level`, `code`,
+  `message`, `project`… Choisis selon la tâche (ils se ressemblent trop pour être détectés).
+  Erreurs codées `{ code, subject?, detail? }` (mêmes codes que Loginu). Exemples fictifs dans
+  `fixtures/` (jamais de vrais logs).
+
+  Une seule source pour les motifs et la table des niveaux : le Rust. Leur copie pour les
+  interfaces, `packages/log-render/src/builtin.json`, est régénérée par
+  `BESTIAIRE_BLESS=1 cargo test -p bestiaire-logparse` (un test vérifie qu'elle est à jour ;
+  hors Prettier).
 
 Vérifications (Linux : `sudo apt-get install libdbus-1-dev pkg-config`) :
 
@@ -73,6 +99,25 @@ packages/connectors/
   (textes passés en props ou clés de traduction), aucune dépendance vers une application.
 - Le code doit passer les réglages TypeScript les plus stricts de la suite : l'application
   vérifie les fichiers qu'elle importe avec ses propres options.
+
+### `@bestiaire/log-render`
+
+Repris de Loginu (`src/lib/syntax.ts`, `spans.ts`, `text.ts`, niveaux de `rules.ts`,
+`SyntaxText.tsx`, 0239938) ; dépendances `react` et `@tanstack/react-virtual` (pairs).
+
+- Fonctions pures : `highlightSyntax` / `syntaxSegments` (JSON, piles d'appels, niveaux…),
+  `findLocations` (`fichier:ligne[:colonne]`, `fichier(ligne,colonne)`, `:line N` de .NET,
+  `File "x.py", line N`), `ansiToSpans` / `stripAnsi` (même lecture que le moteur),
+  `normalizeLevel` / `levelTone`, `splitHighlights`, `formatBytes` / `formatDuration` /
+  `formatOffset` (unités traduites et langue passées par l'application), durées des spans ;
+  `BUILTIN_PROFILES`, `BUILD_PROFILES`, `LEVEL_NAMES` (copie du moteur).
+- Composants sans état : `<SyntaxText text ranges enabled onPathClick>` (classes `syn-*`,
+  `<mark>` pour les résultats ; sans `onPathClick`, rendu identique à celui de Loginu) et
+  `<LogLines rows onPathClick rowHeight syntax follow label>` (lignes virtualisées, couleurs
+  ANSI ou syntaxe, teinte par niveau, emplacements activables à la souris et au clavier).
+- `log-render.css`, à importer par l'application (chemin du sous-module) : tout est sous
+  `.bl-log`, uniquement des variables du thème (`--text`, `--text-muted`, `--error`, `--warn`,
+  `--info`, `--debug`, `--syn-*` facultatives, `--ansi-black` … `--ansi-bright-white`).
 
 Vérifications :
 

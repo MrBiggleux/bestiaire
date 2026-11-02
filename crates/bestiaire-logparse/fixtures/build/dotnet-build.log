@@ -1,0 +1,14 @@
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+/src/Acme.Shop/Services/OrderService.cs(42,17): warning CS8602: Dereference of a possibly null reference. [/src/Acme.Shop/Acme.Shop.csproj]
+/src/Acme.Shop/Program.cs(12,5): error CS1002: ; expected [/src/Acme.Shop/Acme.Shop.csproj]
+CSC : error CS5001: Program does not contain a static 'Main' method suitable for an entry point [/src/Acme.Tools/Acme.Tools.csproj]
+
+Build FAILED.
+
+/src/Acme.Shop/Services/OrderService.cs(42,17): warning CS8602: Dereference of a possibly null reference. [/src/Acme.Shop/Acme.Shop.csproj]
+/src/Acme.Shop/Program.cs(12,5): error CS1002: ; expected [/src/Acme.Shop/Acme.Shop.csproj]
+    1 Warning(s)
+    2 Error(s)
+
+Time Elapsed 00:00:02.41

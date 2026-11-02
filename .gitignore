@@ -3,6 +3,8 @@ node_modules/
 dist/
 *.local
 *.log
+# Exemples fictifs du moteur de logs (bestiaire-logparse), suivis.
+!crates/bestiaire-logparse/fixtures/**
 
 # Téléchargements : les installateurs ne sont jamais suivis par Git (voir
 # public/telechargements/README.md) ; seuls la convention et le dossier le sont.

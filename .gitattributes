@@ -1,0 +1,5 @@
+# Exemples du moteur de logs en UTF-16 (ERRORLOG de SQL Server) et en Windows-1252, avec
+# fins de ligne CRLF, et export du journal systemd (champs binaires) : octets exacts.
+crates/bestiaire-logparse/fixtures/sqlserver-errorlog.log -text
+crates/bestiaire-logparse/fixtures/windows-1252.log -text
+crates/bestiaire-logparse/fixtures/journald-export.log -text

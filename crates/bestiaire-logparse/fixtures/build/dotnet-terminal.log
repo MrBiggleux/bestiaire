@@ -1,0 +1,6 @@
+Restore complete (0,4s)
+  Acme.Shop [31;1mfailed with 1 error(s) and 1 warning(s)[m (1,2s)
+    C:\src\Acme Shop\Program.cs(12,5): [31;1merror[m [31;1mCS1002[m: ; expected
+    C:\src\Acme Shop\Services\OrderService.cs(42,17): [33;1mwarning[m [33;1mCS8602[m: Dereference of a possibly null reference.
+
+Build [31;1mfailed with 1 error(s) and 1 warning(s)[m in 2,1s

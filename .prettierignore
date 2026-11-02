@@ -3,3 +3,6 @@ node_modules
 package-lock.json
 public/telechargements
 target
+crates/bestiaire-logparse/fixtures
+# Copie générée des données du moteur de logs (BESTIAIRE_BLESS=1 cargo test -p bestiaire-logparse).
+packages/log-render/src/builtin.json
