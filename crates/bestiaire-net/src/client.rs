@@ -197,6 +197,13 @@ impl HttpClient {
         self.execute(request, false).await
     }
 
+    /// [`Self::send_unchecked`] et [`Self::send_retrying`] à la fois : reprend aussi une requête
+    /// non idempotente et rend la réponse quel que soit son statut. Pour une lecture GraphQL
+    /// en `POST` dont l'appelant lit lui-même les erreurs (en-têtes de GitHub : portées, SSO).
+    pub async fn send_unchecked_retrying(&self, request: RequestBuilder) -> Result<Response> {
+        self.execute(request, true).await
+    }
+
     /// Envoie avec les reprises de la [`RetryPolicy`] ; rend la dernière réponse, quel que soit
     /// son statut.
     async fn execute(&self, request: RequestBuilder, retry_any: bool) -> Result<Response> {

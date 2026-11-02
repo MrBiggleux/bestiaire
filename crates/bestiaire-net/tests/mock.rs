@@ -215,6 +215,15 @@ async fn post_non_repris_par_defaut() {
         .unwrap();
     assert_eq!(hits(&seen), 2);
     assert!(seen.lock().unwrap()[1].starts_with("POST /graphql"));
+
+    // Lecture GraphQL dont l'appelant lit l'erreur : reprise, puis réponse rendue telle quelle.
+    let (base, seen) = serve(vec![reply(502, ""), reply(401, r#"{"message":"Bad credentials"}"#)]).await;
+    let response = client
+        .send_unchecked_retrying(client.post(format!("{base}/graphql")).body("{}"))
+        .await
+        .unwrap();
+    assert_eq!(response.status().as_u16(), 401);
+    assert_eq!(hits(&seen), 2);
 }
 
 #[tokio::test]
