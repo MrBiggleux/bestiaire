@@ -15,7 +15,9 @@
     "format:check": "prettier --check .",
     "typecheck": "tsc -b --noEmit",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "kit:typecheck": "tsc -p packages --noEmit",
+    "kit:test": "vitest run --config packages/vitest.config.ts"
   },
   "dependencies": {
     "country-flag-icons": "^1.6.20",

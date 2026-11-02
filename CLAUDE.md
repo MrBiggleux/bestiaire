@@ -2,7 +2,8 @@
 
 Site vitrine de la suite Bestiaire (Gitsune, Datanuki, Loginu, Makeneko, Snapitachi,
 Galerisu) et page de téléchargement de ses applications : React 19 / TypeScript (Vite), site
-statique, aucune ressource extérieure chargée à l'exécution. Voir README.md.
+statique, aucune ressource extérieure chargée à l'exécution. Voir README.md. Le dépôt porte
+aussi le code partagé des applications (le « kit », voir la dernière section).
 
 - Catalogue : `src/data/applications.ts` (données sans texte : icônes des points forts,
   systèmes, captures ; les textes sont traduits, voir Langues). Icônes :
@@ -36,3 +37,20 @@ statique, aucune ressource extérieure chargée à l'exécution. Voir README.md.
 - Textes, commentaires et docs en français. Quelques « astuce React : … » en commentaire sont
   bienvenus (l'auteur apprend React).
 - Titres de PR / commits en Conventional Commits.
+
+## Kit : code partagé de la suite (docs/KIT.md)
+
+- Crates Rust `crates/bestiaire-*` (espace de travail Cargo à la racine, édition 2024,
+  `rustfmt.toml` à 120 colonnes) : `bestiaire-secrets` (trousseau), `bestiaire-net` (client
+  HTTP, SSRF, reprises, erreurs codées sans texte traduit). Paquets TypeScript `packages/*`
+  (`@bestiaire/*`, sources seulement, `packages/tsconfig.json`, `packages/vitest.config.ts`).
+  Le site n'en dépend pas : son build et ses tests ne les lisent pas.
+- Consommés par les applications en sous-module `vendor/bestiaire` (dépendances Cargo `path`,
+  alias Vite / TypeScript `@bestiaire/*`, CI avec le secret `BESTIAIRE_TOKEN`). Règle :
+  **corriger ici, puis monter le sous-module dans chaque application**.
+- Tags `kit-vX.Y.Z`, jamais `v*` (publie le site).
+- Vérifications : `cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace`
+  (Linux : `libdbus-1-dev`) et `npm run kit:typecheck && npm run kit:test`. CI :
+  `.github/workflows/kit.yml` (PR prêtes pour revue, filtrée par chemins, Linux seulement).
+- Dépôt privé, minutes Actions comptées : tout vérifier en local, un seul push, jamais de
+  commit vide.

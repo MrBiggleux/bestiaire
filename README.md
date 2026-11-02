@@ -63,7 +63,12 @@ complète : [public/telechargements/README.md](public/telechargements/README.md)
 version (`git tag v0.2.0 && git push origin v0.2.0`), à la main depuis l'onglet Actions, ou
 quand une application signale une nouvelle release. Il recopie les installateurs des releases
 des applications (`npm run releases`, dépôts dans `scripts/depots.json`), construit le site et
-le déploie. Adresse : `https://mrbiggleux.github.io/bestiaire/`.
+le déploie sur GitHub Pages : `https://mrbiggleux.github.io/bestiaire/`.
+
+Les applications, elles, lisent leurs téléchargements et leurs mises à jour sur
+`https://bestiaire-apps.runasp.net` (adresse retenue le 2 novembre 2026 ; manifeste lu par la
+mise à jour de Gitsune : `https://bestiaire-apps.runasp.net/telechargements/manifeste.json`).
+Ce workflow ne publie pas sur cette adresse.
 
 Le dépôt peut rester privé : avec GitHub Pro, le site publié depuis un dépôt privé est public.
 
@@ -103,6 +108,14 @@ Ajouter à la fin du workflow de release d'une application (avec, dans ce dépô
 GH_TOKEN=… npm run releases -- --apps loginu --versions 2
 npm run dev
 ```
+
+## Code partagé des applications (kit)
+
+Le dépôt porte aussi le code commun aux applications de la suite : crates Rust
+`crates/bestiaire-*` (trousseau, client HTTP) et paquets TypeScript `packages/*`
+(`@bestiaire/*`), utilisés par les applications en sous-module `vendor/bestiaire`. Le site
+n'en dépend pas. Organisation, utilisation et versions (tags `kit-vX.Y.Z`) :
+[docs/KIT.md](docs/KIT.md).
 
 ## Ajouter une application à la suite
 

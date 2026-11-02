@@ -1,0 +1,93 @@
+# Code partagé de la suite (docs/KIT.md) : crates `crates/bestiaire-*` et paquets
+# `packages/*`. Le site a son propre workflow (publication.yml), qui ne part que sur un tag `v*`.
+#
+# Économie des minutes Actions (dépôt privé), comme la CI de Gitsune :
+# - PR en brouillon ignorées (le job part au passage « Prête pour revue ») ; à la demande
+#   depuis l'onglet Actions (tout est alors vérifié) ;
+# - chaque job ne tourne que si les fichiers qui le concernent ont changé (job `changes`) ;
+# - Linux seulement : les applications vérifient leurs propres systèmes avec le sous-module ;
+# - délai maximal par job.
+name: Kit
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  workflow_dispatch:
+
+concurrency:
+  group: kit-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  changes:
+    name: Fichiers modifiés
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      rust: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.rust == 'true' }}
+      packages: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.packages == 'true' }}
+    steps:
+      - uses: dorny/paths-filter@0e4a8c6effa4802afeda77dc8d303f8176d7dfad # v3.0.4
+        id: filter
+        if: github.event_name == 'pull_request'
+        with:
+          filters: |
+            rust:
+              - 'crates/**'
+              - 'Cargo.toml'
+              - 'Cargo.lock'
+              - 'rust-toolchain.toml'
+              - 'rustfmt.toml'
+              - '.github/workflows/kit.yml'
+            packages:
+              - 'packages/**'
+              - 'package.json'
+              - 'package-lock.json'
+              - 'eslint.config.js'
+              - '.prettier*'
+              - '.github/workflows/kit.yml'
+
+  rust:
+    name: Crates Rust (fmt, clippy, tests)
+    needs: changes
+    if: needs.changes.outputs.rust == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # Trousseau Linux (Secret Service par D-Bus) de bestiaire-secrets.
+      - name: Dépendances système
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libdbus-1-dev pkg-config
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
+        with:
+          toolchain: stable
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - run: cargo fmt --all --check
+      - run: cargo clippy --workspace --all-targets -- -D warnings
+      - run: cargo test --workspace
+
+  packages:
+    name: Paquets TypeScript (format, lint, types, tests)
+    needs: changes
+    if: needs.changes.outputs.packages == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx prettier --check packages
+      - run: npx eslint packages
+      - run: npm run kit:typecheck
+      - run: npm run kit:test

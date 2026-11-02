@@ -15,3 +15,6 @@ public/telechargements/*
 .idea/
 .DS_Store
 Thumbs.db
+
+# Rust (espace de travail des crates partagés)
+target/

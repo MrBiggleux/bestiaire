@@ -1,0 +1,203 @@
+# Kit : le code partagé de la suite
+
+En plus du site, ce dépôt porte le code commun aux applications de la suite (Gitsune, Inkoi,
+Loginu, Baku…), au lieu de copies « reprises de … : corriger ensemble ». Décision : ADR 0004 de
+Baku (`MrBiggleux/baku`, `docs/adr/0004-shared-packages-in-bestiaire.md`) ; inventaire et ordre
+de migration : `docs/shared-packages.md` du même dépôt.
+
+## Arborescence
+
+```text
+Cargo.toml            espace de travail Cargo (membres : crates/*), profil de release
+Cargo.lock            versions vérifiées par la CI du kit
+rust-toolchain.toml   toolchain stable + rustfmt + clippy (comme Gitsune)
+rustfmt.toml          max_width = 120 (comme Inkoi)
+crates/
+  bestiaire-secrets/  secrets au trousseau du système, cache mémoire, magasins de test
+  bestiaire-net/      client HTTP : rustls, user agent, délais, SSRF, reprises, erreurs codées
+packages/
+  tsconfig.json       vérification des types des paquets (npm run kit:typecheck)
+  vitest.config.ts    tests des paquets (npm run kit:test)
+  <nom>/              un paquet @bestiaire/<nom> (aucun pour l'instant)
+```
+
+Le site reste à la racine et ne dépend ni de `crates/` ni de `packages/` : son build
+(`tsc -b`, Vite) et ses tests (`npm test`) ne les lisent pas. ESLint et Prettier passent sur
+tout le dépôt, paquets compris (mêmes règles).
+
+## Crates Rust
+
+Édition 2024, `rust-version` 1.85 (comme Gitsune), version commune
+(`[workspace.package]`). Pas de Tauri, pas de texte traduit : les erreurs portent un code que
+l'interface de chaque application traduit.
+
+- **`bestiaire-secrets`** (repris d'Inkoi `d5ddf2a`) : `SecretStore`, `KeyringStore` (trousseau
+  du système sous un nom de service, avec cache), `MemoryStore` et `UnavailableStore` pour les
+  tests. Linux : Secret Service persistant (`linux-native-sync-persistent` + `crypto-rust`,
+  comme Gitsune) ; la compilation exige `libdbus-1-dev`.
+- **`bestiaire-net`** : `ClientConfig::new(AppIdentity::new("Gitsune", version))` →
+  `HttpClient`. reqwest 0.13 avec rustls ; user agent `Nom/version` ; 30 s par requête, 10 s
+  pour se connecter ; internet public seulement par défaut (adresses IP en clair, résolution
+  DNS et redirections vérifiées, repris d'Inkoi `notylus-net`), levée explicite par
+  `allow_local_network()` pour un serveur déclaré par l'utilisateur (Jira ou Confluence Data
+  Center, GitHub Enterprise Server…) ; `send` reprend les requêtes idempotentes (3 tentatives,
+  attente exponentielle, `Retry-After` respecté sur 429 / 503 jusqu'à 20 s), `send_retrying`
+  pour un `POST` sans effet (lecture GraphQL). Erreurs `{ code, subject?, detail? }` :
+  `invalidUrl`, `blocked`, `timeout`, `network`, `tokenRejected`, `forbidden`, `notFound`,
+  `rateLimited`, `api` (sur le modèle de Gitsune, `check_status` / `net_error`).
+
+Vérifications (Linux : `sudo apt-get install libdbus-1-dev pkg-config`) :
+
+```sh
+cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace
+```
+
+Les tests réseau tournent contre un faux serveur HTTP local (`TcpListener`, comme les
+connecteurs d'Inkoi) : aucun accès à internet.
+
+## Paquets TypeScript
+
+Un paquet par dossier, `packages/<nom>/`, sources seulement (aucune étape de build) :
+
+```text
+packages/connectors/
+  package.json        { "name": "@bestiaire/connectors", "private": true, "type": "module",
+                        "exports": "./src/index.ts", "peerDependencies": { … } }
+  src/index.ts        point d'entrée
+  src/*.test.ts       tests (Vitest)
+```
+
+- Dépendances en `peerDependencies` seulement (React…) : c'est l'application qui les installe.
+  Ne jamais lancer `npm install` dans `vendor/bestiaire` (deux React dans le même bundle).
+- Pas de couleur en dur (variables CSS des thèmes de l'application), pas de texte en dur
+  (textes passés en props ou clés de traduction), aucune dépendance vers une application.
+- Le code doit passer les réglages TypeScript les plus stricts de la suite : l'application
+  vérifie les fichiers qu'elle importe avec ses propres options.
+
+Vérifications :
+
+```sh
+npx prettier --check packages && npx eslint packages && npm run kit:typecheck && npm run kit:test
+```
+
+## Utiliser le kit dans une application
+
+### Sous-module
+
+```sh
+git submodule add https://github.com/MrBiggleux/bestiaire.git vendor/bestiaire
+git -C vendor/bestiaire checkout kit-v0.1.0   # ou un commit précis
+git add .gitmodules vendor/bestiaire
+git commit -m "build(kit): sous-module vendor/bestiaire (kit-v0.1.0)"
+```
+
+Après un clone : `git submodule update --init` (ou `git clone --recurse-submodules`).
+
+### Rust
+
+Le sous-module a son propre espace de travail Cargo : l'exclure de celui de l'application,
+sinon Cargo refuse (« member of the wrong workspace ») ou n'hérite pas des champs
+`workspace = true`.
+
+```toml
+# Cargo.toml de l'application
+[workspace]
+members = ["crates/*", "src-tauri"]
+exclude = ["vendor"]
+
+[workspace.dependencies]
+bestiaire-net = { path = "vendor/bestiaire/crates/bestiaire-net" }
+bestiaire-secrets = { path = "vendor/bestiaire/crates/bestiaire-secrets" }
+```
+
+```toml
+# src-tauri/Cargo.toml
+[dependencies]
+bestiaire-net.workspace = true
+bestiaire-secrets.workspace = true
+```
+
+`cargo fmt --all --check` de l'application vérifie aussi ces crates, avec le `rustfmt.toml` du
+kit : ne les reformater qu'ici. `cargo clippy --workspace` ne les analyse pas (ils ne sont pas
+membres) : c'est le rôle de la CI du kit.
+
+### TypeScript (Vite, Vitest)
+
+```ts
+// vite.config.ts de l'application
+import { fileURLToPath } from 'node:url';
+
+const kit = fileURLToPath(new URL('./vendor/bestiaire/packages', import.meta.url));
+
+export default defineConfig({
+  resolve: {
+    alias: [{ find: /^@bestiaire\/([^/]+)$/, replacement: `${kit}/$1/src/index.ts` }],
+    // Une seule copie de React, celle de l'application.
+    dedupe: ['react', 'react-dom'],
+  },
+  // …
+});
+```
+
+```jsonc
+// tsconfig.app.json de l'application
+{
+  "compilerOptions": {
+    "paths": { "@bestiaire/*": ["./vendor/bestiaire/packages/*/src/index.ts"] },
+  },
+}
+```
+
+ESLint, Prettier et les tests de l'application ignorent `vendor/` (le sous-module contient
+aussi le site) : ajouter `vendor` aux `ignores` d'ESLint et à `.prettierignore`.
+
+### CI
+
+Les dépôts sont privés : la CI de l'application lit le sous-module avec un jeton à grain fin
+limité au dépôt `bestiaire`, permission **Contents : Read-only**, enregistré dans l'application
+sous le nom `BESTIAIRE_TOKEN`.
+
+```yaml
+- uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+  with:
+    submodules: true
+    token: ${{ secrets.BESTIAIRE_TOKEN }}
+```
+
+Ajouter `vendor/**` (ou `.gitmodules` et `vendor/bestiaire`) aux filtres de chemins des jobs
+Rust et interface : une montée du sous-module doit relancer les vérifications.
+
+## Versions
+
+- Tags du kit : `kit-vX.Y.Z` (`git tag kit-v0.2.0 && git push origin kit-v0.2.0`). **Jamais
+  `v*`** : ce préfixe publie le site (`publication.yml`).
+- La version de `[workspace.package]` (`Cargo.toml`) suit le tag.
+- Changement incompatible : version mineure tant qu'on est en 0.x, noté dans le message du tag.
+
+## Règle : corriger ici, puis monter le sous-module
+
+Un défaut dans le code partagé se corrige **dans ce dépôt** (une PR, CI `kit`), jamais dans
+`vendor/bestiaire` d'une application. Ensuite, dans chaque application qui l'utilise :
+
+```sh
+git -C vendor/bestiaire fetch --tags
+git -C vendor/bestiaire checkout kit-v0.2.0
+git add vendor/bestiaire
+git commit -m "build(kit): kit-v0.2.0"
+```
+
+Pour essayer une correction avant sa publication, travailler sur une branche du kit dans le
+sous-module, puis ouvrir la PR ici ; l'application ne pointe que sur des commits de `main`.
+
+## CI du kit
+
+`.github/workflows/kit.yml`, Linux seulement : sur une PR prête pour revue (les brouillons sont
+ignorés) ou à la demande, et seulement si les fichiers concernés ont changé :
+
+- **Crates Rust** (`crates/**`, `Cargo.*`, `rust-toolchain.toml`, `rustfmt.toml`) : fmt,
+  clippy `-D warnings`, tests ;
+- **Paquets TypeScript** (`packages/**`, `package*.json`, ESLint, Prettier) : format, lint,
+  types, tests.
+
+Windows et macOS sont vérifiés par la CI des applications, qui compilent le kit avec le
+sous-module.
