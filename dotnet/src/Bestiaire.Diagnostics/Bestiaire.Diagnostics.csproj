@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <RootNamespace>Bestiaire.Diagnostics</RootNamespace>
+    <Description>Diagnostic des processus .NET de la suite Bestiaire : sessions EventPipe, profilage CPU par échantillonnage, compteurs, processus, lecture des .gcdump. Codes d'erreur, jamais de texte traduit.</Description>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <!-- Lecteur de .gcdump repris de dotnet-gcdump (GcDump/ThirdParty) : code non sûr. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Diagnostics.NETCore.Client" Version="0.2.750501" />
+    <!--
+      Parties managées seulement : les props du paquet copient sinon dans la sortie ses binaires
+      natifs Windows (`KernelTraceControl.dll`, `msdia140.dll`, sous x86/, amd64/, arm64/), qui
+      servent ETW et les PDB Windows, pas EventPipe. Exclusion propagée aux projets qui
+      référencent celui-ci (`build` et `buildTransitive`), vérifiée par ProcessAndOutputTests.
+      Restent les assemblies managées du paquet (`lib/`), dont les interops COM `Dia2Lib.dll` et
+      `TraceReloggerLib.dll` que TraceEvent référence.
+    -->
+    <PackageReference Include="Microsoft.Diagnostics.Tracing.TraceEvent" Version="4.0.0" ExcludeAssets="build;buildTransitive" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Bestiaire.Diagnostics.Tests" />
+  </ItemGroup>
+
+</Project>

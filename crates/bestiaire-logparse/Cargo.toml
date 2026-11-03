@@ -13,6 +13,8 @@ encoding_rs = "0.8"
 memchr = "2.8"
 rayon = "1.12"
 regex = "1.13"
+# Tables du graphe de flammes (`flame`), comme Loginu.
+rustc-hash = "2.1"
 serde.workspace = true
 # Ordre des propriétés JSON gardé (colonnes découvertes dans l'ordre du fichier).
 serde_json = { workspace = true, features = ["preserve_order"] }

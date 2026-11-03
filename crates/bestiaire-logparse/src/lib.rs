@@ -14,6 +14,8 @@
 //! - [`profiles`] : profils intégrés (journaux) et des outils de build (`dotnet build`,
 //!   `tsc`, npm / Angular CLI), copiés pour les interfaces dans `@bestiaire/log-render` ;
 //! - [`query`] : recherche et filtres évalués évènement par évènement ;
+//! - [`flame`] : graphe de flammes et arbre d'appels (spans cumulés par chemin d'appel, piles
+//!   échantillonnées), statistiques par endpoint ;
 //! - [`Error`] : erreurs codées `{ code, subject?, detail? }`.
 //!
 //! Corriger ici, puis monter le sous-module dans chaque application (docs/KIT.md).
@@ -35,6 +37,7 @@ pub mod decoder;
 mod detect;
 pub mod encoding;
 pub mod error;
+pub mod flame;
 mod formats;
 pub mod har;
 pub mod level;

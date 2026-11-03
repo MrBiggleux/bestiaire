@@ -1,0 +1,18 @@
+<Project>
+  <!-- Réglages communs aux projets .NET du kit du Bestiaire (docs/KIT.md, section « .NET »). -->
+  <PropertyGroup>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <AnalysisLevel>latest-recommended</AnalysisLevel>
+    <Authors>MrBiggleux</Authors>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <RepositoryUrl>https://github.com/MrBiggleux/bestiaire</RepositoryUrl>
+    <!-- Même version que le kit (`[workspace.package]` de Cargo.toml, tags kit-vX.Y.Z). -->
+    <Version>0.1.0</Version>
+    <!-- Messages des analyseurs en anglais, commentaires en français : pas d'avertissement
+         sur la langue des chaînes (la bibliothèque n'en a pas de visibles : des codes). -->
+    <NoWarn>$(NoWarn);CA1303</NoWarn>
+  </PropertyGroup>
+</Project>

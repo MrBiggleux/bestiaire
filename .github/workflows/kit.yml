@@ -1,5 +1,5 @@
-# Code partagé de la suite (docs/KIT.md) : crates `crates/bestiaire-*` et paquets
-# `packages/*`. Le site a son propre workflow (publication.yml), qui ne part que sur un tag `v*`.
+# Code partagé de la suite (docs/KIT.md) : crates `crates/bestiaire-*`, paquets `packages/*`
+# et bibliothèque .NET `dotnet/` (Bestiaire.Diagnostics). Le site a son propre workflow (publication.yml), qui ne part que sur un tag `v*`.
 #
 # Économie des minutes Actions (dépôt privé), comme la CI de Gitsune :
 # - PR en brouillon ignorées (le job part au passage « Prête pour revue ») ; à la demande
@@ -31,6 +31,7 @@ jobs:
     outputs:
       rust: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.rust == 'true' }}
       packages: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.packages == 'true' }}
+      dotnet: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.dotnet == 'true' }}
     steps:
       - uses: dorny/paths-filter@0e4a8c6effa4802afeda77dc8d303f8176d7dfad # v3.0.4
         id: filter
@@ -54,6 +55,9 @@ jobs:
               - 'package-lock.json'
               - 'eslint.config.js'
               - '.prettier*'
+              - '.github/workflows/kit.yml'
+            dotnet:
+              - 'dotnet/**'
               - '.github/workflows/kit.yml'
 
   rust:
@@ -95,3 +99,17 @@ jobs:
       - run: npx eslint packages
       - run: npm run kit:typecheck
       - run: npm run kit:test
+
+  dotnet:
+    name: Bibliothèque .NET (dotnet test)
+    needs: changes
+    if: needs.changes.outputs.dotnet == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 8.0.x
+      # Les tests se profilent eux-mêmes par EventPipe (compteurs, dump du tas) : rien d'autre à lancer.
+      - run: dotnet test dotnet/Bestiaire.Diagnostics.sln --configuration Release --nologo

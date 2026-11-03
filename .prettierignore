@@ -19,3 +19,6 @@ crates/bestiaire-connectors/fixtures
 # Sorties de dotnet build des outils de validation d'Entity Framework.
 tools/*/bin
 tools/*/obj
+# Sorties de dotnet build de la bibliothèque .NET du kit.
+dotnet/**/bin
+dotnet/**/obj

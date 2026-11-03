@@ -1,6 +1,7 @@
 // Rendu des logs de la suite Bestiaire (docs/KIT.md) : fonctions pures et composants sans
 // état repris de Loginu (0239938), pour la grille de Loginu et les panneaux de sortie de Baku.
-// Mise en forme : `log-render.css` (à importer par l'application, variables du thème).
+// Mise en forme : `log-render.css` (à importer par l'application, variables du thème) ; graphe
+// de flammes et arbre d'appels : `flame.css` (variables `--flame-*`).
 
 export {
   ansiClassAndStyle,
@@ -18,6 +19,41 @@ export {
   type Level,
   type LevelTone,
 } from './levels';
+export {
+  centiles,
+  flameFromSamples,
+  flameFromSpans,
+  flameLayout,
+  groupOf,
+  hottestPath,
+  matchedShare,
+  MAX_CHILDREN,
+  MAX_ENDPOINTS,
+  nameMatches,
+  nodeAt,
+  operationClass,
+  OTHERS,
+  pathNames,
+  resolveNames,
+  serviceColor,
+  splitStack,
+  type EndpointStats,
+  type FlameMode,
+  type FlameNode,
+  type FlameProfile,
+  type FlameRect,
+  type SpanInput,
+  type SpanRef,
+} from './flame';
+export {
+  CallTree,
+  FLAME_COLORS,
+  FlameGraph,
+  type CallTreeProps,
+  type FlameColor,
+  type FlameGraphProps,
+  type FlameLabels,
+} from './FlameGraph';
 export { findLocations, type PathLocation } from './locations';
 export { shiftedIndex } from './anchor';
 export { LogLines, type LogLine, type LogLinesProps } from './LogLines';

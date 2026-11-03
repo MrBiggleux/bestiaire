@@ -24,3 +24,7 @@ target/
 # Outils .NET de validation (tools/) : sorties de dotnet build
 tools/*/bin/
 tools/*/obj/
+# Bibliothèque .NET du kit (dotnet/) : sorties de dotnet build et dotnet test
+dotnet/**/bin/
+dotnet/**/obj/
+dotnet/**/TestResults/

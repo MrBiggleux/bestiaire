@@ -73,13 +73,22 @@ aussi le code partagé des applications (le « kit », voir la dernière section
   les tests). Après un changement de `@bestiaire/ef`, le faire valider par EF lui-même :
   `tools/edmx-check` et `tools/efcore-check` (.NET 8, section `@bestiaire/ef` de docs/KIT.md). Motifs et niveaux écrits une fois en Rust ;
   `packages/log-render/src/builtin.json` en est la copie générée (`BESTIAIRE_BLESS=1 cargo test -p bestiaire-logparse`).
-  Le site n'en dépend pas : son build et ses tests ne les lisent pas.
+  Le site n'en dépend pas : son build et ses tests ne les lisent pas. Graphe de flammes :
+  `bestiaire_logparse::flame` (Rust) et `flame.ts` / `<FlameGraph>` / `<CallTree>` de
+  `@bestiaire/log-render` (même règle, couleurs `--flame-*`, `flame.css`).
+- Bibliothèque .NET `dotnet/` (`Bestiaire.Diagnostics`, net8.0, ADR 0011 de Baku, reprise de
+  `loginu-dotnet`) : sessions EventPipe, profilage CPU (`CpuProfiler`, `StackAggregator`),
+  processus, compteurs, `.gcdump` (code MIT de `dotnet-gcdump` dans `GcDump/ThirdParty`, à ne
+  pas réécrire) ; codes d'erreur, jamais de texte traduit ; TraceEvent sans ses binaires natifs
+  (`ExcludeAssets`, vérifié par un test). Vérification : `dotnet test dotnet/Bestiaire.Diagnostics.sln`
+  (job `dotnet` de `kit.yml`) ; supprimer `bin/` et `obj/` après usage si la place manque.
 - Consommés par les applications en sous-module `vendor/bestiaire` (dépendances Cargo `path`,
   alias Vite / TypeScript `@bestiaire/*`, CI avec le secret `BESTIAIRE_TOKEN`). Règle :
   **corriger ici, puis monter le sous-module dans chaque application**.
 - Tags `kit-vX.Y.Z`, jamais `v*` (publie le site).
 - Vérifications : `cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace`
-  (Linux : `libdbus-1-dev`) et `npm run kit:typecheck && npm run kit:test`. CI :
+  (Linux : `libdbus-1-dev`), `npm run kit:typecheck && npm run kit:test` et
+  `dotnet test dotnet/Bestiaire.Diagnostics.sln`. CI :
   `.github/workflows/kit.yml` (PR prêtes pour revue, filtrée par chemins, Linux seulement).
 - Dépôt privé, minutes Actions comptées : tout vérifier en local, un seul push, jamais de
   commit vide.

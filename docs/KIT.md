@@ -37,6 +37,11 @@ packages/
   ef/                 @bestiaire/ef : modèle neutre du schéma, EDMX d'EF 6, code EF Core
   diagram/            @bestiaire/diagram : diagrammes entité-relation (disposition,
                       alignement, SVG, écarts, tables d'un EDMX, annuler / rétablir)
+dotnet/
+  Bestiaire.Diagnostics.sln
+  src/Bestiaire.Diagnostics/  .NET 8 : sessions EventPipe, profilage CPU, compteurs, processus,
+                      .gcdump (repris de loginu-dotnet ; code de dotnet-gcdump dans GcDump/ThirdParty)
+  tests/              tests xUnit (le processus de test se profile lui-même)
 tools/
   edmx-check/         .NET 8 : EDMX de @bestiaire/ef validés par Entity Framework 6
   efcore-check/       .NET 8 : code de @bestiaire/ef compilé et exécuté par EF Core 8
@@ -122,6 +127,20 @@ l'interface de chaque application traduit.
   `message`, `project`… Choisis selon la tâche (ils se ressemblent trop pour être détectés).
   Erreurs codées `{ code, subject?, detail? }` (mêmes codes que Loginu). Exemples fictifs dans
   `fixtures/` (jamais de vrais logs).
+
+  **Graphe de flammes** (`flame`, repris de Loginu `crates/loginu-core/src/flame.rs`, 5b783b6) :
+  `from_samples(&[SampleInput { frames, weight, count }])` (piles échantillonnées, de la racine
+  à la feuille ; `split_stack("main;Load;Query")`) et `from_spans(&[SpanInput])` (spans des
+  traces cumulés par chemin d'appel, statistiques par endpoint `EndpointStats` avec les
+  requêtes les plus lentes `SpanRef`, `MAX_ENDPOINTS`) → `FlameNode { name, service,
+operation, total, self_time, count, errors, p50, p95, children }` (camelCase en JSON) :
+  enfants triés par temps total, `MAX_CHILDREN` (60) au plus par nœud, petits nœuds réunis sous
+  `OTHERS` (« … », moins de `MIN_SHARE` du total), profondeur bornée (`MAX_DEPTH`). `FlameProfile`
+  et `FlameMode` portent le profil complet d'une vue (Loginu). Ici plutôt qu'un crate
+  `bestiaire-flame` : mêmes consommateurs (Loginu, Baku), il lit les colonnes `frames` /
+  `weight` / `samples` que produisent `cpu_profile` et `Bestiaire.Diagnostics`, et ses
+  dépendances y sont déjà (rayon, serde ; seul `rustc-hash` s'ajoute). Copie TypeScript (démo,
+  mise en page) : `flame.ts` de `@bestiaire/log-render`, même règle (modifier les deux ensemble).
 
   Une seule source pour les motifs et la table des niveaux : le Rust. Leur copie pour les
   interfaces, `packages/log-render/src/builtin.json`, est régénérée par
@@ -472,6 +491,43 @@ API v2) et de Confluence (Cloud, API v2 et recherche ; Data Center) enregistrée
 `crates/bestiaire-connectors/fixtures/` (données fictives, `{base}` remplacé par l'adresse du
 faux serveur ; hors Prettier).
 
+## Bibliothèque .NET (`dotnet/`)
+
+Décision : ADR 0011 de Baku (`docs/adr/0011-dotnet-code-in-the-kit.md`), mêmes règles que les
+crates et les paquets (corrigée ici, sous-module monté dans chaque application). Une
+bibliothèque, **`Bestiaire.Diagnostics`** (net8.0), reprise de `Loginu.Profiler` (Loginu
+5b783b6) : consommée par `loginu-dotnet` (coquille en ligne de commande) et par l'hôte de
+diagnostic de Baku (ADR 0012). Description complète de son API : `dotnet/README.md`.
+
+- **Processus** : `DotnetProcesses.List()` (ports de diagnostic), `NameOf`, `CommandLineOf`.
+- **Profilage CPU** : `CpuProfiler` (fenêtres EventPipe de 2 s terminées par le rundown,
+  `Microsoft-DotNETCore-SampleProfiler`), fenêtres remises par un rappel (`ProfileWindow` :
+  `StackRow` cumulées par `StackAggregator`, trace `.nettrace` gardée sur demande) ;
+  `StackJson.Line` écrit la ligne JSON `frames` lue par `cpu_profile` et `flame::from_samples`.
+  Pièces : `EventPipeRecorder`, `EventPipeProviders`, `SampleReader`.
+- **Compteurs** : `CounterSession` (EventCounters `System.Runtime` et autres fournisseurs,
+  `Meter` de `System.Diagnostics.Metrics`), valeurs `CounterValue` remises au fil de l'eau.
+  Lecture adaptée de `dotnet-counters` (MIT, en-tête de provenance).
+- **Dump du tas** : `GcDumpCollector.CollectAsync` et `GcDumpReader.Read` → `GcDumpReport`
+  (objets par type). Code de `dotnet-gcdump` (dotnet/diagnostics 10.0.750501, PerfView ; MIT)
+  copié dans `GcDump/ThirdParty` avec en-têtes de provenance, types internes, hors analyseurs.
+- **Erreurs** : `DiagnosticsException` et `DiagnosticsNotice`, codes de `DiagnosticsErrors`
+  (`attachFailed`, `windowUnreadable`, `gcdumpUnreadable`…) : jamais de texte traduit, le détail
+  est le message technique d'origine.
+- **Dépendances** (MIT) : Microsoft.Diagnostics.NETCore.Client 0.2.750501
+  (`requireLicenseAcceptance`) et Microsoft.Diagnostics.Tracing.TraceEvent 4.0.0 avec
+  `ExcludeAssets="build;buildTransitive"` : ses binaires natifs Windows (`KernelTraceControl.dll`,
+  `msdia140.dll`) n'arrivent pas dans les sorties (vérifié par un test ; `TraceLog` relit bien
+  un `.nettrace`). À lister dans `docs/licenses.md` de l'application qui l'embarque.
+- **Rester dans Loginu** : les projets de capture SQL (`Loginu.Sql`,
+  `Loginu.EntityFrameworkCore`, `Loginu.EntityFramework6`, `Loginu.StartupHook`), dont les
+  utilisateurs référencent les noms publics.
+
+Utilisation : référence de projet vers
+`vendor/bestiaire/dotnet/src/Bestiaire.Diagnostics/Bestiaire.Diagnostics.csproj` ; la CI de
+l'application lit alors le sous-module (`submodules: true`) aussi pour ses jobs .NET.
+Vérifications : `dotnet test dotnet/Bestiaire.Diagnostics.sln`.
+
 ## Paquets TypeScript
 
 Un paquet par dossier, `packages/<nom>/`, sources seulement (aucune étape de build) :
@@ -694,6 +750,33 @@ Repris de Loginu (`src/lib/syntax.ts`, `spans.ts`, `text.ts`, niveaux de `rules.
 - `log-render.css`, à importer par l'application (chemin du sous-module) : tout est sous
   `.bl-log`, uniquement des variables du thème (`--text`, `--text-muted`, `--error`, `--warn`,
   `--info`, `--debug`, `--syn-*` facultatives, `--ansi-black` … `--ansi-bright-white`).
+- **Graphe de flammes** (repris de Loginu `src/lib/flame.ts`, `components/FlameGraph.tsx` et
+  l'arbre d'appels de `ProfilePanel.tsx`, 5b783b6) :
+  - fonctions pures de `flame.ts` : types du contrat (`FlameNode`, `FlameProfile`,
+    `EndpointStats`, `SpanRef`, `FlameMode`), `flameFromSamples` / `flameFromSpans` (même règle
+    que `bestiaire_logparse::flame`, pour les moteurs de démonstration), `splitStack`, mise en
+    page `flameLayout(root, focus, minWidth)` → `FlameRect`, `nodeAt`, `hottestPath`,
+    `matchedShare`, `nameMatches`, chemins par noms qui survivent aux mises à jour
+    (`pathNames`, `resolveNames`), `groupOf` (service ou espace de noms), `serviceColor`,
+    `operationClass` ;
+  - `<FlameGraph root focus onFocus search color format centiles labels locale>` : rectangles
+    en boutons (clic ou Entrée : zoom, sur le nœud zoomé : remonte), infobulle au survol,
+    recherche ; `color` : `operation` (spans) ou `service` ;
+  - `<CallTree root spans search format onFocus labels locale className>` : l'**alternative au
+    clavier et en tableau** du graphe (tri par colonne, branches dépliées par bouton,
+    `aria-expanded`, chemin le plus coûteux déplié à l'ouverture) ;
+  - textes passés par `labels` (`FlameLabels` : `all`, `total`, `self`, `calls`, `samples`,
+    `errors`, `name`, `expand`, `collapse`), valeurs mises en forme par `format` : aucun texte
+    en dur ni store d'application ;
+  - `flame.css`, à importer par l'application (chemin du sous-module), tout sous `.bl-flame`.
+    Couleurs : variables de thème **`--flame-1` … `--flame-6`** (groupes : services des spans,
+    espaces de noms des piles, `FLAME_COLORS`) et **`--flame-http`, `--flame-db`,
+    `--flame-rpc`, `--flame-messaging`, `--flame-internal`** (types d'opération), à définir
+    dans `themes.css` de l'application pour chaque palette (contraste élevé compris), plus les
+    jetons communs (`--bg`, `--bg-elev`, `--bg-elev-2`, `--bg-hover`, `--text`, `--text-muted`,
+    `--accent`, `--error`, `--border`, `--border-strong`, `--shadow`, `--radius`,
+    `--radius-sm`, `--font-log`, `--ease` facultatif). Animations coupées par « réduire les
+    animations ».
 
 Vérifications :
 
@@ -890,7 +973,9 @@ ignorés) ou à la demande, et seulement si les fichiers concernés ont changé 
 - **Crates Rust** (`crates/**`, `Cargo.*`, `rust-toolchain.toml`, `rustfmt.toml`) : fmt,
   clippy `-D warnings`, tests ;
 - **Paquets TypeScript** (`packages/**`, `package*.json`, ESLint, Prettier) : format, lint,
-  types, tests.
+  types, tests ;
+- **Bibliothèque .NET** (`dotnet/**`) : `dotnet test dotnet/Bestiaire.Diagnostics.sln`
+  (SDK .NET 8).
 
 Windows et macOS sont vérifiés par la CI des applications, qui compilent le kit avec le
 sous-module.
