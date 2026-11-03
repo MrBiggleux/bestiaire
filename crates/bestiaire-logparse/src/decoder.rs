@@ -38,6 +38,10 @@ pub struct Entry {
     spans: Vec<Span>,
     /// Couleurs ANSI du texte lisible (vide sans [`LineDecoder::with_ansi`]).
     ansi: Vec<AnsiSpan>,
+    /// Plage d'origine d'une colonne remplacée par une valeur ajoutée (niveau harmonisé :
+    /// `INF` → `INFO`), rendue par [`Entry::drop_values`] : un évènement multi-lignes qui
+    /// s'allonge (ligne suivante lue plus tard, ligne provisoire retirée) garde son niveau.
+    replaced: Option<(u32, Span)>,
 }
 
 impl Entry {
@@ -72,6 +76,10 @@ impl Entry {
 
     /// Ajoute une valeur après le texte lisible.
     fn push_value(&mut self, column: usize, value: &str) {
+        let original = self.spans.get(column).copied().unwrap_or(EMPTY);
+        if original != EMPTY && original.1 <= self.raw_len {
+            self.replaced = Some((column as u32, original));
+        }
         self.text.push('\n');
         let start = self.text.len() as u32;
         self.text.push_str(value);
@@ -86,6 +94,9 @@ impl Entry {
             if span.1 > raw_len {
                 *span = EMPTY;
             }
+        }
+        if let Some((column, span)) = self.replaced.take() {
+            self.set_span(column as usize, span);
         }
     }
 
@@ -377,6 +388,7 @@ impl LineDecoder {
                                 text: line,
                                 spans,
                                 ansi,
+                                replaced: None,
                             });
                         }
                     }
@@ -457,6 +469,7 @@ impl LineDecoder {
                 raw_len: d.raw_len as u32,
                 spans,
                 ansi: Vec::new(),
+                replaced: None,
             });
         }
         self.finalize_from(first);
@@ -580,6 +593,42 @@ mod tests {
             multiline,
             ..Default::default()
         }
+    }
+
+    /// Niveau harmonisé (`WARNING` → `WARN`) gardé quand l'évènement s'allonge plus tard :
+    /// ligne suivante lue dans un autre bloc, ligne provisoire retirée puis relue.
+    #[test]
+    fn keeps_the_level_of_an_event_that_grows() {
+        let config = ParserConfig {
+            pattern: r"^(?<timestamp>\S+ \S+) (?<level>INFO|WARNING|ERR) (?<message>.*)$".into(),
+            multiline: true,
+            ..Default::default()
+        };
+        let mut decoder = LineDecoder::new(&config).unwrap();
+        let level = decoder.column_index("level").unwrap();
+        decoder.feed(b"2024-01-01 10:00:00 WARNING disque\n");
+        assert_eq!(decoder.entries()[0].field(level), "WARN");
+        decoder.feed(b"  suite 1\n");
+        assert_eq!(decoder.entries()[0].field(level), "WARN");
+        decoder.feed(b"  sui");
+        decoder.show_pending();
+        assert_eq!(decoder.entries()[0].line_count, 3);
+        decoder.retract_provisional();
+        decoder.feed(b"te 2\n2024-01-01 10:00:01 ERR panne\n");
+        let entries = decoder.entries();
+        assert_eq!(
+            entries[0].raw(),
+            "2024-01-01 10:00:00 WARNING disque\n  suite 1\n  suite 2"
+        );
+        assert_eq!(entries[0].field(level), "WARN");
+        assert_eq!(entries[1].field(level), "ERROR");
+        // Ligne provisoire qui est un début d'évènement, retirée puis relue complète.
+        decoder.feed(b"2024-01-01 10:00:02 IN");
+        decoder.show_pending();
+        decoder.retract_provisional();
+        decoder.feed(b"FO reprise\n");
+        assert_eq!(decoder.entries()[2].field(level), "INFO");
+        assert_eq!(decoder.entries()[1].field(level), "ERROR");
     }
 
     #[test]
