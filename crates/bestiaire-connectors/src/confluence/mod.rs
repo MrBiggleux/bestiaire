@@ -13,6 +13,9 @@
 //! retirent l'utilisateur des observateurs d'une page dans Confluence (écritures confirmées par
 //! l'interface).
 //!
+//! Arborescence (`spaces`, `page_tree`, un niveau à la fois) et pages consultées récemment
+//! (`recent`) : `tree`.
+//!
 //! Commentaire (`comment`) : un texte Markdown écrit au format de stockage
 //! ([`markdown_to_storage`]) au pied d'une page ; une écriture, partie une seule fois.
 //!
@@ -24,6 +27,7 @@ mod body;
 mod config;
 mod page;
 mod refs;
+mod tree;
 
 use std::collections::HashMap;
 use std::sync::RwLock;
@@ -38,6 +42,7 @@ pub use body::{PageBody, PageSearch, text_cql};
 pub use config::{ConfluenceAuth, ConfluenceConfig, ConfluenceSite, normalize_site_url};
 pub use page::{ConfluencePage, Space, user_ids};
 pub use refs::{PageRef, page_from_url, parse_page_id};
+pub use tree::{ConfluenceSpace, PageNode, PageTree};
 
 use crate::atlassian::{Clients, Deployment, Reply, endpoint, http_error, url_belongs_to};
 use crate::error::err;
@@ -154,6 +159,24 @@ impl ConfluenceConnector {
                         "Commenter une page",
                         "Ajoute un commentaire en Markdown (converti au format de stockage) au pied d'une page ou d'un billet (écriture dans Confluence) ; rend son identifiant et son adresse",
                         json!({ "type": "object", "required": ["id", "body"], "properties": { "id": { "type": "string" }, "body": { "type": "string" }, "siteId": site_id } }),
+                    ),
+                    action(
+                        "recent",
+                        "Pages récentes",
+                        "Pages et billets consultés récemment par l'utilisateur (CQL `recentlyViewedContent`)",
+                        json!({ "type": "object", "properties": { "siteId": site_id, "limit": { "type": "integer", "maximum": tree::TREE_LIMIT } } }),
+                    ),
+                    action(
+                        "spaces",
+                        "Espaces",
+                        "Espaces visibles par ce compte (clé, nom, type, adresse), par nom",
+                        json!({ "type": "object", "properties": { "siteId": site_id } }),
+                    ),
+                    action(
+                        "page_tree",
+                        "Arborescence",
+                        "Un niveau de l'arborescence : pages racines d'un espace (`space`) ou enfants d'une page (`parentId`), chacune avec `hasChildren`",
+                        json!({ "type": "object", "properties": { "space": { "type": "string" }, "parentId": { "type": "string" }, "siteId": site_id } }),
                     ),
                     action(
                         "test",
@@ -563,6 +586,21 @@ impl Connector for ConfluenceConnector {
                 let body = input["body"].as_str().ok_or_else(|| Error::invalid_input("body"))?;
                 self.comment(&id, body, site_id).await?
             }
+            "recent" => {
+                let limit = input["limit"].as_u64().map_or(tree::RECENT, |l| l as usize);
+                json!(self.recent(site_id, limit).await?)
+            }
+            "spaces" => json!(self.spaces(site_id).await?),
+            "page_tree" => {
+                let parent = match &input["parentId"] {
+                    Value::Number(id) => Some(id.to_string()),
+                    other => other.as_str().filter(|p| !p.is_empty()).map(str::to_owned),
+                };
+                json!(
+                    self.page_tree(input["space"].as_str(), parent.as_deref(), site_id)
+                        .await?
+                )
+            }
             "test" => self.test(site_id).await?,
             other => return Err(err!(UnknownAction, other)),
         };
@@ -574,3 +612,5 @@ impl Connector for ConfluenceConnector {
 mod body_tests;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tree_tests;

@@ -66,7 +66,7 @@ fn fields_required(fields: &[&str]) -> Error {
 }
 
 impl JiraConnector {
-    fn writable(&self, site_id: Option<&str>) -> Result<JiraSite> {
+    pub(super) fn writable(&self, site_id: Option<&str>) -> Result<JiraSite> {
         let site = self.site(site_id)?;
         if site.auth.is_anonymous() {
             return Err(err!(AccountRequired, "jira"));
@@ -74,12 +74,12 @@ impl JiraConnector {
         Ok(site)
     }
 
-    fn key(&self, key: &str) -> Result<String> {
+    pub(super) fn key(&self, key: &str) -> Result<String> {
         parse_key(key).ok_or_else(|| Error::invalid_input("key").detail(key))
     }
 
     /// Écriture JSON (protection XSRF de l'auto-hébergé levée, comme le fait le navigateur).
-    async fn write(&self, method: Method, site: &JiraSite, path: &str, body: &Value) -> Result<Reply> {
+    pub(super) async fn write(&self, method: Method, site: &JiraSite, path: &str, body: &Value) -> Result<Reply> {
         let url = endpoint(&site.base_url, path, &[])?;
         self.clients
             .send_json(method, site, url, &[("X-Atlassian-Token", "no-check")], Some(body))

@@ -1,7 +1,8 @@
 //! Connecteur Jira : tickets à partir de leur clé ou de leur adresse, recherches JQL, filtres,
 //! tableaux, mentions et « mes tickets ouverts » ; détail d'un ticket (description et
 //! commentaires en Markdown, transitions) et écritures demandées par l'utilisateur
-//! (transition, commentaire, assignation : `workflow`).
+//! (transition, commentaire, assignation : `workflow` ; création d'un ticket ou d'une
+//! sous-tâche et temps passé : `create`).
 //!
 //! Fonctionne avec Jira Cloud (e-mail + jeton d'API) et Jira Server / Data Center
 //! auto-hébergé (jeton d'accès personnel, identifiant + mot de passe, ou lecture anonyme).
@@ -18,6 +19,7 @@
 
 mod board;
 mod config;
+mod create;
 mod detail;
 mod issue;
 mod mentions;
@@ -35,9 +37,10 @@ use serde_json::{Value, json};
 
 pub use board::{BoardColumn, JiraBoard, JiraBoardInfo, Sprint};
 pub use config::{JiraAuth, JiraConfig, JiraSite};
+pub use create::{JiraIssueType, JiraProject, JiraWorklog, NewJiraIssue, is_jira_duration};
 pub use detail::{
-    COMMENTS_PAGE, CommentPage, CommentQuery, JiraComment, JiraIssueDetail, JiraTransition, MAX_COMMENTS_PAGE,
-    TransitionField, rich_text_to_markdown,
+    COMMENTS_PAGE, CommentPage, CommentQuery, JiraAttachment, JiraComment, JiraIssueDetail, JiraIssueLink,
+    JiraTransition, MAX_COMMENTS_PAGE, TransitionField, rich_text_to_markdown,
 };
 pub use issue::{JiraIssue, Named, Person, Status};
 pub use refs::{key_from_url, parse_key};
@@ -180,6 +183,30 @@ impl JiraConnector {
                         "Assigner",
                         "Assigne le ticket (`accountId` d'`assignable_users`, `null` : personne ; écriture dans Jira)",
                         json!({ "type": "object", "required": ["key", "accountId"], "properties": { "key": { "type": "string" }, "accountId": { "type": ["string", "null"] }, "siteId": site_id } }),
+                    ),
+                    ActionSpec::new(
+                        "projects",
+                        "Projets",
+                        "Projets visibles par ce compte (identifiant, clé, nom), triés par clé",
+                        json!({ "type": "object", "properties": { "siteId": site_id } }),
+                    ),
+                    ActionSpec::new(
+                        "issue_types",
+                        "Types de tickets",
+                        "Types de tickets d'un projet ; `subtask` pour les sous-tâches",
+                        json!({ "type": "object", "required": ["project"], "properties": { "project": { "type": "string" }, "siteId": site_id } }),
+                    ),
+                    ActionSpec::new(
+                        "create_issue",
+                        "Créer un ticket",
+                        "Crée un ticket, ou une sous-tâche de `parent` (écriture dans Jira) ; description en Markdown ; rend le ticket créé ; `invalidInput` de sujet `fields` si l'écran de création exige d'autres champs",
+                        json!({ "type": "object", "required": ["project", "issueTypeId", "summary"], "properties": { "project": { "type": "string" }, "issueTypeId": { "type": "string" }, "summary": { "type": "string" }, "description": { "type": "string", "description": "Markdown" }, "parent": { "type": "string" }, "labels": { "type": "array", "items": { "type": "string" } }, "siteId": site_id } }),
+                    ),
+                    ActionSpec::new(
+                        "log_work",
+                        "Enregistrer du temps",
+                        "Ajoute du temps passé sur un ticket (`timeSpent` au format de Jira, `1h 30m`, ou `timeSpentSeconds`), avec un commentaire en Markdown (écriture dans Jira)",
+                        json!({ "type": "object", "required": ["key"], "properties": { "key": { "type": "string" }, "timeSpent": { "type": "string" }, "timeSpentSeconds": { "type": "integer", "minimum": 60 }, "comment": { "type": "string", "description": "Markdown" }, "started": { "type": "string", "description": "2026-11-03T09:30:00.000+0000" }, "siteId": site_id } }),
                     ),
                     ActionSpec::new(
                         "test",
@@ -526,6 +553,26 @@ impl Connector for JiraConnector {
                 self.assign(&key, account, site_id).await?;
                 Value::Null
             }
+            "projects" => json!(self.projects(site_id).await?),
+            "issue_types" => json!(self.issue_types(&string("project")?, site_id).await?),
+            "create_issue" => json!(self.create_issue(&create::new_issue_input(&input)?, site_id).await?),
+            "log_work" => {
+                let key = detail::key_input(&input)?;
+                let spent = match &input["timeSpentSeconds"] {
+                    Value::Null => input["timeSpent"].clone(),
+                    seconds => seconds.clone(),
+                };
+                json!(
+                    self.log_work(
+                        &key,
+                        &spent,
+                        input["comment"].as_str(),
+                        input["started"].as_str(),
+                        site_id
+                    )
+                    .await?
+                )
+            }
             "test" => self.test(site_id).await?,
             other => return Err(err!(UnknownAction, other)),
         };
@@ -533,6 +580,8 @@ impl Connector for JiraConnector {
     }
 }
 
+#[cfg(test)]
+mod create_tests;
 #[cfg(test)]
 mod detail_tests;
 #[cfg(test)]

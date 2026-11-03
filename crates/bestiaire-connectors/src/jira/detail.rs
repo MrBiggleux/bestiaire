@@ -1,5 +1,6 @@
 //! Détail d'un ticket : description entière en Markdown, commentaires par pages, transitions
-//! possibles (avec leurs champs obligatoires), en deux requêtes parallèles.
+//! possibles (avec leurs champs obligatoires), ticket parent, sous-tâches, tickets liés et
+//! pièces jointes, en deux requêtes parallèles.
 //!
 //! Jira Cloud passe par l'API REST v3 (description et commentaires en ADF), l'auto-hébergé
 //! par la v2 (balisage wiki) ; les deux sont rendus en Markdown (`crate::markup`).
@@ -8,7 +9,7 @@ use futures_util::future::try_join;
 use serde::Serialize;
 use serde_json::Value;
 
-use super::issue::{ISSUE_FIELDS, Person, Status, person, text};
+use super::issue::{Person, Status, person, text};
 use super::{Deployment, JiraConnector, JiraIssue, JiraSite, parse_key};
 use crate::error::err;
 use crate::markup::{adf_to_markdown, wiki_to_markdown};
@@ -79,6 +80,120 @@ pub struct JiraIssueDetail {
     pub comments: CommentPage,
     /// Transitions possibles pour ce compte (vide en lecture anonyme).
     pub transitions: Vec<JiraTransition>,
+    /// Ticket parent (d'une sous-tâche, ou épique de Cloud), résumé seulement.
+    pub parent: Option<JiraIssue>,
+    /// Sous-tâches, dans l'ordre de Jira (résumé, statut, type, priorité).
+    pub subtasks: Vec<JiraIssue>,
+    /// Tickets liés (« bloque », « est dupliqué par »…).
+    pub links: Vec<JiraIssueLink>,
+    /// Pièces jointes, jamais téléchargées par le kit.
+    pub attachments: Vec<JiraAttachment>,
+}
+
+/// Lien vers un autre ticket, dans le sens où il se lit depuis ce ticket.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct JiraIssueLink {
+    pub id: String,
+    /// Relation lue depuis ce ticket (`blocks`, `is blocked by`, dans la langue du compte).
+    pub relation: String,
+    /// Le ticket lié, résumé seulement.
+    pub issue: JiraIssue,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct JiraAttachment {
+    pub id: String,
+    pub filename: String,
+    /// Taille en octets.
+    pub size: u64,
+    pub mime_type: Option<String>,
+    pub created: Option<String>,
+    pub author: Option<Person>,
+    /// Adresse web de la pièce jointe sur le site (`…/secure/attachment/ID/NOM`), construite
+    /// par le kit plutôt que reprise de la réponse.
+    pub url: String,
+}
+
+/// Champs du détail : ceux de la carte, plus les relations.
+const DETAIL_FIELDS: &str = "summary,status,issuetype,priority,assignee,reporter,created,updated,duedate,resolution,labels,project,description,parent,subtasks,issuelinks,attachment";
+
+/// Encodage d'un segment d'adresse (nom d'une pièce jointe).
+fn path_segment(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    for byte in text.bytes() {
+        if byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'.' | b'_' | b'~') {
+            out.push(byte as char);
+        } else {
+            out.push_str(&format!("%{byte:02X}"));
+        }
+    }
+    out
+}
+
+fn id_text(value: &Value) -> Option<String> {
+    match value {
+        Value::String(id) => Some(id.clone()),
+        Value::Number(id) => Some(id.to_string()),
+        _ => None,
+    }
+}
+
+type Relations = (
+    Option<JiraIssue>,
+    Vec<JiraIssue>,
+    Vec<JiraIssueLink>,
+    Vec<JiraAttachment>,
+);
+
+/// Ticket parent, sous-tâches, liens et pièces jointes des champs d'un ticket.
+fn relations(fields: &Value, site: &JiraSite) -> Relations {
+    let parent = JiraIssue::from_json(&fields["parent"], site);
+    let subtasks = fields["subtasks"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|s| JiraIssue::from_json(s, site))
+        .collect();
+    let links = fields["issuelinks"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|link| {
+            let (issue, relation) = if link["outwardIssue"].is_object() {
+                (&link["outwardIssue"], &link["type"]["outward"])
+            } else {
+                (&link["inwardIssue"], &link["type"]["inward"])
+            };
+            Some(JiraIssueLink {
+                id: id_text(&link["id"]).unwrap_or_default(),
+                relation: text(relation)
+                    .or_else(|| text(&link["type"]["name"]))
+                    .unwrap_or_default(),
+                issue: JiraIssue::from_json(issue, site)?,
+            })
+        })
+        .collect();
+    let attachments = fields["attachment"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|a| {
+            let id = id_text(&a["id"])?;
+            let filename = text(&a["filename"])?;
+            Some(JiraAttachment {
+                url: format!("{}/secure/attachment/{id}/{}", site.base_url, path_segment(&filename)),
+                size: a["size"].as_u64().unwrap_or_default(),
+                mime_type: text(&a["mimeType"]),
+                created: text(&a["created"]),
+                author: person(&a["author"]),
+                filename,
+                id,
+            })
+        })
+        .collect();
+    (parent, subtasks, links, attachments)
 }
 
 /// Page de commentaires demandée.
@@ -226,7 +341,7 @@ impl JiraConnector {
         } else {
             "transitions,transitions.fields"
         };
-        let mut params = vec![("fields", ISSUE_FIELDS)];
+        let mut params = vec![("fields", DETAIL_FIELDS)];
         if !expand.is_empty() {
             params.push(("expand", expand));
         }
@@ -236,11 +351,16 @@ impl JiraConnector {
         )
         .await?;
         let issue = JiraIssue::from_json(&json, &site).ok_or_else(|| err!(UnexpectedResponse, site.name.clone()))?;
+        let (parent, subtasks, links, attachments) = relations(&json["fields"], &site);
         Ok(JiraIssueDetail {
             issue,
             description: rich_text_to_markdown(&json["fields"]["description"]),
             comments,
             transitions: transitions_of(&json),
+            parent,
+            subtasks,
+            links,
+            attachments,
         })
     }
 

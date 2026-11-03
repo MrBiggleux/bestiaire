@@ -257,6 +257,68 @@ export interface JiraIssueDetail {
   comments: JiraCommentPage;
   /** Vide en lecture anonyme. */
   transitions: JiraTransition[];
+  /**
+   * Relations (toujours rendues par le moteur ; facultatives pour les données simulées des
+   * applications) : ticket parent, sous-tâches, tickets liés, pièces jointes.
+   */
+  parent?: JiraIssue | null;
+  subtasks?: JiraIssue[];
+  links?: JiraIssueLink[];
+  attachments?: JiraAttachment[];
+}
+
+/** Lien vers un autre ticket, lu depuis ce ticket (`blocks`, `is blocked by`…). */
+export interface JiraIssueLink {
+  id: string;
+  relation: string;
+  issue: JiraIssue;
+}
+
+/** Pièce jointe : jamais téléchargée par le kit ; `url` est construite sur le site. */
+export interface JiraAttachment {
+  id: string;
+  filename: string;
+  /** Octets. */
+  size: number;
+  mimeType: string | null;
+  created: string | null;
+  author: { name: string; avatarUrl: string | null } | null;
+  url: string;
+}
+
+/** Action `projects`. */
+export interface JiraProject {
+  id: string;
+  key: string;
+  name: string;
+}
+
+/** Action `issue_types` : `subtask`, un type de sous-tâche (exige `parent`). */
+export interface JiraIssueType {
+  id: string;
+  name: string;
+  subtask: boolean;
+}
+
+/** Action `create_issue` (description en Markdown). */
+export interface JiraNewIssue {
+  project: string;
+  issueTypeId: string;
+  summary: string;
+  description?: string;
+  parent?: string;
+  labels?: string[];
+  siteId?: string;
+}
+
+/** Action `log_work` : l'entrée enregistrée. */
+export interface JiraWorklog {
+  id: string;
+  timeSpentSeconds: number;
+  /** Durée telle que Jira l'affiche (`1h 30m`). */
+  timeSpent: string | null;
+  started: string | null;
+  author: { name: string; avatarUrl: string | null } | null;
 }
 
 /** Action `assignable_users` ; `accountId` est l'identifiant à rendre à `assign`. */
@@ -306,6 +368,20 @@ export interface ConfluencePage {
 
 export interface ConfluencePageList {
   pages: ConfluencePage[];
+  truncated: boolean;
+}
+
+/** Action `spaces`. */
+export interface ConfluenceSpace {
+  key: string;
+  name: string;
+  kind: 'global' | 'personal' | (string & {}) | null;
+  url: string;
+}
+
+/** Action `page_tree` : un niveau de l'arborescence d'un espace. */
+export interface ConfluencePageTree {
+  pages: (ConfluencePage & { hasChildren: boolean })[];
   truncated: boolean;
 }
 

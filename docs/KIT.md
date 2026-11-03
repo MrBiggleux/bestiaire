@@ -174,8 +174,10 @@ génération, position)`), chacun borné (`set_max_bytes`, 32 Mio par défaut : 
     Détail et écritures (API v3 en ADF sur Cloud, v2 en balisage wiki en auto-hébergé,
     convertis par `markup`) :
     - `issue_detail` → `JiraIssueDetail` (`issue`, `description` entière en Markdown,
-      `comments` : `CommentPage`, `transitions`) en deux requêtes parallèles (ticket avec
-      `expand=transitions,transitions.fields`, commentaires) ; `comments` → une page de
+      `comments` : `CommentPage`, `transitions`, `parent`, `subtasks`, `links` :
+      `JiraIssueLink` lu depuis ce ticket, `attachments` : `JiraAttachment` dont l'adresse
+      `…/secure/attachment/ID/NOM` est construite sur le site) en deux requêtes parallèles
+      (ticket avec `expand=transitions,transitions.fields`, commentaires) ; `comments` → une page de
       `JiraComment` (`startAt`, `limit` ≤ 100, `newestFirst`, `nextStartAt` pour la suite) ;
     - `transitions` → `JiraTransition` (statut d'arrivée, `hasScreen`, `requiredFields` :
       champs obligatoires sans valeur par défaut, signalés, jamais remplis ; celles que Cloud
@@ -187,6 +189,13 @@ génération, position)`), chacun borné (`set_max_bytes`, 32 Mio par défaut : 
     - `assignable_users` → `JiraUser` (`accountId` sur Cloud, identifiant de connexion en
       auto-hébergé ; comptes désactivés retirés) ; `assign` (`PUT`, `accountId: null` retire
       l'assignation, un `accountId` absent est refusé) ;
+    - `projects` → `JiraProject` ; `issue_types { project }` → `JiraIssueType` (`subtask`) ;
+      `create_issue` (`project`, `issueTypeId`, `summary`, `description` en Markdown,
+      `parent` pour une sous-tâche, `labels` ; `POST` jamais répété, puis le ticket relu ;
+      champs exigés par l'écran de création : `invalidInput` de sujet `fields`) ;
+      `log_work` (`timeSpent` au format de Jira, `1h 30m`, ou `timeSpentSeconds` ≥ 60,
+      `comment` en Markdown, `started` facultatif) → `JiraWorklog` ;
+    - sprint actif : `boards { project }` puis `board` (Scrum : `sprint` et ses tickets) ;
     - écritures : `accountRequired` en lecture anonyme, `X-Atlassian-Token: no-check`.
   - `confluence` : pages favorites et suivies par CQL, pages par identifiant ou adresse,
     modifications (`changes`), suivre / ne plus suivre ; manifeste `credentials_from: "jira"`.
@@ -198,7 +207,11 @@ génération, position)`), chacun borné (`set_max_bytes`, 32 Mio par défaut : 
     puis `blogposts`), `/rest/api/content/{id}?expand=body.storage,version,space` en
     auto-hébergé. `comment { id, body }` : commentaire en Markdown écrit au format de
     stockage (`markdown_to_storage`) au pied d'une page (`POST /content`, une fois) →
-    `ConfluenceComment` (identifiant, adresse).
+    `ConfluenceComment` (identifiant, adresse). Arborescence (API REST v1, commune à Cloud et
+    à l'auto-hébergé) : `spaces` → `ConfluenceSpace` (par nom, 200 au plus), `page_tree`
+    (`space` : pages racines, `/space/{clé}/content/page?depth=root` ; `parentId` : enfants,
+    `/content/{id}/child/page`) → `PageTree` (un niveau, chaque page avec `hasChildren`) ;
+    `recent` : pages consultées récemment (CQL `recentlyViewedContent`, compte exigé).
   - `webhook` : `post` (JSON libre vers l'internet public, statut rendu tel quel, jamais
     répété) et `send` (`WebhookService` : `teams`, `slack`, `discord`, `google-chat`,
     `mattermost`, `generic` ; `WebhookMessage` : niveau, titre, texte, détails `Fact`, lien,
@@ -436,8 +449,9 @@ packages/connectors/
 Sans dépendance. Types du contrat de `bestiaire-connectors` (manifeste, `ConnectorErrorCode`
 et `CONNECTOR_ERROR_CODES` pour vérifier que l'application traduit chaque code, sites, tickets,
 pages ; détail et écritures Jira : `JiraIssueDetail`, `JiraComment`, `JiraCommentPage`,
-`JiraTransition`, `JiraTransitionField`, `JiraUser` ; Confluence : `ConfluencePageSearch`,
-`ConfluencePageBody` ; webhooks : `WebhookService`, `WebhookLevel`, `WebhookMessage`) et
+`JiraTransition`, `JiraTransitionField`, `JiraUser`, `JiraIssueLink`, `JiraAttachment`,
+`JiraProject`, `JiraIssueType`, `JiraNewIssue`, `JiraWorklog` ; Confluence :
+`ConfluencePageSearch`, `ConfluencePageBody`, `ConfluenceSpace`, `ConfluencePageTree` ; webhooks : `WebhookService`, `WebhookLevel`, `WebhookMessage`) et
 fonctions pures : `parseJiraKey`, `jiraKeyFromUrl`, `findJiraKeys`, `findJiraKeyRanges`
 (clés et positions UTF-16 dans un texte), `branchJiraKey` (clé du ticket d'un nom de branche :
 `feature/SHOP-142-titre` → `SHOP-142`), `compactIssue`, `MY_ISSUES_JQL` (repris d'Inkoi
