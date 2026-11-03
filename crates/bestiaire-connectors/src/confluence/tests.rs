@@ -376,6 +376,59 @@ async fn watching_writes_with_xsrf_header() {
 }
 
 #[tokio::test]
+async fn a_comment_is_written_in_storage_format_once() {
+    let (base, seen) = serve(vec![(
+        "POST /wiki/rest/api/content",
+        200,
+        json!({ "id": "777", "type": "comment", "_links": { "webui": "/spaces/DOC/pages/123?focusedCommentId=777" } }),
+    )])
+    .await;
+    let confluence = connector(cloud(&base));
+    let done = confluence
+        .invoke("comment", json!({ "id": "123", "body": "**Revue** : 3 / 4" }))
+        .await
+        .unwrap();
+    assert_eq!(done["id"], "777");
+    assert_eq!(done["pageId"], "123");
+    assert_eq!(
+        done["url"],
+        format!("{base}/wiki/spaces/DOC/pages/123?focusedCommentId=777")
+    );
+    let seen = seen.lock().unwrap().clone();
+    assert_eq!(seen.len(), 1);
+    assert!(seen[0].starts_with("POST /wiki/rest/api/content"), "{}", seen[0]);
+    assert!(seen[0].ends_with("| no-check"), "{}", seen[0]);
+
+    assert_eq!(
+        confluence
+            .invoke("comment", json!({ "id": "123", "body": "  " }))
+            .await
+            .unwrap_err(),
+        Error::invalid_input("body")
+    );
+    assert!(
+        confluence
+            .invoke("comment", json!({ "id": "../x", "body": "a" }))
+            .await
+            .is_err()
+    );
+    let anonymous = connector(json!([{ "id": "p", "baseUrl": base, "auth": { "type": "none" } }]));
+    assert!(
+        anonymous
+            .invoke("comment", json!({ "id": "123", "body": "a" }))
+            .await
+            .is_err()
+    );
+
+    let (base, _) = serve(vec![("POST /wiki/rest/api/content", 404, json!({}))]).await;
+    let missing = connector(cloud(&base))
+        .invoke("comment", json!({ "id": "9", "body": "a" }))
+        .await
+        .unwrap_err();
+    assert_eq!(missing, err!(PageNotFound, "9"));
+}
+
+#[tokio::test]
 async fn a_page_that_is_not_found_is_named() {
     let (base, _) = serve(vec![("GET /wiki/rest/api/search", 200, json!({ "results": [] }))]).await;
     let confluence = connector(cloud(&base));

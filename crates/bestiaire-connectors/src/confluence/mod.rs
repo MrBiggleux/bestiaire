@@ -13,6 +13,9 @@
 //! retirent l'utilisateur des observateurs d'une page dans Confluence (écritures confirmées par
 //! l'interface).
 //!
+//! Commentaire (`comment`) : un texte Markdown écrit au format de stockage
+//! ([`markdown_to_storage`]) au pied d'une page ; une écriture, partie une seule fois.
+//!
 //! Repris d'Inkoi `crates/notylus-connectors/src/confluence` (d5ddf2a). Écarts : erreurs
 //! codées, client de `bestiaire-net` (reprises, `Retry-After`, SSRF ; réseau local sur
 //! déclaration du site), jeton repris de Jira déclaré dans le manifeste (`credentials_from`).
@@ -38,6 +41,7 @@ pub use refs::{PageRef, page_from_url, parse_page_id};
 
 use crate::atlassian::{Clients, Deployment, Reply, endpoint, http_error, url_belongs_to};
 use crate::error::err;
+use crate::markup::markdown_to_storage;
 use crate::{ActionSpec, Connector, ConnectorManifest, Error, Permission, Result};
 
 /// Résultats demandés par requête : bien au-delà des favoris d'une personne.
@@ -144,6 +148,12 @@ impl ConfluenceConnector {
                         "Contenu d'une page",
                         "Corps d'une page ou d'un billet en Markdown (lecture seule) : code, panneaux en alertes, tableaux ; macros inconnues en repère `{nom}`",
                         json!({ "type": "object", "required": ["id"], "properties": { "id": { "type": "string" }, "siteId": site_id } }),
+                    ),
+                    action(
+                        "comment",
+                        "Commenter une page",
+                        "Ajoute un commentaire en Markdown (converti au format de stockage) au pied d'une page ou d'un billet (écriture dans Confluence) ; rend son identifiant et son adresse",
+                        json!({ "type": "object", "required": ["id", "body"], "properties": { "id": { "type": "string" }, "body": { "type": "string" }, "siteId": site_id } }),
                     ),
                     action(
                         "test",
@@ -376,6 +386,50 @@ impl ConfluenceConnector {
         Err(http_error(&site, &reply))
     }
 
+    /// Ajoute un commentaire (Markdown converti au format de stockage) au pied d'une page ou
+    /// d'un billet : `POST /content` de type `comment`, une seule fois. Rend l'identifiant du
+    /// commentaire et son adresse.
+    pub async fn comment(&self, id: &str, markdown: &str, site_id: Option<&str>) -> Result<Value> {
+        let site = self.site(site_id)?;
+        if site.auth.is_anonymous() {
+            return Err(err!(AccountRequired, "confluence"));
+        }
+        let id = parse_page_id(id).ok_or_else(|| Error::invalid_input("id").detail(id))?;
+        if markdown.trim().is_empty() {
+            return Err(Error::invalid_input("body"));
+        }
+        let body = json!({
+            "type": "comment",
+            "container": { "id": id, "type": "page" },
+            "body": { "storage": { "value": markdown_to_storage(markdown), "representation": "storage" } },
+        });
+        let url = endpoint(&site.api(), "/content", &[])?;
+        let reply = self
+            .clients
+            .send_json(
+                Method::POST,
+                &site,
+                url,
+                &[("X-Atlassian-Token", "no-check")],
+                Some(&body),
+            )
+            .await?;
+        if reply.status == StatusCode::NOT_FOUND {
+            return Err(err!(PageNotFound, id));
+        }
+        if !reply.is_success() {
+            return Err(http_error(&site, &reply));
+        }
+        let comment = reply.body["id"]
+            .as_str()
+            .map(str::to_owned)
+            .ok_or_else(|| err!(UnexpectedResponse, site.name.clone()))?;
+        let url = reply.body["_links"]["webui"]
+            .as_str()
+            .map(|path| format!("{}{path}", site.web_base()));
+        Ok(json!({ "id": comment, "pageId": id, "url": url }))
+    }
+
     /// Vérifie l'adresse puis, s'il y en a, les identifiants.
     pub async fn test(&self, site_id: Option<&str>) -> Result<Value> {
         let site = self.site(site_id)?;
@@ -499,6 +553,15 @@ impl Connector for ConfluenceConnector {
                     _ => return Err(Error::invalid_input("id")),
                 };
                 json!(self.page_body(&id, site_id).await?)
+            }
+            "comment" => {
+                let id = match &input["id"] {
+                    Value::String(id) => id.clone(),
+                    Value::Number(id) => id.to_string(),
+                    _ => return Err(Error::invalid_input("id")),
+                };
+                let body = input["body"].as_str().ok_or_else(|| Error::invalid_input("body"))?;
+                self.comment(&id, body, site_id).await?
             }
             "test" => self.test(site_id).await?,
             other => return Err(err!(UnknownAction, other)),

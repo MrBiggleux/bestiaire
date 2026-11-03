@@ -166,7 +166,9 @@ génération, position)`), chacun borné (`set_max_bytes`, 32 Mio par défaut : 
     `excerpt` des résultats de Cloud → `PageSearch`. `page_body` → `PageBody` (titre,
     adresse, version, clé d'espace, `markdown`), lecture seule : API v2 sur Cloud (`pages`,
     puis `blogposts`), `/rest/api/content/{id}?expand=body.storage,version,space` en
-    auto-hébergé.
+    auto-hébergé. `comment { id, body }` : commentaire en Markdown écrit au format de
+    stockage (`markdown_to_storage`) au pied d'une page (`POST /content`, une fois) →
+    `ConfluenceComment` (identifiant, adresse).
   - `webhook` : `post` (JSON libre vers l'internet public, statut rendu tel quel, jamais
     répété) et `send` (`WebhookService` : `teams`, `slack`, `discord`, `google-chat`,
     `mattermost`, `generic` ; `WebhookMessage` : niveau, titre, texte, détails `Fact`, lien,
@@ -185,7 +187,9 @@ génération, position)`), chacun borné (`set_max_bytes`, 32 Mio par défaut : 
     tolérant : entités HTML, CDATA, balises mal fermées ; macros de code avec leur langage,
     `info` / `tip` / `note` / `warning` / `panel` et panneaux ADF en alertes, tableaux,
     tâches, liens vers les pages, pièces jointes et espaces, `status`, `jira`, `expand`,
-    conteneurs de mise en page ; toute autre macro devient le repère opaque `` `{nom}` ``).
+    conteneurs de mise en page ; toute autre macro devient le repère opaque `` `{nom}` ``),
+    `markdown_to_storage` (l'inverse pour un commentaire : alertes `> [!NOTE]` en macros
+    `info` / `tip` / `note` / `warning`, code en macro `code`, tâches en `ac:task-list`).
     Le Markdown saisi est lu par `pulldown-cmark` (MIT, sans ses fonctions par défaut) ; un
     retour à la ligne simple y est gardé (commentaire tapé dans une zone de texte).
   - Aucun code d'erreur ajouté pour ces fonctions : Gitsune et Inkoi convertissent

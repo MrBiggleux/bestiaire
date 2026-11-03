@@ -4,7 +4,8 @@
 //!   ([`adf_to_markdown`], [`markdown_to_adf`]) ;
 //! - Jira Server / Data Center (API REST v2) : balisage wiki ([`wiki_to_markdown`],
 //!   [`markdown_to_wiki`]) ;
-//! - Confluence : format de stockage XHTML, en lecture seule ([`storage_to_markdown`]).
+//! - Confluence : format de stockage XHTML ([`storage_to_markdown`], [`markdown_to_storage`]
+//!   pour les commentaires).
 //!
 //! Chaque format est lu vers un même arbre ([`Block`], [`Inline`]), rendu ensuite en Markdown
 //! (CommonMark et GFM : tableaux, cases à cocher, barré, alertes `> [!NOTE]`). Ce qu'un format
@@ -18,7 +19,7 @@ mod storage;
 mod wiki;
 
 pub use adf::{adf_plain_text, adf_to_markdown, markdown_to_adf};
-pub use storage::{StorageLinks, storage_to_markdown};
+pub use storage::{StorageLinks, markdown_to_storage, storage_to_markdown};
 pub use wiki::{markdown_to_wiki, wiki_to_markdown};
 
 /// Bloc d'un document.

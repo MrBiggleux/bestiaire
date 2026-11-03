@@ -330,6 +330,16 @@ export interface ConfluencePageBody {
   markdown: string;
 }
 
+/**
+ * Action `comment` : commentaire en Markdown (écrit au format de stockage) au pied d'une page
+ * ou d'un billet ; `url`, l'adresse du commentaire quand Confluence la donne.
+ */
+export interface ConfluenceComment {
+  id: string;
+  pageId: string;
+  url: string | null;
+}
+
 /* --- Webhook --------------------------------------------------------------------------- */
 
 /**

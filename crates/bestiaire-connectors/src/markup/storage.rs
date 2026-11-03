@@ -1,5 +1,5 @@
-//! Format de stockage de Confluence (XHTML + balises `ac:` / `ri:`) → Markdown, en lecture
-//! seule.
+//! Format de stockage de Confluence (XHTML + balises `ac:` / `ri:`) → Markdown, et l'inverse
+//! pour un commentaire ([`markdown_to_storage`], plus bas).
 //!
 //! Gardés : titres, paragraphes, gras, italique, barré, code, liens (adresses, pages par
 //! titre, pièces jointes, espaces), listes et listes de tâches, citations, barres, tableaux
@@ -11,7 +11,7 @@
 //! quand la page le donne, sinon `@user` (aucune requête par utilisateur).
 
 use super::html::{Node, parse};
-use super::{AlertKind, Block, Inline, Item, flatten, placeholder, push_inline, render, tidy};
+use super::{AlertKind, Block, Inline, Item, flatten, inline_text, placeholder, push_inline, render, tidy};
 
 /// Adresses nécessaires aux liens d'une page.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -540,6 +540,211 @@ fn encode(text: &str) -> String {
     out
 }
 
+/* --- Écriture ------------------------------------------------------------------------- */
+
+/// Format de stockage d'un texte Markdown (commentaire d'une page) : titres, paragraphes,
+/// gras, italique, barré, code, liens, listes et listes de tâches, citations, barres,
+/// tableaux (`th` pour l'en-tête), blocs de code en macro `code` (langage gardé), alertes GFM
+/// en macros `info` / `tip` / `note` / `warning`. Une image devient un lien vers son adresse.
+pub fn markdown_to_storage(text: &str) -> String {
+    super::markdown::parse(text).iter().map(write_block).collect()
+}
+
+/// Texte échappé pour le XHTML de Confluence.
+fn xml(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    for c in text.chars() {
+        match c {
+            '&' => out.push_str("&amp;"),
+            '<' => out.push_str("&lt;"),
+            '>' => out.push_str("&gt;"),
+            '"' => out.push_str("&quot;"),
+            _ => out.push(c),
+        }
+    }
+    out
+}
+
+/// Contenu brut d'une macro : une section CDATA, `]]>` coupé entre deux sections.
+fn cdata(text: &str) -> String {
+    format!("<![CDATA[{}]]>", text.replace("]]>", "]]]]><![CDATA[>"))
+}
+
+fn write_block(block: &Block) -> String {
+    match block {
+        Block::Paragraph(inlines) => format!("<p>{}</p>", write_inlines(inlines)),
+        Block::Heading(level, inlines) => {
+            let level = (*level).clamp(1, 6);
+            format!("<h{level}>{}</h{level}>", write_inlines(inlines))
+        }
+        Block::Code { lang, text } => {
+            let lang = lang.split_whitespace().next().unwrap_or_default();
+            let language = if lang.is_empty() {
+                String::new()
+            } else {
+                format!("<ac:parameter ac:name=\"language\">{}</ac:parameter>", xml(lang))
+            };
+            format!(
+                "<ac:structured-macro ac:name=\"code\">{language}<ac:plain-text-body>{}</ac:plain-text-body></ac:structured-macro>",
+                cdata(text.trim_end_matches('\n'))
+            )
+        }
+        Block::Quote(blocks) => match quoted_alert(blocks) {
+            Some((kind, blocks)) => write_block(&Block::Alert {
+                kind,
+                title: Vec::new(),
+                blocks,
+            }),
+            None => format!("<blockquote>{}</blockquote>", write_blocks(blocks)),
+        },
+        Block::Alert { kind, title, blocks } => {
+            // Inverse de la lecture : `info` → NOTE, `note` → WARNING, `warning` → CAUTION.
+            let name = match kind {
+                AlertKind::Note | AlertKind::Important => "info",
+                AlertKind::Tip => "tip",
+                AlertKind::Warning => "note",
+                AlertKind::Caution => "warning",
+            };
+            let title = if title.is_empty() {
+                String::new()
+            } else {
+                format!(
+                    "<ac:parameter ac:name=\"title\">{}</ac:parameter>",
+                    xml(&inline_text(title))
+                )
+            };
+            format!(
+                "<ac:structured-macro ac:name=\"{name}\">{title}<ac:rich-text-body>{}</ac:rich-text-body></ac:structured-macro>",
+                write_blocks(blocks)
+            )
+        }
+        Block::List { ordered, start, items } => {
+            if items.iter().any(|item| item.checked.is_some()) {
+                let tasks: String = items
+                    .iter()
+                    .map(|item| {
+                        let status = if item.checked == Some(true) { "complete" } else { "incomplete" };
+                        format!(
+                            "<ac:task><ac:task-status>{status}</ac:task-status><ac:task-body>{}</ac:task-body></ac:task>",
+                            write_item(item)
+                        )
+                    })
+                    .collect();
+                return format!("<ac:task-list>{tasks}</ac:task-list>");
+            }
+            let items: String = items
+                .iter()
+                .map(|item| format!("<li>{}</li>", write_item(item)))
+                .collect();
+            match (*ordered, *start) {
+                (true, 1) => format!("<ol>{items}</ol>"),
+                (true, start) => format!("<ol start=\"{start}\">{items}</ol>"),
+                (false, _) => format!("<ul>{items}</ul>"),
+            }
+        }
+        Block::Rule => "<hr />".to_owned(),
+        Block::Table { head, rows } => {
+            let row = |cells: &[Vec<Inline>], tag: &str| {
+                let cells: String = cells
+                    .iter()
+                    .map(|cell| format!("<{tag}>{}</{tag}>", write_inlines(cell)))
+                    .collect();
+                format!("<tr>{cells}</tr>")
+            };
+            let mut out = String::from("<table><tbody>");
+            if let Some(head) = head {
+                out.push_str(&row(head, "th"));
+            }
+            for cells in rows {
+                out.push_str(&row(cells, "td"));
+            }
+            out.push_str("</tbody></table>");
+            out
+        }
+    }
+}
+
+/// Alerte GFM lue comme une citation (`> [!NOTE]` en première ligne) : son type et ses blocs.
+fn quoted_alert(blocks: &[Block]) -> Option<(AlertKind, Vec<Block>)> {
+    let Some(Block::Paragraph(first)) = blocks.first() else {
+        return None;
+    };
+    let Some(Inline::Text(text)) = first.first() else {
+        return None;
+    };
+    let rest = text.trim_start().strip_prefix("[!")?;
+    let (name, after) = rest.split_once(']')?;
+    let kind = match name.to_ascii_uppercase().as_str() {
+        "NOTE" => AlertKind::Note,
+        "TIP" => AlertKind::Tip,
+        "IMPORTANT" => AlertKind::Important,
+        "WARNING" => AlertKind::Warning,
+        "CAUTION" => AlertKind::Caution,
+        _ => return None,
+    };
+    let mut inlines = Vec::new();
+    let after = after.trim_start();
+    if !after.is_empty() {
+        inlines.push(Inline::Text(after.to_owned()));
+    }
+    let mut tail = first[1..].iter().peekable();
+    if inlines.is_empty() && matches!(tail.peek(), Some(Inline::Break)) {
+        tail.next();
+    }
+    inlines.extend(tail.cloned());
+    let mut out = Vec::new();
+    if !inlines.is_empty() {
+        out.push(Block::Paragraph(inlines));
+    }
+    out.extend(blocks[1..].iter().cloned());
+    Some((kind, out))
+}
+
+fn write_blocks(blocks: &[Block]) -> String {
+    blocks.iter().map(write_block).collect()
+}
+
+/// Élément de liste : un seul paragraphe s'écrit sans `<p>` (rendu plus serré).
+fn write_item(item: &Item) -> String {
+    match item.blocks.as_slice() {
+        [Block::Paragraph(inlines)] => write_inlines(inlines),
+        blocks => write_blocks(blocks),
+    }
+}
+
+fn write_inlines(inlines: &[Inline]) -> String {
+    let mut out = String::new();
+    for inline in inlines {
+        match inline {
+            Inline::Text(text) => out.push_str(&xml(text)),
+            Inline::Code(code) => out.push_str(&format!("<code>{}</code>", xml(code))),
+            Inline::Strong(children) => out.push_str(&format!("<strong>{}</strong>", write_inlines(children))),
+            Inline::Emph(children) => out.push_str(&format!("<em>{}</em>", write_inlines(children))),
+            Inline::Strike(children) => out.push_str(&format!(
+                "<span style=\"text-decoration: line-through;\">{}</span>",
+                write_inlines(children)
+            )),
+            Inline::Link { href, children } => {
+                let text = write_inlines(children);
+                let href = href.trim();
+                if href.is_empty() {
+                    out.push_str(&text);
+                } else {
+                    let text = if text.is_empty() { xml(href) } else { text };
+                    out.push_str(&format!("<a href=\"{}\">{text}</a>", xml(href)));
+                }
+            }
+            Inline::Image { src, alt } => {
+                let label = if alt.is_empty() { src } else { alt };
+                out.push_str(&format!("<a href=\"{}\">{}</a>", xml(src), xml(label)));
+            }
+            Inline::Break => out.push_str("<br />"),
+            Inline::Task(done) => out.push_str(if *done { "[x] " } else { "[ ] " }),
+        }
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -602,5 +807,35 @@ Write-Host "ok"]]></ac:plain-text-body></ac:structured-macro>
             "Sans espace et @lea\n\n> [!WARNING]\n> Attention\n\n**Détails**\n\ncaché\n\nOPS-7\n\n```\n  brut\n  texte\n```\n\nfin non fermé"
         );
         assert_eq!(storage_to_markdown("", &links), "");
+    }
+
+    #[test]
+    fn ecrit_le_markdown_en_stockage() {
+        let markdown = "## Revue de couverture\n\n**3** exigences sur 4 : voir [la page](https://acme.atlassian.net/wiki/x) & `Order.cs`.\n\n\
+            | Exigence | Statut |\n| --- | --- |\n| R1 <pagination> | couverte |\n\n\
+            - une\n- deux\n\n1. premier\n2. second\n\n- [x] fait\n- [ ] à faire\n\n\
+            > [!WARNING]\n> Présence, pas exactitude.\n\n```csharp\nvar x = a]]>b;\n```\n\n---";
+        assert_eq!(
+            markdown_to_storage(markdown),
+            "<h2>Revue de couverture</h2>\
+             <p><strong>3</strong> exigences sur 4 : voir <a href=\"https://acme.atlassian.net/wiki/x\">la page</a> &amp; <code>Order.cs</code>.</p>\
+             <table><tbody><tr><th>Exigence</th><th>Statut</th></tr><tr><td>R1 &lt;pagination&gt;</td><td>couverte</td></tr></tbody></table>\
+             <ul><li>une</li><li>deux</li></ul>\
+             <ol><li>premier</li><li>second</li></ol>\
+             <ac:task-list><ac:task><ac:task-status>complete</ac:task-status><ac:task-body>fait</ac:task-body></ac:task>\
+             <ac:task><ac:task-status>incomplete</ac:task-status><ac:task-body>à faire</ac:task-body></ac:task></ac:task-list>\
+             <ac:structured-macro ac:name=\"note\"><ac:rich-text-body><p>Présence, pas exactitude.</p></ac:rich-text-body></ac:structured-macro>\
+             <ac:structured-macro ac:name=\"code\"><ac:parameter ac:name=\"language\">csharp</ac:parameter>\
+             <ac:plain-text-body><![CDATA[var x = a]]]]><![CDATA[>b;]]></ac:plain-text-body></ac:structured-macro>\
+             <hr />"
+        );
+        assert_eq!(markdown_to_storage(""), "");
+    }
+
+    #[test]
+    fn le_stockage_ecrit_se_relit() {
+        let markdown =
+            "# Titre\n\nTexte avec **gras** et `code`.\n\n| A | B |\n| --- | --- |\n| 1 | 2 |\n\n> [!NOTE]\n> Info.";
+        assert_eq!(storage_to_markdown(&markdown_to_storage(markdown), &links()), markdown);
     }
 }

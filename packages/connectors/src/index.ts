@@ -73,6 +73,7 @@ export {
   type CommitPullRequest,
   type ConfluenceConfig,
   type ConfluencePage,
+  type ConfluenceComment,
   type ConfluencePageBody,
   type ConfluencePageList,
   type ConfluencePageSearch,
