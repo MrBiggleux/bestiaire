@@ -1,0 +1,9 @@
+[09:41:01 INF] Now listening on: http://localhost:5000
+[09:41:01 INF] Application started. Press Ctrl+C to shut down.
+[09:41:02 INF] Acme.Commandes.CommandesController: Lecture de la commande 42
+[09:41:02 WRN] Requête lente : 2840 ms
+[09:41:03 ERR] Acme.Commandes.CommandesController: Commande 42 introuvable
+System.InvalidOperationException: Commande 42 introuvable
+   at Acme.Commandes.CommandesController.Get(Int32 id) in /src/Acme.Commandes/CommandesController.cs:line 31
+   at lambda_method12(Closure, Object, Object[])
+[09:41:04 INF] HTTP GET /api/commandes/42 responded 404 in 12.4021 ms

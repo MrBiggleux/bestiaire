@@ -305,8 +305,18 @@ const JSON_MESSAGE: [&str; 7] = [
 ];
 const JSON_TEMPLATE: [&str; 2] = ["@mt", "messagetemplate"];
 const JSON_LOGGER: [&str; 4] = ["sourcecontext", "logger", "logger_name", "category"];
-/// `full_message` : texte complet d'un message GELF (souvent une pile d'appels).
-const JSON_EXCEPTION: [&str; 6] = ["@x", "exception", "error", "stack", "stack_trace", "full_message"];
+/// `full_message` : texte complet d'un message GELF (souvent une pile d'appels) ; `err:stack`
+/// et `error:stack` : objet d'erreur de pino (sérialiseur `err`) et de winston.
+const JSON_EXCEPTION: [&str; 8] = [
+    "@x",
+    "exception",
+    "error",
+    "stack",
+    "stack_trace",
+    "full_message",
+    "err:stack",
+    "error:stack",
+];
 /// Clés techniques de Serilog, sans intérêt à l'affichage.
 const JSON_SKIPPED: [&str; 2] = ["@r", "@i"];
 /// Serilog CLEF (3.1 et plus) : identifiants de l'activité en cours, sous leur nom
@@ -342,7 +352,11 @@ pub(crate) fn decode_json_line(line: &str, line_no: u32) -> Option<Decoded> {
         let fields = object.iter().map(|(k, v)| (k.clone(), journald_value(v)));
         return Some(decode_props(journald_props(fields), line_no));
     }
-    let mut props = flatten_object(&object);
+    let mut props = if is_mel_json(&object) {
+        mel_json_props(&object)
+    } else {
+        flatten_object(&object)
+    };
     // GELF : champs additionnels préfixés par `_`, version du format sans intérêt.
     if object.contains_key("short_message") {
         props.retain(|(k, _)| k != "version");
@@ -533,6 +547,63 @@ fn flatten_object(object: &serde_json::Map<String, serde_json::Value>) -> Vec<(S
         } else {
             flatten(key, value, &mut props);
         }
+    }
+    props
+}
+
+/// Console JSON de Microsoft.Extensions.Logging (`AddJsonConsole`) : `EventId`, `LogLevel`,
+/// `Category`, `Message`, puis `State` et `Scopes`.
+fn is_mel_json(object: &serde_json::Map<String, serde_json::Value>) -> bool {
+    object.contains_key("LogLevel") && object.contains_key("Category") && object.contains_key("EventId")
+}
+
+/// Propriétés d'une ligne de la console JSON de .NET : les valeurs de `State` (le message et
+/// son modèle `{OriginalFormat}` mis à part) et celles des portées (`IncludeScopes` :
+/// `TraceId`, `SpanId`, `RequestId`, `RequestPath`…) sans préfixe, pour qu'elles se filtrent
+/// comme les propriétés de Serilog ; les portées sans propriété (texte seul) dans `scope`.
+fn mel_json_props(object: &serde_json::Map<String, serde_json::Value>) -> Vec<(String, String)> {
+    use serde_json::Value;
+    let mut props: Vec<(String, String)> = Vec::new();
+    let mut scopes: Vec<String> = Vec::new();
+    let mut template = None;
+    for (key, value) in object {
+        match (key.as_str(), value) {
+            ("State", Value::Object(state)) => {
+                for (name, value) in state {
+                    match name.as_str() {
+                        "Message" => {}
+                        "{OriginalFormat}" => template = value.as_str().map(str::to_owned),
+                        _ => flatten(name, value, &mut props),
+                    }
+                }
+            }
+            ("Scopes", Value::Array(items)) => {
+                for item in items {
+                    match item {
+                        Value::Object(scope) => {
+                            for (name, value) in scope {
+                                if name == "Message" || name == "{OriginalFormat}" {
+                                    continue;
+                                }
+                                if !props.iter().any(|(k, _)| k == name) {
+                                    flatten(name, value, &mut props);
+                                }
+                            }
+                        }
+                        Value::String(text) => scopes.push(text.clone()),
+                        Value::Null => {}
+                        other => scopes.push(other.to_string()),
+                    }
+                }
+            }
+            _ => flatten(key, value, &mut props),
+        }
+    }
+    if let Some(template) = template {
+        props.push(("messageTemplate".to_owned(), template));
+    }
+    if !scopes.is_empty() {
+        props.push(("scope".to_owned(), scopes.join(" => ")));
     }
     props
 }
@@ -1441,6 +1512,38 @@ FROM T</log4j:message><log4j:properties><log4j:data name="service:name" value="I
         let text = decode_json_line("pas du JSON", 2).unwrap();
         assert_eq!(field(&text, text.fixed[3]), "pas du JSON");
         assert!(decode_json_line("  ", 4).is_none());
+    }
+
+    /// Console JSON de .NET (`AddJsonConsole` avec `IncludeScopes`), objet d'erreur de pino.
+    #[test]
+    fn decodes_dotnet_json_console_and_error_objects() {
+        let line = r#"{"Timestamp":"2026-11-03 09:41:02.123","EventId":0,"LogLevel":"Error","Category":"Contoso.Shop.Api.OrdersController","Message":"Commande 42 introuvable","Exception":"System.InvalidOperationException: Commande 42 introuvable\n   at Contoso.Shop.Api.OrdersController.Get(Int32 id) in /src/OrdersController.cs:line 31","State":{"Message":"Commande 42 introuvable","OrderId":42,"{OriginalFormat}":"Commande {OrderId} introuvable"},"Scopes":[{"Message":"SpanId:b7ad, TraceId:0af7, ParentId:0000","SpanId":"b7ad","TraceId":"0af7","ParentId":"0000"},{"Message":"ConnectionId:0HN1","ConnectionId":"0HN1"},"Transaction 7",{"Message":"RequestPath:/api/orders/42 RequestId:0HN1:00000002","RequestId":"0HN1:00000002","RequestPath":"/api/orders/42"}]}"#;
+        let d = decode_json_line(line, 1).unwrap();
+        assert_eq!(field(&d, d.fixed[1]), "Error");
+        assert_eq!(field(&d, d.fixed[2]), "Contoso.Shop.Api.OrdersController");
+        assert_eq!(field(&d, d.fixed[3]), "Commande 42 introuvable");
+        assert!(d.text[..d.raw_len].ends_with("in /src/OrdersController.cs:line 31"));
+        assert_eq!(dynamic(&d, "OrderId"), "42");
+        assert_eq!(dynamic(&d, "messageTemplate"), "Commande {OrderId} introuvable");
+        assert_eq!(dynamic(&d, "TraceId"), "0af7");
+        assert_eq!(dynamic(&d, "RequestId"), "0HN1:00000002");
+        assert_eq!(dynamic(&d, "RequestPath"), "/api/orders/42");
+        assert_eq!(dynamic(&d, "scope"), "Transaction 7");
+        assert_eq!(dynamic(&d, "EventId"), "0");
+        assert!(
+            d.dynamic
+                .iter()
+                .all(|(n, _)| !n.starts_with("State") && !n.starts_with("Scopes"))
+        );
+
+        let pino = r#"{"level":50,"time":1792395663502,"msg":"Échec","err":{"type":"Error","message":"boom","stack":"Error: boom\n    at handler (/srv/app/routes.js:12:9)"}}"#;
+        let d = decode_json_line(pino, 2).unwrap();
+        assert_eq!(field(&d, d.fixed[1]), "ERROR");
+        assert_eq!(
+            &d.text[..d.raw_len],
+            "Échec\nError: boom\n    at handler (/srv/app/routes.js:12:9)"
+        );
+        assert_eq!(dynamic(&d, "err:type"), "Error");
     }
 
     #[test]

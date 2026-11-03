@@ -9,7 +9,10 @@ pub const LEVELS: [&str; 6] = ["TRACE", "DEBUG", "INFO", "WARN", "ERROR", "FATAL
 /// Noms de chaque niveau commun. TRCE, DBUG, FAIL, CRIT : console .NET ; VRB, DBG, INF,
 /// WRN, ERR, FTL : Serilog ; FINE, FINER, FINEST, SEVERE : java.util.logging ; LOG,
 /// DEBUG1 à 5 : PostgreSQL ; NOTE, SYSTEM : MySQL ; TRACE1 à 8 : Apache ; une lettre :
-/// Android, glog… ; FAILED : résumés de build (`Build FAILED.`, `Failed to compile.`).
+/// Android, glog… ; FAILED : résumés de build (`Build FAILED.`, `Failed to compile.`) ;
+/// `<0>` à `<7>` : préfixes de priorité syslog de sd-daemon (console `systemd` de .NET, qui
+/// écrit `<7>` pour Trace et Debug, `<6>` Information, `<4>` Warning, `<3>` Error, `<2>`
+/// Critical).
 /// L'interface lit cette table (`builtin.json` de `@bestiaire/log-render`, `normalizeLevel`).
 pub const LEVEL_NAMES: [(&str, &[&str]); 6] = [
     (
@@ -22,15 +25,26 @@ pub const LEVEL_NAMES: [(&str, &[&str]); 6] = [
     (
         "DEBUG",
         &[
-            "DEBUG", "DBG", "DBUG", "FINE", "DEBUG1", "DEBUG2", "DEBUG3", "DEBUG4", "DEBUG5", "D",
+            "DEBUG", "DBG", "DBUG", "FINE", "DEBUG1", "DEBUG2", "DEBUG3", "DEBUG4", "DEBUG5", "D", "<7>",
         ],
     ),
     (
         "INFO",
-        &["INFO", "INF", "INFORMATION", "NOTICE", "LOG", "NOTE", "SYSTEM", "I"],
+        &[
+            "INFO",
+            "INF",
+            "INFORMATION",
+            "NOTICE",
+            "LOG",
+            "NOTE",
+            "SYSTEM",
+            "I",
+            "<6>",
+            "<5>",
+        ],
     ),
-    ("WARN", &["WARN", "WARNING", "WRN", "W"]),
-    ("ERROR", &["ERROR", "ERR", "FAIL", "FAILED", "SEVERE", "E"]),
+    ("WARN", &["WARN", "WARNING", "WRN", "W", "<4>"]),
+    ("ERROR", &["ERROR", "ERR", "FAIL", "FAILED", "SEVERE", "E", "<3>"]),
     (
         "FATAL",
         &[
@@ -43,6 +57,9 @@ pub const LEVEL_NAMES: [(&str, &[&str]); 6] = [
             "ALERT",
             "PANIC",
             "F",
+            "<2>",
+            "<1>",
+            "<0>",
         ],
     ),
 ];
@@ -86,6 +103,11 @@ mod tests {
             ("trace5", "TRACE"),
             ("PANIC", "FATAL"),
             ("Failed", "ERROR"),
+            ("<7>", "DEBUG"),
+            ("<6>", "INFO"),
+            ("<4>", "WARN"),
+            ("<3>", "ERROR"),
+            ("<2>", "FATAL"),
         ];
         for (name, expected) in cases {
             assert_eq!(normalize(name), Some(expected), "{name}");

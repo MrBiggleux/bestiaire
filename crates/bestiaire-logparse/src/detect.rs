@@ -258,6 +258,10 @@ mod tests {
             ("cpu-profile.trace.json", "cpu-profile"),
             ("cpu-profile.cpuprofile", "cpu-profile"),
             ("browser.har", "har"),
+            ("aspnetcore-json.log", "json"),
+            ("aspnetcore-systemd.log", "aspnetcore-systemd"),
+            ("serilog-console.log", "serilog-console"),
+            ("winston.log", "json"),
         ];
         for (file, profile) in expected {
             let found = detect_format(&samples.join(file), &candidates)

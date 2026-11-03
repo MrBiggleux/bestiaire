@@ -28,7 +28,8 @@
       "DEBUG3",
       "DEBUG4",
       "DEBUG5",
-      "D"
+      "D",
+      "<7>"
     ],
     "INFO": [
       "INFO",
@@ -38,13 +39,16 @@
       "LOG",
       "NOTE",
       "SYSTEM",
-      "I"
+      "I",
+      "<6>",
+      "<5>"
     ],
     "WARN": [
       "WARN",
       "WARNING",
       "WRN",
-      "W"
+      "W",
+      "<4>"
     ],
     "ERROR": [
       "ERROR",
@@ -52,7 +56,8 @@
       "FAIL",
       "FAILED",
       "SEVERE",
-      "E"
+      "E",
+      "<3>"
     ],
     "FATAL": [
       "FATAL",
@@ -63,7 +68,10 @@
       "EMERGENCY",
       "ALERT",
       "PANIC",
-      "F"
+      "F",
+      "<2>",
+      "<1>",
+      "<0>"
     ]
   },
   "profiles": [
@@ -168,6 +176,15 @@
       "sample": "2026-10-19 09:41:02.123 +02:00 [INF] Application démarrée en 1240 ms"
     },
     {
+      "id": "serilog-console",
+      "format": "regex",
+      "pattern": "^\\[(?<timestamp>\\d{2}:\\d{2}:\\d{2}(?:[.,]\\d+)?) (?<level>VRB|DBG|INF|WRN|ERR|FTL)\\] (?:(?<logger>[A-Za-z_][\\w`]*(?:\\.[A-Za-z_][\\w`]*)+): )?(?<message>.*)$",
+      "multiline": true,
+      "customColumns": [],
+      "defaultLevel": "",
+      "sample": "[09:41:02 INF] Contoso.Shop.Api.OrdersController: Commande 4242 créée"
+    },
+    {
       "id": "nlog",
       "format": "regex",
       "pattern": "^(?<timestamp>\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}\\.\\d+)\\|(?<level>\\w+)\\|(?<logger>[^|]*)\\|(?<message>.*)$",
@@ -204,6 +221,15 @@
       ],
       "defaultLevel": "",
       "sample": "info: Microsoft.Hosting.Lifetime[14]\n      Now listening on: http://localhost:5000"
+    },
+    {
+      "id": "aspnetcore-systemd",
+      "format": "regex",
+      "pattern": "^(?<level><[0-7]>)(?:(?<timestamp>\\d{4}-\\d{2}-\\d{2}[ T]\\d{2}:\\d{2}:\\d{2}(?:[.,]\\d+)?(?:Z|[+-]\\d{2}:?\\d{2})?)\\s+)?(?<logger>[^\\s\\[]+)\\[(?<eventId>\\d+)\\] ?(?<message>.*)$",
+      "multiline": false,
+      "customColumns": [],
+      "defaultLevel": "",
+      "sample": "<6>Microsoft.Hosting.Lifetime[14] Now listening on: http://localhost:5000"
     },
     {
       "id": "sqlserver",

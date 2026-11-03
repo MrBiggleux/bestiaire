@@ -65,8 +65,11 @@ l'interface de chaque application traduit.
   évènement (`Entry::ansi`, SGR 16 / 256 / 24 bits, gras, atténué, italique, souligné ;
   `ansi::utf16_spans` pour l'interface). Formats : regex ligne à ligne (multi-lignes, colonnes
   personnalisées, groupes `nom__2` qui remplissent la colonne `nom`), log4j XML, W3C, JSON
-  (CLEF, pino, GELF, Docker…), syslog RFC 5424, logfmt, CRI, export du journal systemd,
-  profils CPU, HAR. `detect_format_bytes` (début des données) et `detect_format` (fichier) ;
+  (CLEF, pino et winston avec leur objet d'erreur, GELF, Docker, console JSON de .NET dont
+  `State` et les portées `Scopes` deviennent des propriétés : `TraceId`, `RequestId`…),
+  syslog RFC 5424, logfmt, CRI, export du journal systemd, profils CPU, HAR. Consoles de
+  .NET : `aspnetcore` (simple), `aspnetcore-systemd` (priorité `<6>` en tête, noms de niveau
+  `<0>` à `<7>`), `serilog-console` (`[HH:mm:ss INF]`). `detect_format_bytes` (début des données) et `detect_format` (fichier) ;
   `level` (TRACE à FATAL), `time`, `query` (recherche et filtres évalués évènement par
   évènement, `FieldAccess` implémenté par `Entry`). Profils : `builtin_profiles()` (journaux,
   ceux de Loginu) et `build_profiles()` (`dotnet-build` : MSBuild / `dotnet build`, journal

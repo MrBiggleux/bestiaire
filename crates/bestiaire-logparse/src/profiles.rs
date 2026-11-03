@@ -103,6 +103,11 @@ pub fn builtin_profiles() -> Vec<BuiltinProfile> {
         .sample("2026-10-19 09:41:02.123 INFO  [worker-3] com.acme.orders.OrderService - Commande 4242 créée pour user=alice en 42ms"),
         regex("serilog", r#"^(?<timestamp>\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d+ [+-]\d{2}:\d{2}) \[(?<level>VRB|DBG|INF|WRN|ERR|FTL)\] (?<message>.*)$"#, true)
         .sample("2026-10-19 09:41:02.123 +02:00 [INF] Application démarrée en 1240 ms"),
+        // Console de Serilog (`WriteTo.Console()`, modèle par défaut `[{Timestamp:HH:mm:ss}
+        // {Level:u3}] {Message:lj}`), avec le `SourceContext` éventuel avant le message
+        // (`{SourceContext}: `, un nom qualifié) ; exceptions sur les lignes suivantes.
+        regex("serilog-console", r#"^\[(?<timestamp>\d{2}:\d{2}:\d{2}(?:[.,]\d+)?) (?<level>VRB|DBG|INF|WRN|ERR|FTL)\] (?:(?<logger>[A-Za-z_][\w`]*(?:\.[A-Za-z_][\w`]*)+): )?(?<message>.*)$"#, true)
+        .sample("[09:41:02 INF] Contoso.Shop.Api.OrdersController: Commande 4242 créée"),
         regex("nlog", r#"^(?<timestamp>\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d+)\|(?<level>\w+)\|(?<logger>[^|]*)\|(?<message>.*)$"#, true)
         .sample("2026-10-19 09:41:02.1234|WARN|Acme.Orders.OrderService|Stock faible pour 42"),
         // log4net (PatternLayout courant : `%date [%thread] %-5level %logger [%property{NDC}] -
@@ -116,6 +121,11 @@ pub fn builtin_profiles() -> Vec<BuiltinProfile> {
         .column("scope", RAW_SOURCE, r#"\n[ \t]+=> (?<value>[^\r\n]*)"#)
         .column("message", RAW_SOURCE, r#"^[^\n]*?\[\d+\](?:\r?\n[ \t]+=> [^\n]*)*(?:[ \t]+|\r?\n[ \t]+)(?<value>[\s\S]*?)\s*$"#)
         .sample("info: Microsoft.Hosting.Lifetime[14]\n      Now listening on: http://localhost:5000"),
+        // Console `systemd` de .NET (`AddSystemdConsole`) : priorité syslog `<6>` en tête, puis
+        // `Catégorie[EventId]` et le message sur la même ligne (exceptions comprises) ; portées
+        // (`IncludeScopes`) `=> …` avant le message.
+        regex("aspnetcore-systemd", r#"^(?<level><[0-7]>)(?:(?<timestamp>\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2}(?:[.,]\d+)?(?:Z|[+-]\d{2}:?\d{2})?)\s+)?(?<logger>[^\s\[]+)\[(?<eventId>\d+)\] ?(?<message>.*)$"#, false)
+        .sample("<6>Microsoft.Hosting.Lifetime[14] Now listening on: http://localhost:5000"),
         // ERRORLOG de SQL Server (UTF-16, lu grâce à son BOM) : date au centième, processus
         // (spid, Logon, Backup, Server…), message. Pas de niveau : ERROR pour les lignes
         // « Error: N, Severity: S » de gravité 11 et plus, INFO sinon.
@@ -461,6 +471,55 @@ mod tests {
         );
         assert_eq!(npm[6], "level=ERROR | message=code 1");
         assert_eq!(npm[9], "level=ERROR | message=code ELIFECYCLE");
+    }
+
+    /// Évènements d'un exemple de `fixtures/` lu avec un profil intégré : (colonnes non vides
+    /// `nom=valeur` séparées par ` | `, nombre de lignes).
+    fn log_events(profile: &str, file: &str) -> Vec<(String, u32)> {
+        let profile = builtin_profiles().into_iter().find(|p| p.id == profile).unwrap();
+        let bytes = std::fs::read(Path::new(env!("CARGO_MANIFEST_DIR")).join("fixtures").join(file)).unwrap();
+        let mut decoder = crate::LineDecoder::new(&profile.parser).unwrap();
+        let mut entries = decoder.push(&bytes);
+        entries.extend(decoder.flush());
+        entries
+            .iter()
+            .map(|entry| {
+                let fields: Vec<String> = decoder
+                    .columns()
+                    .iter()
+                    .enumerate()
+                    .filter(|(i, _)| !entry.field(*i).is_empty())
+                    .map(|(i, c)| format!("{}={}", c.name, entry.field(i)))
+                    .collect();
+                (fields.join(" | "), entry.line_count)
+            })
+            .collect()
+    }
+
+    #[test]
+    fn reads_serilog_and_dotnet_systemd_consoles() {
+        let serilog = log_events("serilog-console", "serilog-console.log");
+        assert_eq!(serilog.len(), 6);
+        assert_eq!(
+            serilog[2].0,
+            "timestamp=09:41:02 | level=INFO | logger=Acme.Commandes.CommandesController | message=Lecture de la commande 42"
+        );
+        // Un message qui commence par un mot suivi de « : » n'est pas pris pour un logger.
+        assert_eq!(
+            serilog[3].0,
+            "timestamp=09:41:02 | level=WARN | message=Requête lente : 2840 ms"
+        );
+        // Exception rattachée à son évènement.
+        assert_eq!(serilog[4].1, 4);
+
+        let systemd = log_events("aspnetcore-systemd", "aspnetcore-systemd.log");
+        assert_eq!(systemd.len(), 6);
+        assert_eq!(
+            systemd[3].0,
+            "level=WARN | logger=Microsoft.AspNetCore.HttpsPolicy.HttpsRedirectionMiddleware | eventId=3 \
+             | message=Failed to determine the https port for redirect."
+        );
+        assert_eq!(crate::level::normalize("<3>"), Some("ERROR"));
     }
 
     /// La copie lue par les interfaces est à jour. `BESTIAIRE_BLESS=1 cargo test -p

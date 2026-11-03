@@ -1,0 +1,6 @@
+<6>Microsoft.Hosting.Lifetime[14] Now listening on: http://localhost:5000
+<6>Microsoft.Hosting.Lifetime[0] Application started. Press Ctrl+C to shut down.
+<6>Microsoft.Hosting.Lifetime[0] Hosting environment: Production
+<4>Microsoft.AspNetCore.HttpsPolicy.HttpsRedirectionMiddleware[3] Failed to determine the https port for redirect.
+<3>Acme.Commandes.CommandesController[0] Commande 42 introuvable System.InvalidOperationException: Commande 42 introuvable    at Acme.Commandes.CommandesController.Get(Int32 id) in /src/Acme.Commandes/CommandesController.cs:line 31
+<7>Microsoft.EntityFrameworkCore.Database.Command[20101] Executed DbCommand (3ms) [Parameters=[@__id_0='42'], CommandType='Text', CommandTimeout='30']
