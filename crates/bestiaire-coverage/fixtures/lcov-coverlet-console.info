@@ -1,0 +1,41 @@
+SF:/home/dev/calc/Calc/Calculator.cs
+FN:4,System.Int32 Calc.Calculator::Add(System.Int32,System.Int32)
+FNDA:1,System.Int32 Calc.Calculator::Add(System.Int32,System.Int32)
+DA:5,1
+FN:7,System.Int32 Calc.Calculator::Divide(System.Int32,System.Int32)
+FNDA:1,System.Int32 Calc.Calculator::Divide(System.Int32,System.Int32)
+DA:8,1
+DA:9,1
+DA:10,0
+DA:11,0
+DA:13,1
+DA:14,1
+BRDA:9,7,0,0
+BRDA:9,7,1,1
+FN:16,System.String Calc.Calculator::Sign(System.Int32)
+FNDA:1,System.String Calc.Calculator::Sign(System.Int32)
+DA:17,1
+DA:18,1
+DA:19,1
+DA:20,1
+DA:22,0
+DA:23,1
+BRDA:18,3,0,1
+BRDA:18,3,1,0
+BRDA:18,18,0,1
+BRDA:18,18,1,0
+BRDA:22,31,0,0
+BRDA:22,31,1,0
+FN:25,System.Int32 Calc.Calculator::Unused(System.Int32)
+FNDA:0,System.Int32 Calc.Calculator::Unused(System.Int32)
+DA:26,0
+DA:27,0
+DA:28,0
+DA:29,0
+LF:17
+LH:10
+BRF:8
+BRH:3
+FNF:4
+FNH:3
+end_of_record

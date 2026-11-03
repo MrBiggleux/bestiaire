@@ -52,14 +52,17 @@ aussi le code partagé des applications (le « kit », voir la dernière section
   Gitsune : jeton personnel ou connexion par code, PR, revue, Actions, projets ; alertes
   code scanning et envoi SARIF repris de Makeneko), `bestiaire-analysis` (SARIF, lignes de
   commande CodeQL, scanners et API Web de SonarQube / SonarCloud, repris de Makeneko ;
-  réponses enregistrées dans `fixtures/`), `bestiaire-ai` (couche IA reprise de Gitsune, Loginu,
+  réponses enregistrées dans `fixtures/`), `bestiaire-coverage` (rapports de couverture
+  Cobertura, OpenCover, LCOV et Istanbul, modèle commun par fichier et ligne avec les branches,
+  fusion, couverture d'un diff, export Cobertura ; rapports réels dans `fixtures/`), `bestiaire-ai` (couche IA reprise de Gitsune, Loginu,
   Makeneko et Inkoi : fournisseurs, flux, outils, Copilot par sa CLI, politique du poste, masquage ;
   comparaison dans `docs/ai-comparaison.md`). Paquets TypeScript `packages/*` (`@bestiaire/*`,
   sources seulement, `packages/tsconfig.json`, `packages/vitest.config.ts`) :
   `@bestiaire/log-render` (rendu des logs),
   `@bestiaire/connectors` (types du contrat, clés et adresses, références GitHub, liens vers
   les tickets), `@bestiaire/analysis` (types de `bestiaire-analysis`, sévérités, suites
-  CodeQL, regroupement des résultats), `@bestiaire/ai` (contrat de `bestiaire-ai`, catalogue des
+  CodeQL, regroupement des résultats), `@bestiaire/coverage` (types de `bestiaire-coverage`,
+  état des lignes, totaux, fusion, tri), `@bestiaire/ai` (contrat de `bestiaire-ai`, catalogue des
   modèles, masquage, conversation). Motifs et niveaux écrits une fois en Rust ;
   `packages/log-render/src/builtin.json` en est la copie générée (`BESTIAIRE_BLESS=1 cargo test -p bestiaire-logparse`).
   Le site n'en dépend pas : son build et ses tests ne les lisent pas.

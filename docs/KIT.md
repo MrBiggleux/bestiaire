@@ -20,6 +20,7 @@ crates/
                       écoute HTTP (Seq), UDP log4j, syslog, OTLP
   bestiaire-connectors/ connecteurs : manifeste, registre, Jira, Confluence, GitHub, webhooks
   bestiaire-analysis/ analyses de code : SARIF, CLI CodeQL, scanners et API Web de SonarQube
+  bestiaire-coverage/ couverture de code : Cobertura, OpenCover, LCOV, Istanbul, fusion, diff
   bestiaire-ai/       couche IA : fournisseurs et modèles, flux SSE, outils, Copilot CLI, masquage
 packages/
   tsconfig.json       vérification des types des paquets (npm run kit:typecheck)
@@ -29,6 +30,8 @@ packages/
                       GitHub, liens
   analysis/           @bestiaire/analysis : types de bestiaire-analysis, sévérités, suites
                       CodeQL, regroupement des résultats
+  coverage/           @bestiaire/coverage : types de bestiaire-coverage, état des lignes,
+                      totaux, fusion, tri
   ai/                 @bestiaire/ai : types de bestiaire-ai, catalogue des modèles, masquage,
                       lecture des réponses, conversation
 ```
@@ -335,6 +338,44 @@ génération, position)`), chacun borné (`set_max_bytes`, 32 Mio par défaut : 
     malmené dans `fixtures/sarif/`, réponses de SonarQube 10.x et 9.9 dans `fixtures/sonar/`
     (fictives, jamais de vrais résultats d'analyse : chemins et secrets d'un projet).
 
+- **`bestiaire-coverage`** (ADR 0014 de Baku, `docs/adr/0014-code-coverage.md`) : lecture des
+  rapports de couverture que produisent les collecteurs des projets, sans outil fourni ni
+  lancé (l'application pilote coverlet, Microsoft.CodeCoverage, Vitest ou Jest et lit ici leurs
+  rapports). Erreurs codées `{ code, subject?, detail? }` (`invalidReport`, `unknownFormat`,
+  `io` ; `ErrorCode::ALL`). Premier consommateur : Baku ; Makeneko suivra (couverture de ses
+  actions de tests .NET, seuils, macros).
+  - Modèle commun : `CoverageReport` → `FileCoverage` (chemin `/`, `package` : assembly ou
+    module) → `LineCoverage` (`line`, `hits`, `branches`, `coveredBranches`, champs à zéro
+    omis), `LineStatus` (`covered`, `partial`, `uncovered`), `Totals` (`line_rate`,
+    `branch_rate`). Dans un même rapport, deux mentions d'une ligne gardent le plus grand ;
+    `merge` de deux rapports additionne les passages et garde le plus grand nombre de branches
+    prises (borne basse : les formats ne disent pas lesquelles). `resolve(sources, base)` situe
+    les chemins relatifs (contre les `sources` de Cobertura, le premier dont le fichier existe,
+    sinon le dossier où les tests ont tourné) ; `relative_to(root)` les rend relatifs à un
+    espace de travail (casse ignorée sous Windows) ; `normalize_path`, `join_path`,
+    `is_absolute`.
+  - Lecteurs : `cobertura::parse` (quick-xml en flux ; lignes de la classe, celles des méthodes
+    seulement à défaut ; `condition-coverage="50% (1/2)"` ; `sources`), `opencover::parse`
+    (`SequencePoint` de `sl` à `el`, `BranchPoint`, modules `skippedDueTo` ignorés, `uid` par
+    module), `lcov::parse` (`SF`, `DA`, `BRDA`, `-` pour une branche jamais évaluée),
+    `istanbul::parse` (`coverage-final.json` : une ligne prend le plus grand des passages des
+    instructions qui y commencent, comme `istanbul-lib-coverage` ; enveloppe `data` des
+    anciennes versions de nyc). `detect` reconnaît le format d'un texte (élément racine XML,
+    `{`, `SF:` / `TN:`) ; `parse(text, base)` lit et situe ; `read_file`, `find_reports`
+    (noms connus : `*.cobertura.xml`, `*.opencover.xml`, `lcov.info`, `*.lcov`,
+    `coverage.info`, `coverage-final.json`, sur quatre niveaux : coverlet et Microsoft écrivent
+    dans `<dossier>/<guid>/`) et `read_dir` (tous les rapports d'un dossier réunis).
+  - `cobertura::write(report, source, timestamp)` : export en Cobertura 1.9 (un `package` par
+    paquet, une `class` par fichier), relu à l'identique par `cobertura::parse`.
+  - `diff::diff_coverage(report, &[ChangedLines])` : lignes modifiées instrumentées, couvertes,
+    jamais exécutées (`uncovered`) ou à branche manquante (`partial`), par fichier ; un chemin
+    relatif se compare à la fin des chemins du rapport.
+  - Exemples réels dans `fixtures/` (chemins remplacés par `/home/dev/…`) : Cobertura de
+    coverlet.collector 10.1.0 et de Microsoft.CodeCoverage 17.6 (`Format=cobertura`), OpenCover
+    et LCOV de coverlet.console 10.1.0, `coverage-final.json` et LCOV de
+    `@vitest/coverage-v8` 5.1.0 ; un test vérifie que les formats de coverlet donnent les mêmes
+    totaux que l'en-tête de leur rapport.
+
 - **`bestiaire-ai`** (issue #10) : la couche IA des applications, reprise des quatre copies
   « corriger ensemble » (Gitsune `d1e8270` `src-tauri/src/ai.rs` et `copilot.rs`, Loginu
   `6e6cf01` et Makeneko `2d13ff7` `ai.rs`, `copilot.rs`, `assist.rs`, Inkoi `a7a2fc0`
@@ -482,6 +523,16 @@ Rust : `parseSeverity`, `severityFromScore`, `sonarSeverity`, `severityRank`,
 `compareSeverity`, `SEVERITIES` ; `packLanguage`, `suiteReference`, `CODEQL_SUITES` ;
 `groupFindings` (par règle, sévérité ou fichier, les plus graves d'abord), `compareFindings`,
 `countBySeverity`.
+
+### `@bestiaire/coverage`
+
+Sans dépendance. Types du contrat de `bestiaire-coverage` (`CoverageErrorCode` et
+`COVERAGE_ERROR_CODES`, `CoverageReport`, `FileCoverage`, `LineCoverage`, `LineStatus`,
+`Totals`, `CoverageFormat`, `ChangedLines`, `DiffCoverage`, `DiffFile`) et fonctions pures,
+mêmes lectures que le Rust : `lineStatus`, `fileTotals`, `reportTotals`, `addTotals`,
+`lineRate`, `branchRate`, `mergeReports` (comme `CoverageReport::merge`), `findLine`
+(dichotomie) ; `compareRows(key, descending)` trie les lignes d'un panneau (`name`, `lines`,
+`branches`, `uncovered` ; sans branche : après les autres).
 
 ### `@bestiaire/ai`
 
