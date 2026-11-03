@@ -2,7 +2,7 @@
 // `owner/repo#42`, `owner/repo@sha`, empreinte seule, adresses d'issue, de PR, de commit,
 // d'exécution et de job Actions. Modifier les deux ensemble (mêmes cas dans les tests).
 
-import type { GitHubRef, RepoRef } from './types';
+import type { GitRemote, GitHubRef, RepoRef } from './types';
 
 /** Empreinte de commit : 7 caractères hexadécimaux au moins (abrégée), 64 au plus. */
 const SHA = /^[0-9a-f]{7,64}$/i;
@@ -24,6 +24,43 @@ export function parseRepoRef(text: string): RepoRef | null {
     .replace(/\.git$/, '');
   const valid = (part: string) => NAME.test(part) && part !== '.' && part !== '..';
   return valid(owner) && valid(name) ? { owner, name } : null;
+}
+
+/**
+ * Hôte, propriétaire et nom du dépôt d'une adresse distante Git : `https://github.com/o/r(.git)`
+ * (identifiants retirés), `git@github.com:o/r.git`, `ssh://git@ghe.acme.fr:2222/o/r.git`,
+ * `git://`, `git+ssh://`. L'hôte est en minuscules ; il garde le port d'une adresse web
+ * (GitHub Enterprise sur `:8443`), jamais celui de SSH ; `ssh.github.com` (SSH sur le port
+ * 443) donne `github.com`. `null` pour un chemin local ou une adresse qui ne désigne pas
+ * `propriétaire/nom`.
+ */
+export function parseGitRemote(url: string): GitRemote | null {
+  const text = url.trim();
+  let host: string;
+  let path: string;
+  const scp = /^(?:[^@/\s]+@)?([\w.-]+):(?!\/)(.+)$/.exec(text);
+  if (scp && !/^[a-z][a-z0-9+.-]*:\/\//i.test(text)) {
+    // `C:\dépôt` ou `C:/dépôt` : un chemin Windows, pas un hôte.
+    if (scp[1].length < 2) return null;
+    host = scp[1].toLowerCase();
+    path = scp[2];
+  } else {
+    let parsed: URL;
+    try {
+      parsed = new URL(text);
+    } catch {
+      return null;
+    }
+    const scheme = parsed.protocol.replace(/:$/, '').toLowerCase();
+    const web = scheme === 'https' || scheme === 'http';
+    if (!web && !['ssh', 'git', 'git+ssh', 'ssh+git'].includes(scheme)) return null;
+    if (!parsed.hostname) return null;
+    host = (web ? parsed.host : parsed.hostname).toLowerCase();
+    path = decodeURIComponent(parsed.pathname);
+  }
+  if (host === 'ssh.github.com' || host === 'www.github.com') host = 'github.com';
+  const repo = parseRepoRef(path.replace(/^\/+|\/+$/g, ''));
+  return repo && host ? { host, owner: repo.owner, name: repo.name } : null;
 }
 
 /** Numéro d'issue ou de PR (1 à 10 chiffres, pas 0), ou `null`. */

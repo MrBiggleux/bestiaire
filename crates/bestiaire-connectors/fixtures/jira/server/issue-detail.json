@@ -1,0 +1,76 @@
+{
+  "expand": "renderedFields,names,schema,operations,editmeta,changelog,versionedRepresentations",
+  "id": "58211",
+  "self": "{base}/rest/api/2/issue/58211",
+  "key": "OPS-7",
+  "transitions": [
+    {
+      "id": "11",
+      "name": "Démarrer",
+      "to": {
+        "self": "{base}/rest/api/2/status/3",
+        "description": "Le ticket est en cours de traitement.",
+        "iconUrl": "{base}/images/icons/statuses/inprogress.png",
+        "name": "En cours",
+        "id": "3",
+        "statusCategory": { "self": "{base}/rest/api/2/statuscategory/4", "id": 4, "key": "indeterminate", "colorName": "yellow", "name": "En cours" }
+      },
+      "fields": {}
+    },
+    {
+      "id": "51",
+      "name": "Résoudre",
+      "to": {
+        "name": "Résolu",
+        "id": "5",
+        "statusCategory": { "id": 3, "key": "done", "colorName": "green", "name": "Terminé" }
+      },
+      "fields": {
+        "resolution": {
+          "required": true,
+          "schema": { "type": "resolution", "system": "resolution" },
+          "name": "Résolution",
+          "hasDefaultValue": false,
+          "operations": ["set"],
+          "allowedValues": [{ "self": "{base}/rest/api/2/resolution/1", "name": "Corrigé", "id": "1" }]
+        },
+        "fixVersions": {
+          "required": true,
+          "schema": { "type": "array", "items": "version", "system": "fixVersions" },
+          "name": "Version(s) corrigée(s)",
+          "hasDefaultValue": false,
+          "operations": ["set", "add", "remove"],
+          "allowedValues": []
+        }
+      }
+    }
+  ],
+  "fields": {
+    "summary": "Purge des journaux du serveur web-02",
+    "issuetype": { "self": "{base}/rest/api/2/issuetype/3", "id": "3", "iconUrl": "{base}/secure/viewavatar?size=xsmall&avatarId=10318&avatarType=issuetype", "name": "Tâche", "subtask": false },
+    "project": { "self": "{base}/rest/api/2/project/10100", "id": "10100", "key": "OPS", "name": "Exploitation" },
+    "created": "2026-10-28T11:02:33.000+0100",
+    "updated": "2026-10-31T16:20:00.000+0100",
+    "duedate": null,
+    "resolution": null,
+    "labels": [],
+    "priority": { "self": "{base}/rest/api/2/priority/3", "iconUrl": "{base}/images/icons/priorities/medium.svg", "name": "Medium", "id": "3" },
+    "status": {
+      "name": "Ouvert",
+      "id": "1",
+      "statusCategory": { "id": 2, "key": "new", "colorName": "blue-gray", "name": "À faire" }
+    },
+    "assignee": {
+      "self": "{base}/rest/api/2/user?username=lea",
+      "name": "lea",
+      "key": "JIRAUSER10200",
+      "emailAddress": "lea@acme.test",
+      "avatarUrls": { "48x48": "{base}/secure/useravatar?avatarId=10122" },
+      "displayName": "Léa Dubois",
+      "active": true,
+      "timeZone": "Europe/Paris"
+    },
+    "reporter": { "name": "max", "key": "JIRAUSER10201", "displayName": "Max Laurent", "active": true },
+    "description": "h3. Contexte\nLe disque de *web-02* est plein à 95 %, voir [la supervision|https://grafana.acme.test/d/disk].\n\n# Arrêter le service {{nginx}}\n# Purger {{/var/log/app/*.gz}} de plus de _30 jours_\n# Redémarrer\n\n{code:bash}\nfind /var/log/app -name '*.gz' -mtime +30 -delete\n{code}\n\n{panel:title=Attention}\nPrévenir [~max] avant.\n{panel}\n\n||Serveur||Disque||\n|web-02|95 %|\n|web-03|41 %|"
+  }
+}

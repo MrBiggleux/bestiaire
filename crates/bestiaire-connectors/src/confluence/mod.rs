@@ -1,5 +1,6 @@
-//! Connecteur Confluence : pages favorites (« Starred ») et suivies (« Watched »), et cartes
-//! de pages à partir de leur adresse.
+//! Connecteur Confluence : pages favorites (« Starred ») et suivies (« Watched »), cartes de
+//! pages à partir de leur adresse, recherche de texte (`search`) et corps d'une page en
+//! Markdown (`page_body`, lecture seule : `body`).
 //!
 //! Fonctionne avec Confluence Cloud (e-mail + jeton d'API, les mêmes que pour Jira) et
 //! Confluence Server / Data Center (jeton d'accès personnel, identifiant + mot de passe, ou
@@ -16,6 +17,7 @@
 //! codées, client de `bestiaire-net` (reprises, `Retry-After`, SSRF ; réseau local sur
 //! déclaration du site), jeton repris de Jira déclaré dans le manifeste (`credentials_from`).
 
+mod body;
 mod config;
 mod page;
 mod refs;
@@ -29,6 +31,7 @@ use bestiaire_net::reqwest::{Method, StatusCode, Url};
 use serde::Serialize;
 use serde_json::{Value, json};
 
+pub use body::{PageBody, PageSearch, text_cql};
 pub use config::{ConfluenceAuth, ConfluenceConfig, ConfluenceSite, normalize_site_url};
 pub use page::{ConfluencePage, Space, user_ids};
 pub use refs::{PageRef, page_from_url, parse_page_id};
@@ -131,6 +134,18 @@ impl ConfluenceConnector {
                         json!({ "type": "object", "required": ["id"], "properties": { "id": { "type": "string" }, "siteId": site_id } }),
                     ),
                     action(
+                        "search",
+                        "Recherche",
+                        "Pages et billets dont le titre ou le texte contient le texte (CQL `text ~`), d'un espace s'il est donné ; récents si vide ; `next` à rendre en `after` pour la suite",
+                        json!({ "type": "object", "properties": { "query": { "type": "string" }, "space": { "type": "string" }, "siteId": site_id, "limit": { "type": "integer", "maximum": PAGE_SIZE }, "after": { "type": "string" } } }),
+                    ),
+                    action(
+                        "page_body",
+                        "Contenu d'une page",
+                        "Corps d'une page ou d'un billet en Markdown (lecture seule) : code, panneaux en alertes, tableaux ; macros inconnues en repère `{nom}`",
+                        json!({ "type": "object", "required": ["id"], "properties": { "id": { "type": "string" }, "siteId": site_id } }),
+                    ),
+                    action(
                         "test",
                         "Tester la connexion",
                         "Vérifie l'adresse et les identifiants d'un site",
@@ -184,13 +199,25 @@ impl ConfluenceConnector {
     /// Pages d'une requête CQL, par pages de [`PAGE_SIZE`] jusqu'à `limit` : `cursor` (Cloud)
     /// ou `start` (auto-hébergé), lus dans `_links.next`. Renvoie aussi s'il en restait.
     pub async fn search(&self, site: &ConfluenceSite, cql: &str, limit: usize) -> Result<(Vec<ConfluencePage>, bool)> {
+        let (pages, next) = self.search_from(site, cql, limit, Vec::new()).await?;
+        Ok((pages, !next.is_empty()))
+    }
+
+    /// Comme [`Self::search`], à partir des paramètres de pagination `next` (vide : depuis le
+    /// début) ; rend ceux de la suite (vide : plus rien).
+    async fn search_from(
+        &self,
+        site: &ConfluenceSite,
+        cql: &str,
+        limit: usize,
+        mut next: Vec<(String, String)>,
+    ) -> Result<(Vec<ConfluencePage>, Vec<(String, String)>)> {
         let limit = limit.clamp(1, MAX_PAGES);
         let (path, expand) = match site.deployment {
             Deployment::Cloud => ("/search", "content.space,content.version"),
             Deployment::Server => ("/content/search", "space,version"),
         };
         let mut found: Vec<ConfluencePage> = Vec::new();
-        let mut next: Vec<(String, String)> = Vec::new();
         loop {
             let size = PAGE_SIZE.min(limit - found.len()).to_string();
             let mut params = vec![("cql", cql), ("limit", size.as_str()), ("expand", expand)];
@@ -200,11 +227,13 @@ impl ConfluenceConnector {
             found.extend(results.iter().filter_map(|r| ConfluencePage::from_json(r, site)));
             next = next_page(&body);
             if next.is_empty() || results.is_empty() {
-                return Ok((found, false));
+                return Ok((found, Vec::new()));
             }
             if found.len() >= limit {
+                // Au-delà d'une page de résultats coupée, la suite reprendrait trop loin : le
+                // curseur n'est sûr qu'aux frontières des pages de Confluence.
                 found.truncate(limit);
-                return Ok((found, true));
+                return Ok((found, next));
             }
         }
     }
@@ -455,6 +484,22 @@ impl Connector for ConfluenceConnector {
                 self.set_watching(id, action == "watch", site_id).await?;
                 json!({ "watching": action == "watch" })
             }
+            "search" => {
+                let query = input["query"].as_str().unwrap_or_default();
+                let limit = input["limit"].as_u64().unwrap_or(25) as usize;
+                json!(
+                    self.search_text(query, input["space"].as_str(), site_id, limit, input["after"].as_str())
+                        .await?
+                )
+            }
+            "page_body" => {
+                let id = match &input["id"] {
+                    Value::String(id) => id.clone(),
+                    Value::Number(id) => id.to_string(),
+                    _ => return Err(Error::invalid_input("id")),
+                };
+                json!(self.page_body(&id, site_id).await?)
+            }
             "test" => self.test(site_id).await?,
             other => return Err(err!(UnknownAction, other)),
         };
@@ -462,5 +507,7 @@ impl Connector for ConfluenceConnector {
     }
 }
 
+#[cfg(test)]
+mod body_tests;
 #[cfg(test)]
 mod tests;

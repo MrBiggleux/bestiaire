@@ -8,3 +8,5 @@ crates/bestiaire-logparse/fixtures
 crates/bestiaire-analysis/fixtures
 # Copie générée des données du moteur de logs (BESTIAIRE_BLESS=1 cargo test -p bestiaire-logparse).
 packages/log-render/src/builtin.json
+# Réponses de Jira et Confluence enregistrées telles quelles (tests de bestiaire-connectors).
+crates/bestiaire-connectors/fixtures

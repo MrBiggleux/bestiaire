@@ -21,7 +21,9 @@ pub enum ErrorCode {
     /// Le connecteur n'a pas de réglages ; `subject` : son identifiant.
     NotConfigurable,
     /// Paramètre absent ou invalide ; `subject` : son nom (`key`, `jql`, `since`…), `detail` :
-    /// la valeur reçue ou l'erreur de lecture.
+    /// la valeur reçue ou l'erreur de lecture. Transition Jira : `transitionId` (plus possible
+    /// depuis le statut du ticket, `detail` : l'identifiant) ou `fields` (champs obligatoires
+    /// de son écran, que le kit ne remplit pas ; `detail` : leurs identifiants).
     InvalidInput,
     /// Opération longue annulée par l'utilisateur.
     Cancelled,
@@ -70,6 +72,8 @@ pub enum ErrorCode {
     /// GitHub) ; `subject` : l'identifiant client.
     DeviceFlowDisabled,
     /* Réseau (mêmes codes que `bestiaire-net`, `subject` : le site ou l'hôte) */
+    /// Adresse illisible ou refusée ; `detail` `office365-connector` : webhook entrant d'un
+    /// connecteur Office 365 (Teams), retiré par Microsoft (passer par un webhook Workflows).
     InvalidUrl,
     /// Adresse locale ou privée refusée : pour un serveur du réseau local, cocher l'option du
     /// site (`localNetwork`).

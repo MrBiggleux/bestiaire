@@ -210,6 +210,63 @@ export interface JiraBoard {
   truncated: boolean;
 }
 
+/** Commentaire d'un ticket (actions `issue_detail`, `comments`, `comment`). */
+export interface JiraComment {
+  id: string;
+  author: { name: string; avatarUrl: string | null } | null;
+  /** Markdown (converti de l'ADF sur Cloud, du balisage wiki en auto-hébergé). */
+  body: string;
+  created: string | null;
+  updated: string | null;
+  /** `…/browse/KEY?focusedCommentId=ID`. */
+  url: string;
+}
+
+/** Une page de commentaires (`nextStartAt` : début de la suivante, `null` s'il n'y en a plus). */
+export interface JiraCommentPage {
+  comments: JiraComment[];
+  startAt: number;
+  total: number;
+  nextStartAt: number | null;
+}
+
+/** Champ obligatoire de l'écran d'une transition : signalé, jamais rempli par le kit. */
+export interface JiraTransitionField {
+  id: string;
+  name: string;
+  kind: string | null;
+}
+
+export interface JiraTransition {
+  id: string;
+  name: string;
+  to: { name: string; category: StatusCategory | (string & {}) } | null;
+  hasScreen: boolean;
+  /**
+   * Non vide : la transition échouera (`invalidInput` de sujet `fields`) ; ouvrir le ticket
+   * dans Jira.
+   */
+  requiredFields: JiraTransitionField[];
+}
+
+/** Action `issue_detail`. */
+export interface JiraIssueDetail {
+  issue: JiraIssue;
+  /** Description entière en Markdown. */
+  description: string | null;
+  comments: JiraCommentPage;
+  /** Vide en lecture anonyme. */
+  transitions: JiraTransition[];
+}
+
+/** Action `assignable_users` ; `accountId` est l'identifiant à rendre à `assign`. */
+export interface JiraUser {
+  /** `accountId` sur Cloud, identifiant de connexion (`name`) en auto-hébergé. */
+  accountId: string;
+  name: string;
+  avatarUrl: string | null;
+}
+
 export interface JiraTestResult {
   serverTitle: string | null;
   version: string | null;
@@ -241,6 +298,8 @@ export interface ConfluencePage {
   author: string | null;
   modified: string | null;
   version: number | null;
+  /** Recherche sur Cloud : extrait du texte trouvé, sans balisage. */
+  excerpt?: string;
   /** Action `changes` seulement : dernière modification faite par l'utilisateur lui-même. */
   byMe?: boolean;
 }
@@ -250,11 +309,60 @@ export interface ConfluencePageList {
   truncated: boolean;
 }
 
+/** Action `search` : `next` se rend en `after` pour la page suivante (opaque). */
+export interface ConfluencePageSearch extends ConfluencePageList {
+  next: string | null;
+}
+
+/** Action `page_body` : corps d'une page en Markdown, en lecture seule. */
+export interface ConfluencePageBody {
+  id: string;
+  siteId: string;
+  title: string;
+  kind: 'page' | 'blogpost' | (string & {});
+  url: string;
+  version: number | null;
+  spaceKey: string | null;
+  /**
+   * Markdown (GFM) : code avec son langage, panneaux en alertes `> [!NOTE]`, tableaux,
+   * cases à cocher ; une macro sans équivalent devient `` `{nom}` ``.
+   */
+  markdown: string;
+}
+
 /* --- Webhook --------------------------------------------------------------------------- */
 
-/** Résultat de l'action `post` : le statut HTTP rendu par le service, tel quel. */
+/**
+ * Résultat des actions `post` et `send` : le statut HTTP rendu par le service, tel quel. Un
+ * webhook de connecteur Office 365 (Teams, retiré) est refusé : `invalidUrl`, détail
+ * `WEBHOOK_RETIRED_TEAMS_CONNECTOR`.
+ */
 export interface WebhookResult {
   status: number;
+}
+
+/** Détail de `invalidUrl` pour un webhook entrant de connecteur Office 365 (Teams). */
+export const WEBHOOK_RETIRED_TEAMS_CONNECTOR = 'office365-connector';
+
+/** Service d'une notification (`send`) : la forme du message en dépend. */
+export type WebhookService =
+  'teams' | 'slack' | 'discord' | 'google-chat' | 'mattermost' | 'generic';
+export type WebhookLevel = 'info' | 'success' | 'warning' | 'error';
+
+/** Message de l'action `send`, textes traduits par l'application ; tout est facultatif. */
+export interface WebhookMessage {
+  level?: WebhookLevel;
+  /** Une ligne ; vide : la première ligne de `text`. */
+  title?: string;
+  text?: string;
+  facts?: { name: string; value: string }[];
+  link?: string;
+  /** Libellé du lien ; vide : son hôte. */
+  linkText?: string;
+  /** Application d'origine, dans la charge `generic`. */
+  source?: string;
+  /** Champs ajoutés à la charge `generic` (jamais à la place d'un champ commun). */
+  context?: Record<string, unknown>;
 }
 
 /* --- GitHub ---------------------------------------------------------------------------- */
@@ -332,6 +440,14 @@ export interface DeviceLogin {
 export interface DeviceLoginResult {
   account: GitHubAccount;
   check: AccountCheck;
+}
+
+/** Dépôt d'une adresse distante Git (`parseGitRemote`). */
+export interface GitRemote {
+  /** En minuscules ; port gardé pour une adresse web seulement. */
+  host: string;
+  owner: string;
+  name: string;
 }
 
 export interface RepoRef {

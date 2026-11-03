@@ -1,0 +1,13 @@
+[
+  {
+    "self": "{base}/rest/api/2/user?username=lea",
+    "key": "JIRAUSER10200",
+    "name": "lea",
+    "emailAddress": "lea@acme.test",
+    "avatarUrls": { "48x48": "{base}/secure/useravatar?avatarId=10122" },
+    "displayName": "Léa Dubois",
+    "active": true,
+    "timeZone": "Europe/Paris",
+    "locale": "fr_FR"
+  }
+]

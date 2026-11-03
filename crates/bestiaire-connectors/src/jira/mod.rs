@@ -1,12 +1,16 @@
-//! Connecteur Jira (lecture) : tickets à partir de leur clé ou de leur adresse, recherches JQL,
-//! filtres, tableaux, mentions et « mes tickets ouverts ».
+//! Connecteur Jira : tickets à partir de leur clé ou de leur adresse, recherches JQL, filtres,
+//! tableaux, mentions et « mes tickets ouverts » ; détail d'un ticket (description et
+//! commentaires en Markdown, transitions) et écritures demandées par l'utilisateur
+//! (transition, commentaire, assignation : `workflow`).
 //!
 //! Fonctionne avec Jira Cloud (e-mail + jeton d'API) et Jira Server / Data Center
 //! auto-hébergé (jeton d'accès personnel, identifiant + mot de passe, ou lecture anonyme).
 //! L'API REST v2, commune aux deux, sert pour les tickets ; la recherche passe par
 //! `/rest/api/3/search/jql` sur Cloud (l'ancienne recherche y est retirée) et
 //! `/rest/api/2/search` en auto-hébergé. Les tickets d'un écran partent en une requête
-//! (`key in (…)`), jamais un par un.
+//! (`key in (…)`), jamais un par un. Le détail et les écritures passent par la v3 sur Cloud
+//! (ADF) et la v2 en auto-hébergé (balisage wiki), convertis depuis et vers Markdown
+//! ([`crate::markup`]).
 //!
 //! Repris d'Inkoi `crates/notylus-connectors/src/jira` (d5ddf2a) et de Gitsune, branche
 //! `claude/jolly-turing-klsrc2` (2bfee43) `src-tauri/src/jira.rs` (« mes tickets ouverts »,
@@ -14,10 +18,12 @@
 
 mod board;
 mod config;
+mod detail;
 mod issue;
 mod mentions;
 mod refs;
 mod search;
+mod workflow;
 
 use std::collections::HashMap;
 use std::sync::RwLock;
@@ -29,9 +35,14 @@ use serde_json::{Value, json};
 
 pub use board::{BoardColumn, JiraBoard, JiraBoardInfo, Sprint};
 pub use config::{JiraAuth, JiraConfig, JiraSite};
+pub use detail::{
+    COMMENTS_PAGE, CommentPage, CommentQuery, JiraComment, JiraIssueDetail, JiraTransition, MAX_COMMENTS_PAGE,
+    TransitionField, rich_text_to_markdown,
+};
 pub use issue::{JiraIssue, Named, Person, Status};
 pub use refs::{key_from_url, parse_key};
 pub use search::{IssueList, JiraFilter};
+pub use workflow::JiraUser;
 
 use crate::atlassian::{Clients, Deployment, Reply, endpoint, http_error, url_belongs_to};
 use crate::error::err;
@@ -127,6 +138,48 @@ impl JiraConnector {
                         "Mentions",
                         "Tickets en cours où l'utilisateur est mentionné (description ou commentaires)",
                         json!({ "type": "object", "properties": { "siteId": site_id } }),
+                    ),
+                    ActionSpec::new(
+                        "issue_detail",
+                        "Détail d'un ticket",
+                        "Ticket, description entière en Markdown, première page de commentaires (Markdown) et transitions possibles avec leurs champs obligatoires",
+                        json!({ "type": "object", "required": ["key"], "properties": { "key": { "type": "string" }, "siteId": site_id, "commentsStartAt": { "type": "integer" }, "commentsLimit": { "type": "integer", "maximum": MAX_COMMENTS_PAGE }, "newestFirst": { "type": "boolean" } } }),
+                    ),
+                    ActionSpec::new(
+                        "comments",
+                        "Commentaires",
+                        "Une page de commentaires d'un ticket, en Markdown (`nextStartAt` pour la suivante)",
+                        json!({ "type": "object", "required": ["key"], "properties": { "key": { "type": "string" }, "siteId": site_id, "startAt": { "type": "integer" }, "limit": { "type": "integer", "maximum": MAX_COMMENTS_PAGE }, "newestFirst": { "type": "boolean" } } }),
+                    ),
+                    ActionSpec::new(
+                        "transitions",
+                        "Transitions",
+                        "Transitions possibles d'un ticket, avec les champs obligatoires de leur écran (signalés, jamais remplis)",
+                        json!({ "type": "object", "required": ["key"], "properties": { "key": { "type": "string" }, "siteId": site_id } }),
+                    ),
+                    ActionSpec::new(
+                        "transition",
+                        "Changer le statut",
+                        "Fait passer un ticket par une transition (écriture dans Jira) ; `invalidInput` de sujet `fields` si son écran exige des champs, `transitionId` si elle n'est plus possible",
+                        json!({ "type": "object", "required": ["key", "transitionId"], "properties": { "key": { "type": "string" }, "transitionId": { "type": "string" }, "siteId": site_id } }),
+                    ),
+                    ActionSpec::new(
+                        "comment",
+                        "Commenter",
+                        "Ajoute un commentaire écrit en Markdown (ADF sur Cloud, balisage wiki en auto-hébergé ; écriture dans Jira)",
+                        json!({ "type": "object", "required": ["key", "body"], "properties": { "key": { "type": "string" }, "body": { "type": "string", "description": "Markdown" }, "siteId": site_id } }),
+                    ),
+                    ActionSpec::new(
+                        "assignable_users",
+                        "Personnes assignables",
+                        "Personnes à qui le ticket peut être assigné, dont le nom contient le texte",
+                        json!({ "type": "object", "required": ["key"], "properties": { "key": { "type": "string" }, "query": { "type": "string" }, "limit": { "type": "integer", "maximum": 100 }, "siteId": site_id } }),
+                    ),
+                    ActionSpec::new(
+                        "assign",
+                        "Assigner",
+                        "Assigne le ticket (`accountId` d'`assignable_users`, `null` : personne ; écriture dans Jira)",
+                        json!({ "type": "object", "required": ["key", "accountId"], "properties": { "key": { "type": "string" }, "accountId": { "type": ["string", "null"] }, "siteId": site_id } }),
                     ),
                     ActionSpec::new(
                         "test",
@@ -429,6 +482,50 @@ impl Connector for JiraConnector {
                 json!(self.board(id, site_id).await?)
             }
             "mentions" => json!(self.mentioned(site_id).await?),
+            "issue_detail" => {
+                let key = detail::key_input(&input)?;
+                let query = CommentQuery::from_input(&input, true);
+                json!(self.issue_detail(&key, query, site_id).await?)
+            }
+            "comments" => {
+                let key = detail::key_input(&input)?;
+                json!(
+                    self.comments(&key, CommentQuery::from_input(&input, false), site_id)
+                        .await?
+                )
+            }
+            "transitions" => json!(self.transitions(&detail::key_input(&input)?, site_id).await?),
+            "transition" => {
+                let key = detail::key_input(&input)?;
+                let id = match &input["transitionId"] {
+                    Value::String(id) => id.clone(),
+                    Value::Number(id) => id.to_string(),
+                    _ => return Err(Error::invalid_input("transitionId")),
+                };
+                self.transition(&key, &id, site_id).await?;
+                Value::Null
+            }
+            "comment" => {
+                let key = detail::key_input(&input)?;
+                json!(self.comment(&key, &string("body")?, site_id).await?)
+            }
+            "assignable_users" => {
+                let key = detail::key_input(&input)?;
+                let query = input["query"].as_str().unwrap_or_default();
+                let limit = input["limit"].as_u64().unwrap_or(workflow::USERS);
+                json!(self.assignable_users(&key, query, limit, site_id).await?)
+            }
+            "assign" => {
+                let key = detail::key_input(&input)?;
+                // Absent n'est pas `null` : retirer l'assignation se demande explicitement.
+                let account = match input.get("accountId") {
+                    Some(Value::String(id)) => Some(id.as_str()),
+                    Some(Value::Null) => None,
+                    _ => return Err(Error::invalid_input("accountId")),
+                };
+                self.assign(&key, account, site_id).await?;
+                Value::Null
+            }
             "test" => self.test(site_id).await?,
             other => return Err(err!(UnknownAction, other)),
         };
@@ -436,5 +533,7 @@ impl Connector for JiraConnector {
     }
 }
 
+#[cfg(test)]
+mod detail_tests;
 #[cfg(test)]
 pub(crate) mod tests;

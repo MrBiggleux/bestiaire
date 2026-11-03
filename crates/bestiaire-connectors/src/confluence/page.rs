@@ -31,6 +31,9 @@ pub struct ConfluencePage {
     pub modified: Option<String>,
     /// Numéro de la dernière version.
     pub version: Option<u64>,
+    /// Extrait du texte où la recherche a trouvé le texte demandé (recherche sur Cloud).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub excerpt: Option<String>,
     /// Dernière modification faite par l'utilisateur connecté (action `changes` seulement).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub by_me: Option<bool>,
@@ -108,6 +111,15 @@ impl ConfluencePage {
                 .or_else(|| text(&last["when"]))
                 .or_else(|| text(&item["lastModified"])),
             version: version["number"].as_u64().or_else(|| last["number"].as_u64()),
+            excerpt: text(&item["excerpt"])
+                .map(|e| {
+                    e.replace("@@@hl@@@", "")
+                        .replace("@@@endhl@@@", "")
+                        .split_whitespace()
+                        .collect::<Vec<_>>()
+                        .join(" ")
+                })
+                .filter(|e| !e.is_empty()),
             by_me: None,
             author_ids: user_ids(if version["by"].is_object() {
                 &version["by"]

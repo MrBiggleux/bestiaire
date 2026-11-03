@@ -1,0 +1,91 @@
+{
+  "results": [
+    {
+      "content": {
+        "id": "98765",
+        "type": "page",
+        "status": "current",
+        "title": "Déploiement en production",
+        "space": {
+          "id": 98306,
+          "key": "DOC",
+          "name": "Documentation",
+          "type": "global",
+          "status": "current"
+        },
+        "version": {
+          "by": {
+            "type": "known",
+            "accountId": "712020:8a77c3d2e1f0",
+            "displayName": "Léa Dubois"
+          },
+          "when": "2026-10-28T16:30:00.000Z",
+          "number": 12
+        },
+        "_links": {
+          "webui": "/spaces/DOC/pages/98765/D%C3%A9ploiement+en+production",
+          "self": "{base}/wiki/rest/api/content/98765"
+        }
+      },
+      "title": "Déploiement en @@@hl@@@production@@@endhl@@@",
+      "excerpt": "Lancer deploy.ps1 sur chaque serveur en @@@hl@@@production@@@endhl@@@, après\nAccès aux serveurs",
+      "url": "/spaces/DOC/pages/98765/D%C3%A9ploiement+en+production",
+      "resultGlobalContainer": {
+        "title": "Documentation",
+        "displayUrl": "/spaces/DOC"
+      },
+      "breadcrumbs": [],
+      "entityType": "content",
+      "iconCssClass": "aui-icon content-type-page",
+      "lastModified": "2026-10-28T16:30:00.000Z",
+      "friendlyLastModified": "28 oct.",
+      "score": 4.12
+    },
+    {
+      "content": {
+        "id": "131074",
+        "type": "blogpost",
+        "status": "current",
+        "title": "Mise en production d'octobre",
+        "space": {
+          "key": "DOC",
+          "name": "Documentation"
+        },
+        "version": {
+          "by": {
+            "type": "known",
+            "accountId": "712020:5b10a2844c20165700ede21g",
+            "displayName": "Camille Martin"
+          },
+          "when": "2026-10-30T10:00:00.000Z",
+          "number": 1
+        },
+        "_links": {
+          "webui": "/spaces/DOC/blog/2026/10/30/131074/Mise+en+production+d+octobre"
+        }
+      },
+      "title": "Mise en @@@hl@@@production@@@endhl@@@ d'octobre",
+      "excerpt": "",
+      "url": "/spaces/DOC/blog/2026/10/30/131074",
+      "resultGlobalContainer": {
+        "title": "Documentation",
+        "displayUrl": "/spaces/DOC"
+      },
+      "entityType": "content",
+      "lastModified": "2026-10-30T10:00:00.000Z",
+      "score": 2.5
+    }
+  ],
+  "start": 0,
+  "limit": 2,
+  "size": 2,
+  "totalSize": 7,
+  "cqlQuery": "type in (page, blogpost) and (title ~ \"production\" or text ~ \"production\")",
+  "searchDuration": 61,
+  "_links": {
+    "base": "{base}/wiki",
+    "context": "/wiki",
+    "next": "/rest/api/search?next=true&cursor=_f_Mg%3D%3D_sa_WyJcdDk4NzY1Il0%3D&limit=2&cql=type+in+%28page%2C+blogpost%29",
+    "self": "{base}/wiki/rest/api/search"
+  }
+}

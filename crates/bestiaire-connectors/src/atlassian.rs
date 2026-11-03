@@ -228,10 +228,26 @@ impl Clients {
         url: Url,
         headers: &[(&'static str, &'static str)],
     ) -> Result<Reply> {
+        self.send_json(method, site, url, headers, None).await
+    }
+
+    /// Comme [`Self::send`], avec un corps JSON (écritures : commentaire, transition,
+    /// assignation). Un `POST` part une seule fois ; un `PUT` est repris comme une lecture.
+    pub async fn send_json(
+        &self,
+        method: Method,
+        site: &(dyn AtlassianSite + Sync),
+        url: Url,
+        headers: &[(&'static str, &'static str)],
+        body: Option<&Value>,
+    ) -> Result<Reply> {
         let client = self.for_site(site)?;
         let mut request = client.request(method, url).header(header::ACCEPT, "application/json");
         for (name, value) in headers {
             request = request.header(*name, *value);
+        }
+        if let Some(body) = body {
+            request = request.json(body);
         }
         let response = client
             .send_unchecked(site.auth().apply(request))

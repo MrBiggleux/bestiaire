@@ -6,7 +6,10 @@
 //!   masqués) ; [`ConnectorRegistry`] : connecteurs activés explicitement par l'utilisateur ;
 //! - [`atlassian`] : sites, identifiants et hébergement communs à Jira et Confluence (Cloud ou
 //!   Server / Data Center, **choisi par l'utilisateur**, jamais deviné d'après l'hôte) ;
-//! - [`jira`], [`confluence`], [`WebhookConnector`] ;
+//! - [`jira`] (lecture, détail, transitions, commentaires, assignation), [`confluence`]
+//!   (listes, recherche, corps des pages en Markdown), [`webhook`] (JSON libre ou notification
+//!   mise en forme pour Teams, Slack, Discord, Google Chat, Mattermost) ;
+//! - [`markup`] : Markdown ↔ ADF et balisage wiki de Jira, stockage Confluence → Markdown ;
 //! - [`github`] : github.com et GitHub Enterprise Server (jeton personnel ou connexion par
 //!   code), issues, pull requests et revue, GitHub Actions et journaux, Projects v2 ; API
 //!   typée ([`github::GitHubApi`]) ou connecteur du registre ([`GitHubConnector`]) ;
@@ -30,9 +33,10 @@ pub mod credentials;
 mod error;
 pub mod github;
 pub mod jira;
+pub mod markup;
 #[cfg(test)]
 mod testing;
-mod webhook;
+pub mod webhook;
 
 pub use confluence::ConfluenceConnector;
 pub use connector::{

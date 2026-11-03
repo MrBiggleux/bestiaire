@@ -1,0 +1,33 @@
+{
+  "parentType": "page",
+  "parentId": "98304",
+  "spaceId": "98306",
+  "ownerId": "712020:5b10a2844c20165700ede21g",
+  "lastOwnerId": null,
+  "createdAt": "2026-09-01T08:00:00.000Z",
+  "authorId": "712020:5b10a2844c20165700ede21g",
+  "position": 4,
+  "version": {
+    "number": 12,
+    "message": "",
+    "minorEdit": false,
+    "authorId": "712020:8a77c3d2e1f0",
+    "createdAt": "2026-10-28T16:30:00.000Z"
+  },
+  "body": {
+    "storage": {
+      "representation": "storage",
+      "value": "<h2>Déploiement</h2><p>Lancer <code>deploy.ps1</code> sur <strong>chaque</strong>&nbsp;serveur, après <ac:link><ri:page ri:content-title=\"Accès aux serveurs\" /></ac:link>.</p><ac:structured-macro ac:name=\"info\" ac:schema-version=\"1\" ac:macro-id=\"3f2a\"><ac:parameter ac:name=\"title\">Avant de commencer</ac:parameter><ac:rich-text-body><p>Prévenir l'astreinte.</p></ac:rich-text-body></ac:structured-macro><ac:structured-macro ac:name=\"code\" ac:schema-version=\"1\" ac:macro-id=\"77b1\"><ac:parameter ac:name=\"language\">powershell</ac:parameter><ac:plain-text-body><![CDATA[./deploy.ps1 -Env prod]]></ac:plain-text-body></ac:structured-macro><table data-layout=\"default\" ac:local-id=\"t1\"><colgroup><col style=\"width: 340.0px;\" /><col style=\"width: 340.0px;\" /></colgroup><tbody><tr><th><p><strong>Serveur</strong></p></th><th><p><strong>Rôle</strong></p></th></tr><tr><td><p>web-01</p></td><td><p>Front</p></td></tr></tbody></table><ac:structured-macro ac:name=\"roadmap-planner\" ac:schema-version=\"1\" ac:macro-id=\"9c1e\"><ac:parameter ac:name=\"source\">%7B%7D</ac:parameter></ac:structured-macro><p><ac:image ac:align=\"center\" ac:layout=\"center\" ac:alt=\"schéma\"><ri:attachment ri:filename=\"schema.png\" ri:version-at-save=\"1\" /></ac:image></p>"
+    }
+  },
+  "status": "current",
+  "title": "Déploiement en production",
+  "id": "98765",
+  "_links": {
+    "editui": "/pages/resumedraft.action?draftId=98765",
+    "webui": "/spaces/DOC/pages/98765/D%C3%A9ploiement+en+production",
+    "edituiv2": "/spaces/DOC/pages/edit-v2/98765",
+    "tinyui": "/x/zYAB",
+    "base": "{base}/wiki"
+  }
+}

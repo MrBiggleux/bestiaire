@@ -1,0 +1,9 @@
+{
+  "self": "{base}/rest/api/2/issue/58211/comment/70022",
+  "id": "70022",
+  "author": { "name": "lea", "key": "JIRAUSER10200", "displayName": "Léa Dubois", "active": true },
+  "body": "Fait, *2,3 Go* libérés.",
+  "updateAuthor": { "name": "lea", "displayName": "Léa Dubois", "active": true },
+  "created": "2026-11-02T20:41:00.000+0100",
+  "updated": "2026-11-02T20:41:00.000+0100"
+}

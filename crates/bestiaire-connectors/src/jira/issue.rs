@@ -60,7 +60,7 @@ pub struct JiraIssue {
     pub description: Option<String>,
 }
 
-fn text(value: &Value) -> Option<String> {
+pub(super) fn text(value: &Value) -> Option<String> {
     value
         .as_str()
         .map(str::trim)
@@ -75,7 +75,7 @@ fn named(value: &Value) -> Option<Named> {
     })
 }
 
-fn person(value: &Value) -> Option<Person> {
+pub(super) fn person(value: &Value) -> Option<Person> {
     Some(Person {
         name: text(&value["displayName"]).or_else(|| text(&value["name"]))?,
         avatar_url: text(&value["avatarUrls"]["48x48"]),
@@ -109,8 +109,13 @@ impl JiraIssue {
                 .as_array()
                 .map(|labels| labels.iter().filter_map(text).collect())
                 .unwrap_or_default(),
-            // L'API v2 renvoie le balisage wiki de Jira (Cloud comme auto-hébergé).
-            description: fields["description"].as_str().map(plain_text).filter(|d| !d.is_empty()),
+            // Balisage wiki (API v2) ou ADF (API v3 de Cloud, détail d'un ticket).
+            description: match &fields["description"] {
+                Value::String(wiki) => Some(plain_text(wiki)),
+                adf @ Value::Object(_) => Some(shorten(crate::markup::adf_plain_text(adf))),
+                _ => None,
+            }
+            .filter(|d| !d.is_empty()),
             key,
         })
     }
@@ -161,7 +166,11 @@ pub fn plain_text(markup: &str) -> String {
         })
         .flat_map(str::split_whitespace)
         .collect();
-    let joined = words.join(" ");
+    shorten(words.join(" "))
+}
+
+/// Coupe un aperçu trop long sur un mot, avec une ellipse.
+fn shorten(joined: String) -> String {
     if joined.chars().count() <= DESCRIPTION_LENGTH {
         return joined;
     }

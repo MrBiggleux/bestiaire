@@ -97,9 +97,56 @@ l'interface de chaque application traduit.
     puis requête relancée une fois), recherche (`/rest/api/3/search/jql` + `nextPageToken`
     sur Cloud, `/rest/api/2/search` + `startAt` en auto-hébergé), filtres, tableaux Agile,
     mentions, « mes tickets ouverts » (`my_issues`), catégorie de statut pour la couleur.
+    Détail et écritures (API v3 en ADF sur Cloud, v2 en balisage wiki en auto-hébergé,
+    convertis par `markup`) :
+    - `issue_detail` → `JiraIssueDetail` (`issue`, `description` entière en Markdown,
+      `comments` : `CommentPage`, `transitions`) en deux requêtes parallèles (ticket avec
+      `expand=transitions,transitions.fields`, commentaires) ; `comments` → une page de
+      `JiraComment` (`startAt`, `limit` ≤ 100, `newestFirst`, `nextStartAt` pour la suite) ;
+    - `transitions` → `JiraTransition` (statut d'arrivée, `hasScreen`, `requiredFields` :
+      champs obligatoires sans valeur par défaut, signalés, jamais remplis ; celles que Cloud
+      marque indisponibles sont retirées) ; `transition` (`POST`, jamais répété) : un refus est
+      expliqué par une relecture des transitions, `invalidInput` de sujet `transitionId`
+      (plus possible ; détail : son identifiant) ou `fields` (détail : les champs) ;
+    - `comment` : Markdown → ADF (Cloud) ou balisage wiki (auto-hébergé), rend le
+      `JiraComment` enregistré ;
+    - `assignable_users` → `JiraUser` (`accountId` sur Cloud, identifiant de connexion en
+      auto-hébergé ; comptes désactivés retirés) ; `assign` (`PUT`, `accountId: null` retire
+      l'assignation, un `accountId` absent est refusé) ;
+    - écritures : `accountRequired` en lecture anonyme, `X-Atlassian-Token: no-check`.
   - `confluence` : pages favorites et suivies par CQL, pages par identifiant ou adresse,
     modifications (`changes`), suivre / ne plus suivre ; manifeste `credentials_from: "jira"`.
-  - `webhook` : `POST` JSON vers l'internet public, statut rendu tel quel, jamais répété.
+    `search` : texte du titre ou du corps (`title ~ … or text ~ …`, par pertinence ; récents
+    si vide), d'un espace (`space`), une requête CQL par page (`limit` ≤ 100), `next` à
+    rendre en `after` pour la suite (`cursor` sur Cloud, `start` en auto-hébergé),
+    `excerpt` des résultats de Cloud → `PageSearch`. `page_body` → `PageBody` (titre,
+    adresse, version, clé d'espace, `markdown`), lecture seule : API v2 sur Cloud (`pages`,
+    puis `blogposts`), `/rest/api/content/{id}?expand=body.storage,version,space` en
+    auto-hébergé.
+  - `webhook` : `post` (JSON libre vers l'internet public, statut rendu tel quel, jamais
+    répété) et `send` (`WebhookService` : `teams`, `slack`, `discord`, `google-chat`,
+    `mattermost`, `generic` ; `WebhookMessage` : niveau, titre, texte, détails `Fact`, lien,
+    `source` et `context` de la charge générique) ; mises en forme reprises de Makeneko
+    (`actions/notify.rs` : carte adaptative pour un webhook Workflows de Teams, pièces jointes
+    colorées Slack / Mattermost, embed Discord, carte Google Chat, longueurs maximales) et de
+    Baku (`content` Discord, charge générique enrichie) : `webhook::payload`,
+    `parse_facts`, `retired_teams_connector` (connecteur Office 365 refusé :
+    `invalidUrl`, détail `office365-connector`). Aucun texte : le libellé d'un lien sans
+    texte est son hôte.
+  - `markup` : conversions sans réseau, par un arbre commun rendu en Markdown (GFM :
+    tableaux, cases à cocher, alertes `> [!NOTE]`) : `adf_to_markdown` / `adf_plain_text` /
+    `markdown_to_adf` (Jira Cloud), `wiki_to_markdown` / `markdown_to_wiki` (Jira
+    auto-hébergé : titres, listes imbriquées, tableaux, `{code}`, `{noformat}`, `{quote}`,
+    `{panel}`, liens, mentions `[~nom]`), `storage_to_markdown` (Confluence, lecteur XHTML
+    tolérant : entités HTML, CDATA, balises mal fermées ; macros de code avec leur langage,
+    `info` / `tip` / `note` / `warning` / `panel` et panneaux ADF en alertes, tableaux,
+    tâches, liens vers les pages, pièces jointes et espaces, `status`, `jira`, `expand`,
+    conteneurs de mise en page ; toute autre macro devient le repère opaque `` `{nom}` ``).
+    Le Markdown saisi est lu par `pulldown-cmark` (MIT, sans ses fonctions par défaut) ; un
+    retour à la ligne simple y est gardé (commentaire tapé dans une zone de texte).
+  - Aucun code d'erreur ajouté pour ces fonctions : Gitsune et Inkoi convertissent
+    `ErrorCode` par un `match` exhaustif, qu'un nouveau code casserait ; les cas propres
+    passent par un code existant et son sujet ou son détail.
   - `credentials` : secrets des réglages au trousseau (`connector:<id>:<chemin>`, chemin par
     identifiant d'élément) et `borrow_tokens` (jeton d'un site du connecteur
     `credentials_from`, seulement vers le même hôte).
@@ -204,7 +251,10 @@ cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings
 ```
 
 Les tests réseau tournent contre un faux serveur HTTP local (`TcpListener`, comme les
-connecteurs d'Inkoi) : aucun accès à internet.
+connecteurs d'Inkoi) : aucun accès à internet. Réponses de Jira (Cloud, API v3 ; Data Center,
+API v2) et de Confluence (Cloud, API v2 et recherche ; Data Center) enregistrées dans
+`crates/bestiaire-connectors/fixtures/` (données fictives, `{base}` remplacé par l'adresse du
+faux serveur ; hors Prettier).
 
 ## Paquets TypeScript
 
@@ -229,8 +279,13 @@ packages/connectors/
 
 Sans dépendance. Types du contrat de `bestiaire-connectors` (manifeste, `ConnectorErrorCode`
 et `CONNECTOR_ERROR_CODES` pour vérifier que l'application traduit chaque code, sites, tickets,
-pages) et fonctions pures : `parseJiraKey`, `jiraKeyFromUrl`, `findJiraKeys`, `compactIssue`,
-`MY_ISSUES_JQL` (repris d'Inkoi `src/lib/jira.ts`) ; `confluencePageFromUrl`,
+pages ; détail et écritures Jira : `JiraIssueDetail`, `JiraComment`, `JiraCommentPage`,
+`JiraTransition`, `JiraTransitionField`, `JiraUser` ; Confluence : `ConfluencePageSearch`,
+`ConfluencePageBody` ; webhooks : `WebhookService`, `WebhookLevel`, `WebhookMessage`) et
+fonctions pures : `parseJiraKey`, `jiraKeyFromUrl`, `findJiraKeys`, `findJiraKeyRanges`
+(clés et positions UTF-16 dans un texte), `branchJiraKey` (clé du ticket d'un nom de branche :
+`feature/SHOP-142-titre` → `SHOP-142`), `compactIssue`, `MY_ISSUES_JQL` (repris d'Inkoi
+`src/lib/jira.ts`) ; `confluencePageFromUrl`,
 `isConfluenceShortLink`, `parseConfluenceId` (Inkoi `src/lib/confluence.ts`) ;
 `normalizeBaseUrl`, `urlBelongsTo`, `suggestDeployment` (proposition d'un formulaire, jamais
 une décision), `looksLocal` ; liens vers les tickets dans un texte, repris de Gitsune
@@ -240,7 +295,8 @@ une décision), `looksLocal` ; liens vers les tickets dans un texte, repris de G
 que `github::refs` : `parseGitHubReference` (`#42`, `GH-42`, `owner/repo#42`,
 `owner/repo@sha`), `gitHubReferenceFromUrl` (issue, PR, commit, exécution et job Actions,
 hôtes des comptes), `findGitHubReferences`, `formatGitHubReference`, `gitHubReferenceUrl`,
-`parseRepoRef`, `isCommitSha`. GitHub Advanced Security : `SecurityAlert`,
+`parseRepoRef`, `isCommitSha`, `parseGitRemote` (hôte, propriétaire et nom d'une adresse
+distante Git : https, ssh, scp `git@hôte:o/r.git`, GitHub Enterprise ; `GitRemote`). GitHub Advanced Security : `SecurityAlert`,
 `CodeScanningAlert`, `AlertInstance`, `AlertQuery`, `AlertUpdate`, `SarifReceipt`,
 `SarifStatus`.
 

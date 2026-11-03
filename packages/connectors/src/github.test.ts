@@ -6,6 +6,7 @@ import {
   gitHubReferenceUrl,
   isCommitSha,
   parseGitHubReference,
+  parseGitRemote,
   parseRepoRef,
 } from './github';
 import { CONNECTOR_ERROR_CODES } from './types';
@@ -25,6 +26,46 @@ describe('références GitHub', () => {
     expect(parseRepoRef(' MrBiggleux/bestiaire.git ')).toEqual(repo('MrBiggleux', 'bestiaire'));
     for (const bad of ['bestiaire', 'a/b/c', 'a/..', '../b', 'a/b") { x }', 'a/', '/b'])
       expect(parseRepoRef(bad), bad).toBeNull();
+  });
+
+  it('adresses distantes Git', () => {
+    const remote = (host: string, owner: string, name: string) => ({ host, owner, name });
+    expect(parseGitRemote('https://github.com/contoso/shop.git')).toEqual(
+      remote('github.com', 'contoso', 'shop'),
+    );
+    expect(parseGitRemote(' https://lea:ghp_secret@GitHub.com/contoso/shop/ ')).toEqual(
+      remote('github.com', 'contoso', 'shop'),
+    );
+    expect(parseGitRemote('git@github.com:contoso/shop.git')).toEqual(
+      remote('github.com', 'contoso', 'shop'),
+    );
+    expect(parseGitRemote('ssh://git@ghe.acme.fr:2222/plateforme/api.git')).toEqual(
+      remote('ghe.acme.fr', 'plateforme', 'api'),
+    );
+    expect(parseGitRemote('https://ghe.acme.fr:8443/plateforme/api')).toEqual(
+      remote('ghe.acme.fr:8443', 'plateforme', 'api'),
+    );
+    expect(parseGitRemote('ssh://git@ssh.github.com:443/contoso/shop.git')).toEqual(
+      remote('github.com', 'contoso', 'shop'),
+    );
+    expect(parseGitRemote('git+ssh://git@github.com/contoso/my.repo.git')).toEqual(
+      remote('github.com', 'contoso', 'my.repo'),
+    );
+    expect(parseGitRemote('git://github.com/contoso/shop')).toEqual(
+      remote('github.com', 'contoso', 'shop'),
+    );
+    for (const bad of [
+      '',
+      'C:\\depots\\shop',
+      'C:/depots/shop',
+      '/srv/git/shop.git',
+      '../shop',
+      'file:///srv/git/o/r.git',
+      'https://github.com/contoso',
+      'https://gitlab.com/groupe/sous-groupe/projet.git',
+      'ftp://github.com/o/r',
+    ])
+      expect(parseGitRemote(bad), bad).toBeNull();
   });
 
   it('références écrites', () => {

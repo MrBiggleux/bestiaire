@@ -1,0 +1,168 @@
+{
+  "expand": "renderedFields,names,schema,operations,editmeta,changelog,versionedRepresentations,customfield_10010.requestTypePractice",
+  "id": "10421",
+  "self": "{base}/rest/api/3/issue/10421",
+  "key": "SHOP-142",
+  "transitions": [
+    {
+      "id": "21",
+      "name": "En cours",
+      "to": {
+        "self": "{base}/rest/api/3/status/3",
+        "description": "",
+        "iconUrl": "{base}/images/icons/statuses/inprogress.png",
+        "name": "En cours",
+        "id": "3",
+        "statusCategory": { "self": "{base}/rest/api/3/statuscategory/4", "id": 4, "key": "indeterminate", "colorName": "yellow", "name": "En cours" }
+      },
+      "hasScreen": false,
+      "isGlobal": true,
+      "isInitial": false,
+      "isAvailable": true,
+      "isConditional": false,
+      "fields": {},
+      "isLooped": false
+    },
+    {
+      "id": "31",
+      "name": "Terminé",
+      "to": {
+        "self": "{base}/rest/api/3/status/10001",
+        "description": "",
+        "iconUrl": "{base}/",
+        "name": "Terminé",
+        "id": "10001",
+        "statusCategory": { "self": "{base}/rest/api/3/statuscategory/3", "id": 3, "key": "done", "colorName": "green", "name": "Terminé" }
+      },
+      "hasScreen": true,
+      "isGlobal": true,
+      "isInitial": false,
+      "isAvailable": true,
+      "isConditional": false,
+      "fields": {
+        "resolution": {
+          "required": true,
+          "schema": { "type": "resolution", "system": "resolution" },
+          "name": "Résolution",
+          "key": "resolution",
+          "hasDefaultValue": false,
+          "operations": ["set"],
+          "allowedValues": [
+            { "self": "{base}/rest/api/3/resolution/10000", "id": "10000", "name": "Fait" },
+            { "self": "{base}/rest/api/3/resolution/10001", "id": "10001", "name": "Ne sera pas fait" }
+          ]
+        },
+        "comment": {
+          "required": false,
+          "schema": { "type": "comments-page", "system": "comment" },
+          "name": "Commentaire",
+          "key": "comment",
+          "hasDefaultValue": false,
+          "operations": ["add"]
+        },
+        "priority": {
+          "required": true,
+          "schema": { "type": "priority", "system": "priority" },
+          "name": "Priorité",
+          "key": "priority",
+          "hasDefaultValue": true,
+          "operations": ["set"]
+        }
+      },
+      "isLooped": false
+    },
+    {
+      "id": "41",
+      "name": "Rejeter",
+      "to": { "name": "Rejeté", "id": "10002", "statusCategory": { "id": 3, "key": "done", "name": "Terminé" } },
+      "hasScreen": false,
+      "isGlobal": false,
+      "isInitial": false,
+      "isAvailable": false,
+      "isConditional": true,
+      "isLooped": false
+    }
+  ],
+  "fields": {
+    "summary": "La pagination des commandes saute une page",
+    "issuetype": {
+      "self": "{base}/rest/api/3/issuetype/10004",
+      "id": "10004",
+      "description": "Un problème qui empêche le fonctionnement du produit.",
+      "iconUrl": "{base}/rest/api/2/universal_avatar/view/type/issuetype/avatar/10303?size=medium",
+      "name": "Bug",
+      "subtask": false,
+      "avatarId": 10303,
+      "hierarchyLevel": 0
+    },
+    "project": { "self": "{base}/rest/api/3/project/10002", "id": "10002", "key": "SHOP", "name": "Boutique", "projectTypeKey": "software", "simplified": false },
+    "created": "2026-10-20T09:14:02.113+0200",
+    "updated": "2026-10-30T17:41:55.874+0100",
+    "duedate": "2026-11-07",
+    "resolution": null,
+    "labels": ["api", "pagination"],
+    "priority": { "self": "{base}/rest/api/3/priority/2", "iconUrl": "{base}/images/icons/priorities/high.svg", "name": "High", "id": "2" },
+    "status": {
+      "self": "{base}/rest/api/3/status/10000",
+      "description": "",
+      "iconUrl": "{base}/",
+      "name": "À faire",
+      "id": "10000",
+      "statusCategory": { "self": "{base}/rest/api/3/statuscategory/2", "id": 2, "key": "new", "colorName": "blue-gray", "name": "À faire" }
+    },
+    "assignee": {
+      "self": "{base}/rest/api/3/user?accountId=712020%3A5b10a2844c20165700ede21g",
+      "accountId": "712020:5b10a2844c20165700ede21g",
+      "avatarUrls": { "48x48": "https://avatar-management.example/avatars/camille/48.png", "24x24": "https://avatar-management.example/avatars/camille/24.png" },
+      "displayName": "Camille Martin",
+      "active": true,
+      "timeZone": "Europe/Paris",
+      "accountType": "atlassian"
+    },
+    "reporter": {
+      "accountId": "712020:8a77c3d2e1f0",
+      "avatarUrls": { "48x48": "https://avatar-management.example/avatars/lea/48.png" },
+      "displayName": "Léa Dubois",
+      "active": true,
+      "accountType": "atlassian"
+    },
+    "description": {
+      "type": "doc",
+      "version": 1,
+      "content": [
+        {
+          "type": "paragraph",
+          "content": [
+            { "type": "text", "text": "Sur " },
+            { "type": "text", "text": "/api/orders?page=2", "marks": [{ "type": "code" }] },
+            { "type": "text", "text": ", la " },
+            { "type": "text", "text": "troisième", "marks": [{ "type": "strong" }] },
+            { "type": "text", "text": " page est renvoyée. Signalé par " },
+            { "type": "mention", "attrs": { "id": "712020:8a77c3d2e1f0", "text": "@Léa Dubois", "accessLevel": "" } },
+            { "type": "text", "text": "." }
+          ]
+        },
+        { "type": "heading", "attrs": { "level": 3 }, "content": [{ "type": "text", "text": "Reproduire" }] },
+        {
+          "type": "orderedList",
+          "attrs": { "order": 1 },
+          "content": [
+            { "type": "listItem", "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "Créer 45 commandes" }] }] },
+            { "type": "listItem", "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "Demander la page 2 (20 par page)" }] }] }
+          ]
+        },
+        { "type": "codeBlock", "attrs": { "language": "csharp" }, "content": [{ "type": "text", "text": "var skip = page * size; // devrait être (page - 1) * size" }] },
+        {
+          "type": "panel",
+          "attrs": { "panelType": "info" },
+          "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "Voir aussi " }, { "type": "inlineCard", "attrs": { "url": "https://github.com/contoso/shop/pull/318" } }] }]
+        },
+        {
+          "type": "mediaSingle",
+          "attrs": { "layout": "center", "width": 760, "widthType": "pixel" },
+          "content": [{ "type": "media", "attrs": { "width": 1520, "alt": "capture.png", "id": "7d3a2f1e-0b2c-4f4e-9a8b-5c6d7e8f9a0b", "collection": "", "type": "file", "height": 812 } }]
+        }
+      ]
+    }
+  }
+}

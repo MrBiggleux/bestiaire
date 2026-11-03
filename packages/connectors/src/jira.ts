@@ -39,6 +39,63 @@ export function findJiraKeys(text: string): string[] {
   return found;
 }
 
+/** Clé citée dans un texte : position en unités UTF-16 (comme `String#slice`), `end` exclu. */
+export interface JiraKeyRange {
+  key: string;
+  start: number;
+  end: number;
+}
+
+/**
+ * Clés citées dans un texte avec leur position (soulignement dans un éditeur, liens dans un
+ * message), dans l'ordre et doublons compris. Même règle que `findJiraKeys`.
+ */
+export function findJiraKeyRanges(text: string): JiraKeyRange[] {
+  const out: JiraKeyRange[] = [];
+  for (const match of text.matchAll(/(?<![\w-])([A-Z][A-Z0-9_]*-\d+)(?![\w-]|\.\w)/g))
+    out.push({ key: match[1], start: match.index, end: match.index + match[1].length });
+  return out;
+}
+
+/** Mots de type de branche : `fix-12` est une branche de correction, pas le ticket `FIX-12`. */
+const BRANCH_WORDS = new Set([
+  'feature',
+  'feat',
+  'fix',
+  'bugfix',
+  'hotfix',
+  'release',
+  'chore',
+  'docs',
+  'refactor',
+  'test',
+  'build',
+  'ci',
+  'wip',
+  'v',
+]);
+
+/**
+ * Clé du ticket d'un nom de branche : `feature/SHOP-142-pagination`, `SHOP-142`,
+ * `shop-142_pagination`, `users/lea/OPS-7.correctif` → la clé en majuscules ; le premier
+ * segment (entre `/`) qui commence par une clé l'emporte. En minuscules, une clé n'est
+ * reconnue que suivie de `-`, `_` ou de la fin (`release-1.2` est une version), jamais un mot
+ * de type de branche (`fix-12`).
+ */
+export function branchJiraKey(branch: string | null | undefined): string | null {
+  if (!branch) return null;
+  for (const segment of branch.trim().split('/')) {
+    const upper = /^([A-Z][A-Z0-9_]*-\d+)(?=$|[-_.])/.exec(segment);
+    if (upper) return upper[1];
+    const lower = /^([A-Za-z][A-Za-z0-9_]*)-(\d+)(?=$|[-_])/.exec(segment);
+    if (lower && !BRANCH_WORDS.has(lower[1].toLowerCase())) {
+      const key = parseJiraKey(`${lower[1]}-${lower[2]}`);
+      if (key) return key;
+    }
+  }
+  return null;
+}
+
 /** JQL de « Mes tickets ouverts » (action `my_issues`) : assignés, pas terminés. */
 export const MY_ISSUES_JQL =
   'assignee = currentUser() AND statusCategory != Done ORDER BY updated DESC';

@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { compactIssue, findJiraKeys, jiraKeyFromUrl, parseJiraKey } from './jira';
+import {
+  branchJiraKey,
+  compactIssue,
+  findJiraKeyRanges,
+  findJiraKeys,
+  jiraKeyFromUrl,
+  parseJiraKey,
+} from './jira';
 import type { JiraIssue } from './types';
 
 describe('références Jira', () => {
@@ -31,6 +38,40 @@ describe('références Jira', () => {
       findJiraKeys('PAY-12 : corrige PAY-7 (voir OPS-3, PAY-12) ; pas utf-8 ni lib-2.0 ni X-1y'),
     ).toEqual(['PAY-12', 'PAY-7', 'OPS-3']);
     expect(findJiraKeys('fichier ABC-1.txt, branche feature/ABC-2-titre')).toEqual([]);
+  });
+
+  it('clés citées avec leur position', () => {
+    const text = 'é PAY-12 corrige PAY-7 et PAY-12, pas utf-8 ni ABC-1.txt';
+    const ranges = findJiraKeyRanges(text);
+    expect(ranges).toEqual([
+      { key: 'PAY-12', start: 2, end: 8 },
+      { key: 'PAY-7', start: 17, end: 22 },
+      { key: 'PAY-12', start: 26, end: 32 },
+    ]);
+    for (const { key, start, end } of ranges) expect(text.slice(start, end)).toBe(key);
+    // Unités UTF-16 : un émoji compte pour deux.
+    expect(findJiraKeyRanges('🚀 OPS-3')).toEqual([{ key: 'OPS-3', start: 3, end: 8 }]);
+    expect(findJiraKeyRanges('')).toEqual([]);
+  });
+
+  it('clé du ticket d’une branche', () => {
+    expect(branchJiraKey('feature/SHOP-142-pagination')).toBe('SHOP-142');
+    expect(branchJiraKey('SHOP-142')).toBe('SHOP-142');
+    expect(branchJiraKey('shop-142_pagination')).toBe('SHOP-142');
+    expect(branchJiraKey('users/lea/OPS-7.correctif')).toBe('OPS-7');
+    expect(branchJiraKey('bugfix/MY_PROJ-9')).toBe('MY_PROJ-9');
+    for (const none of [
+      null,
+      undefined,
+      '',
+      'main',
+      'release-1.2',
+      'fix-12-null',
+      'hotfix/v-2',
+      'feature/pagination-SHOP-142',
+      'feature/SHOP-x',
+    ])
+      expect(branchJiraKey(none), String(none)).toBeNull();
   });
 
   it('ticket réduit pour les listes', () => {
