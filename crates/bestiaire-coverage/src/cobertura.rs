@@ -383,4 +383,50 @@ mod tests {
         assert_eq!(format_rate(1.0), "1");
         assert_eq!(format_rate(0.0), "0");
     }
+
+    /// Même rapport et même texte que `packages/coverage/src/export.test.ts` (`toCobertura`).
+    #[test]
+    fn texte_exact_partage_avec_le_paquet() {
+        let mut builder = ReportBuilder::default();
+        builder.line("/src/App/A.cs", Some("App"), LineCoverage::new(1, 1));
+        builder.line(
+            "/src/App/A.cs",
+            Some("App"),
+            LineCoverage::new(2, 3).with_branches(1, 2),
+        );
+        builder.line("/src/App/A.cs", Some("App"), LineCoverage::new(3, 0));
+        builder.line("/web/b&c.ts", None, LineCoverage::new(7, 2));
+        let expected = r#"<?xml version="1.0" encoding="utf-8"?>
+<coverage line-rate="0.75" branch-rate="0.5" version="1.9" timestamp="1793731429" lines-covered="3" lines-valid="4" branches-covered="1" branches-valid="2">
+  <sources>
+    <source>/</source>
+  </sources>
+  <packages>
+    <package name="App" line-rate="0.6667" branch-rate="0.5" complexity="0">
+      <classes>
+        <class name="A" filename="/src/App/A.cs" line-rate="0.6667" branch-rate="0.5" complexity="0">
+          <methods />
+          <lines>
+            <line number="1" hits="1" branch="False" />
+            <line number="2" hits="3" branch="True" condition-coverage="50% (1/2)" />
+            <line number="3" hits="0" branch="False" />
+          </lines>
+        </class>
+      </classes>
+    </package>
+    <package name="default" line-rate="1" branch-rate="1" complexity="0">
+      <classes>
+        <class name="b&amp;c" filename="/web/b&amp;c.ts" line-rate="1" branch-rate="1" complexity="0">
+          <methods />
+          <lines>
+            <line number="7" hits="2" branch="False" />
+          </lines>
+        </class>
+      </classes>
+    </package>
+  </packages>
+</coverage>
+"#;
+        assert_eq!(write(&builder.finish(), Some("/"), 1_793_731_429), expected);
+    }
 }

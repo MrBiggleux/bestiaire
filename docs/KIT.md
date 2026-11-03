@@ -532,7 +532,10 @@ Sans dépendance. Types du contrat de `bestiaire-coverage` (`CoverageErrorCode` 
 mêmes lectures que le Rust : `lineStatus`, `fileTotals`, `reportTotals`, `addTotals`,
 `lineRate`, `branchRate`, `mergeReports` (comme `CoverageReport::merge`), `findLine`
 (dichotomie) ; `compareRows(key, descending)` trie les lignes d'un panneau (`name`, `lines`,
-`branches`, `uncovered` ; sans branche : après les autres).
+`branches`, `uncovered` ; sans branche : après les autres). Sans repasser par le moteur (le
+rapport est déjà dans l'interface) : `toCobertura(report, source, timestamp)` donne le même texte
+que `cobertura::write` (vérifié des deux côtés), `diffCoverage(report, changes)` le même résultat
+que `diff::diff_coverage`, `normalizePath` comme `normalize_path`, `escapeXml`, `formatRate`.
 
 ### `@bestiaire/ai`
 

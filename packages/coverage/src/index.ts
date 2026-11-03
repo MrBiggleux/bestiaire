@@ -2,6 +2,7 @@
 // crate `bestiaire-coverage` (rapports, lignes, branches, diff), état des lignes, totaux, fusion
 // et tri des fichiers. Fonctions pures, sans React ni texte.
 
+export { diffCoverage, escapeXml, formatRate, normalizePath, toCobertura } from './export';
 export {
   addTotals,
   branchRate,
