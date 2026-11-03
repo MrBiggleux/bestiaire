@@ -3,7 +3,7 @@
  * dans le tag, releases retenues, fichiers utiles. Module sans entrée-sortie, partagé par
  * scripts/recuperer-releases.mjs et ses tests.
  */
-import { comparerVersions, decrireFichier } from './fichiers.mjs';
+import { comparerVersions, decrireFichiers } from './fichiers.mjs';
 
 /**
  * Version d'un tag : `v0.3.0`, `0.3.0`, `loggy-v0.1.0` (release-please avec composant),
@@ -14,9 +14,15 @@ export function versionDepuisTag(tag) {
   return trouve ? trouve[1] : null;
 }
 
-/** Fichiers d'une release à proposer (installateurs), sans signatures ni latest.json. */
+/**
+ * Fichiers d'une release à recopier : les installateurs et la signature `<installateur>.sig`
+ * de chacun (vérifiée par le programme de mise à jour des applications), sans latest.json ni
+ * signature orpheline (`*.app.tar.gz.sig`).
+ */
 export function fichiersUtiles(release) {
-  return (release.assets ?? []).filter((asset) => decrireFichier(asset.name) !== null);
+  const assets = release.assets ?? [];
+  const retenus = new Set(decrireFichiers(assets.map((asset) => asset.name)).map((f) => f.chemin));
+  return assets.filter((asset) => retenus.has(asset.name));
 }
 
 /**
@@ -30,6 +36,7 @@ export function choisirReleases(releases, max) {
     if (release.draft) continue;
     const version = versionDepuisTag(release.tag_name);
     if (!version || parVersion.has(version)) continue;
+    // Une signature ne vient qu'avec son installateur : aucun fichier retenu, aucun installateur.
     if (fichiersUtiles(release).length === 0) continue;
     parVersion.set(version, { version, release });
   }

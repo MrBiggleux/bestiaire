@@ -12,8 +12,9 @@
  *   sont privés : sans jeton, leurs releases sont introuvables).
  * - Versions : les `--versions` plus récentes (3 par défaut, variable `MAX_VERSIONS`), dont
  *   toujours la dernière version finale ; les plus anciennes sont retirées du dossier.
- * - Fichiers : seuls les installateurs (voir scripts/lib/fichiers.mjs) ; un fichier déjà
- *   présent avec la même taille n'est pas retéléchargé. Le texte de la release, nettoyé
+ * - Fichiers : les installateurs et leurs signatures `<installateur>.sig` (voir
+ *   scripts/lib/fichiers.mjs) ; un fichier déjà présent avec la même taille n'est pas
+ *   retéléchargé. Le texte de la release, nettoyé
  *   (scripts/lib/releases.mjs, `nettoyerNotes`), devient `notes.md`.
  * - Notes de version : celles de toutes les releases publiées, dans `<application>/historique.json`.
  *
@@ -136,7 +137,11 @@ async function synchroniserVersion(depot, dossierVersion, release, version) {
   for (const asset of assets) {
     const destination = path.join(dossierVersion, asset.name);
     if ((await tailleDe(destination)) === asset.size) continue;
-    console.log(`  ↓ ${asset.name} (${(asset.size / 1e6).toFixed(1)} Mo)`);
+    const taille =
+      asset.size < 1e5
+        ? `${(asset.size / 1e3).toFixed(1)} ko`
+        : `${(asset.size / 1e6).toFixed(1)} Mo`;
+    console.log(`  ↓ ${asset.name} (${taille})`);
     await telecharger(depot, asset, destination);
     telecharges++;
   }

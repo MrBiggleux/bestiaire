@@ -16,6 +16,7 @@
  *         notes.md            notes de version (facultatif)
  *       historique.json       notes de toutes les releases (recuperer-releases.mjs, facultatif)
  *         <installateurs>     noms produits par Tauri, ou rangés dans windows/, macos/, linux/
+ *         <installateur>.sig  signature minisign (facultatif) : entrée `nature: "signature"`
  *     manifeste.json          produit par ce script
  *
  * Les empreintes SHA-256 d'un fichier inchangé (même taille, même date) sont reprises du
@@ -30,7 +31,7 @@ import {
   MOTIF_VERSION,
   comparerFichiers,
   comparerVersions,
-  decrireFichier,
+  decrireFichiers,
 } from './lib/fichiers.mjs';
 
 const racineProjet = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -116,6 +117,7 @@ async function main() {
 
   const connues = await empreintesConnues();
   let total = 0;
+  let signatures = 0;
   let relus = 0;
 
   for (const app of (await sousDossiers(dossier)).sort()) {
@@ -130,9 +132,9 @@ async function main() {
       const dossierVersion = path.join(dossier, app, version);
       const fichiers = [];
       let derniere = 0;
-      for (const relatif of await fichiersDe(dossierVersion)) {
-        const description = decrireFichier(relatif);
-        if (!description) continue;
+      for (const { chemin: relatif, description } of decrireFichiers(
+        await fichiersDe(dossierVersion),
+      )) {
         const absolu = path.join(dossierVersion, relatif);
         const infos = await stat(absolu);
         const chemin = `${app}/${version}/${relatif}`;
@@ -155,7 +157,9 @@ async function main() {
       }
       if (fichiers.length === 0) continue;
       fichiers.sort(comparerFichiers);
-      total += fichiers.length;
+      const nbSignatures = fichiers.filter((f) => f.nature === 'signature').length;
+      total += fichiers.length - nbSignatures;
+      signatures += nbSignatures;
 
       const cheminNotes = path.join(dossierVersion, 'notes.md');
       const notes = (await existe(cheminNotes))
@@ -184,7 +188,7 @@ async function main() {
   await writeFile(sortie, `${JSON.stringify(manifeste, null, 2)}\n`);
   const apps = Object.keys(manifeste.applications);
   console.log(
-    `Manifeste : ${total} fichier(s), ${apps.length} application(s)${apps.length ? ` (${apps.join(', ')})` : ''}` +
+    `Manifeste : ${total} fichier(s), ${signatures} signature(s), ${apps.length} application(s)${apps.length ? ` (${apps.join(', ')})` : ''}` +
       `, ${relus} empreinte(s) calculée(s) → ${path.relative(process.cwd(), sortie) || sortie}`,
   );
 }
