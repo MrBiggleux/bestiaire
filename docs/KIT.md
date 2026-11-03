@@ -468,7 +468,9 @@ Repris de Loginu (`src/lib/syntax.ts`, `spans.ts`, `text.ts`, niveaux de `rules.
 - Composants sans état : `<SyntaxText text ranges enabled onPathClick>` (classes `syn-*`,
   `<mark>` pour les résultats ; sans `onPathClick`, rendu identique à celui de Loginu) et
   `<LogLines rows onPathClick rowHeight syntax follow label>` (lignes virtualisées, couleurs
-  ANSI ou syntaxe, teinte par niveau, emplacements activables à la souris et au clavier).
+  ANSI ou syntaxe, teinte par niveau, emplacements activables à la souris et au clavier ;
+  sans `follow`, la ligne en haut de l'écran y reste quand des lignes disparaissent au début
+  d'une sortie bornée, retrouvée par identité avec `shiftedIndex`).
 - `log-render.css`, à importer par l'application (chemin du sous-module) : tout est sous
   `.bl-log`, uniquement des variables du thème (`--text`, `--text-muted`, `--error`, `--warn`,
   `--info`, `--debug`, `--syn-*` facultatives, `--ansi-black` … `--ansi-bright-white`).

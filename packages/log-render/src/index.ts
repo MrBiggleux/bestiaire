@@ -19,6 +19,7 @@ export {
   type LevelTone,
 } from './levels';
 export { findLocations, type PathLocation } from './locations';
+export { shiftedIndex } from './anchor';
 export { LogLines, type LogLine, type LogLinesProps } from './LogLines';
 export {
   BUILD_PROFILES,

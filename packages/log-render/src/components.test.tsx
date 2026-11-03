@@ -1,5 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
+import { shiftedIndex } from './anchor';
 import { LogLines } from './LogLines';
 import { BUILD_PROFILES, BUILTIN_PROFILES } from './profiles';
 import { SyntaxText } from './SyntaxText';
@@ -39,6 +40,15 @@ describe('composants', () => {
     expect(html).toContain('class="log-line tone-error"');
     expect(html).toContain('title="src/a.ts:3:7"');
     expect(html).toContain('<span class="ansi-fg-1">rouge</span>');
+  });
+
+  it('retrouvent une ligne remontée par des lignes retirées au début', () => {
+    const rows = [{ text: 'a' }, { text: 'b' }, { text: 'c' }, { text: 'd' }];
+    const [, , c] = rows;
+    expect(shiftedIndex(rows.slice(2), c, 2)).toBe(0);
+    expect(shiftedIndex(rows, c, 2)).toBe(2);
+    expect(shiftedIndex(rows.slice(3), c, 2)).toBe(-1);
+    expect(shiftedIndex([], c, 2)).toBe(-1);
   });
 
   it('exposent les profils du moteur', () => {

@@ -1,11 +1,12 @@
 import { useVirtualizer } from '@tanstack/react-virtual';
-import { memo, useCallback, useEffect, useMemo, useRef } from 'react';
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import type { AnsiSpan } from './ansi';
 import { levelTone } from './levels';
 import { findLocations, type PathLocation } from './locations';
 import { ansiPieces, syntaxPieces } from './segments';
 import { highlightSyntax } from './syntax';
 import { renderPieces } from './renderPieces';
+import { shiftedIndex } from './anchor';
 import type { Range16 } from './types';
 
 /** Une ligne de sortie (build, tâche, console de débogage) ou un évènement de log. */
@@ -28,7 +29,11 @@ export interface LogLinesProps {
   rowHeight?: number;
   /** Coloration syntaxique des lignes sans couleurs ANSI. */
   syntax?: boolean;
-  /** Reste en bas quand des lignes arrivent (sortie en cours). */
+  /**
+   * Reste en bas quand des lignes arrivent (sortie en cours). Sinon, la ligne en haut de l'écran
+   * y reste quand des lignes disparaissent au début (sortie bornée) : les lignes gardent leur
+   * identité d'un rendu à l'autre (`rows` est une nouvelle liste des mêmes objets).
+   */
   follow?: boolean;
   /** Lignes rendues au-delà de la zone visible, de chaque côté. */
   overscan?: number;
@@ -110,9 +115,30 @@ export function LogLines({
     if (follow && rows.length > 0) virtualizer.scrollToIndex(rows.length - 1, { align: 'end' });
   }, [follow, rows.length, virtualizer]);
 
+  // Sans suivi, la ligne en haut de l'écran (l'ancre) y reste quand des lignes disparaissent
+  // au début. Astuce React : `useLayoutEffect` corrige le défilement avant que le navigateur ne
+  // peigne, donc sans saut visible.
+  const anchor = useRef<{ row: LogLine; index: number } | null>(null);
+  const remember = useCallback(() => {
+    const element = scroller.current;
+    if (!element) return;
+    const index = Math.floor(element.scrollTop / rowHeight);
+    anchor.current = rows[index] ? { row: rows[index], index } : null;
+  }, [rows, rowHeight]);
+  useLayoutEffect(() => {
+    const element = scroller.current;
+    const kept = anchor.current;
+    if (!follow && element && kept && rows[kept.index] !== kept.row) {
+      const index = shiftedIndex(rows, kept.row, kept.index);
+      if (index >= 0) element.scrollTop += (index - kept.index) * rowHeight;
+    }
+    remember();
+  }, [rows, follow, rowHeight, remember]);
+
   return (
     <div
       ref={scroller}
+      onScroll={remember}
       className={className ? `bl-log log-lines ${className}` : 'bl-log log-lines'}
     >
       <div
