@@ -63,7 +63,15 @@ aussi le code partagé des applications (le « kit », voir la dernière section
   les tickets), `@bestiaire/analysis` (types de `bestiaire-analysis`, sévérités, suites
   CodeQL, regroupement des résultats), `@bestiaire/coverage` (types de `bestiaire-coverage`,
   état des lignes, totaux, fusion, tri), `@bestiaire/ai` (contrat de `bestiaire-ai`, catalogue des
-  modèles, masquage, conversation). Motifs et niveaux écrits une fois en Rust ;
+  modèles, masquage, conversation), `@bestiaire/ef` (repris de Datanuki : modèle neutre du
+  schéma `DbTable` / `DbColumn` / `DbRelation` / `DbRoutine` / `DbProvider`, EDMX d'EF 6, code
+  EF Core ; `@xmldom/xmldom` en dépendance paire), `@bestiaire/diagram` (diagrammes
+  entité-relation repris de Datanuki : disposition, alignement, SVG, écarts, tables d'un EDMX,
+  pile annuler / rétablir ; le canevas sans store viendra ensuite). Un paquet en importe un
+  autre par son nom (`paths` et `alias` des configurations de `packages/`). Dépendances des
+  paquets en `peerDependencies`, installées par l'application (et en `devDependencies` ici pour
+  les tests). Après un changement de `@bestiaire/ef`, le faire valider par EF lui-même :
+  `tools/edmx-check` et `tools/efcore-check` (.NET 8, section `@bestiaire/ef` de docs/KIT.md). Motifs et niveaux écrits une fois en Rust ;
   `packages/log-render/src/builtin.json` en est la copie générée (`BESTIAIRE_BLESS=1 cargo test -p bestiaire-logparse`).
   Le site n'en dépend pas : son build et ses tests ne les lisent pas.
 - Consommés par les applications en sous-module `vendor/bestiaire` (dépendances Cargo `path`,

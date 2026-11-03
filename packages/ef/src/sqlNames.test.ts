@@ -1,0 +1,36 @@
+import { describe, expect, it } from 'vitest';
+import { qualifiedName, quoteIdent } from './sqlNames';
+
+// Repris de Datanuki (`src/lib/sql/ident.test.ts`, sans `selectTop`, resté dans Datanuki).
+describe('quoteIdent', () => {
+  it('guillemets seulement si nécessaire', () => {
+    expect(quoteIdent('postgres', 'orders')).toBe('orders');
+    expect(quoteIdent('postgres', 'Orders')).toBe('"Orders"');
+    expect(quoteIdent('oracle', 'EMPLOYEES')).toBe('EMPLOYEES');
+    expect(quoteIdent('oracle', 'Employees')).toBe('"Employees"');
+    expect(quoteIdent('sql-server', 'Order Details')).toBe('[Order Details]');
+    expect(quoteIdent('sqlite', 'a"b')).toBe('"a""b"');
+    expect(quoteIdent('mysql', 'order details')).toBe('`order details`');
+    expect(quoteIdent('mariadb', 'a`b')).toBe('`a``b`');
+    expect(quoteIdent('mysql', 'Orders')).toBe('Orders');
+  });
+
+  it('mots réservés toujours entre délimiteurs', () => {
+    expect(quoteIdent('sql-server', 'Exists')).toBe('[Exists]');
+    expect(quoteIdent('sql-server', 'Key')).toBe('[Key]');
+    expect(quoteIdent('oracle', 'LEVEL')).toBe('"LEVEL"');
+    expect(quoteIdent('postgres', 'user')).toBe('"user"');
+    expect(quoteIdent('mysql', 'range')).toBe('`range`');
+    expect(quoteIdent('sql-server', 'Existing')).toBe('Existing');
+  });
+
+  it('noms qualifiés', () => {
+    expect(qualifiedName('sqlite', { schema: 'main', name: 'orders' })).toBe('orders');
+    expect(qualifiedName('duckdb', { schema: 'main', name: 'ventes' })).toBe('ventes');
+    expect(qualifiedName('mysql', { schema: 'boutique', name: 'orders' })).toBe('boutique.orders');
+    expect(qualifiedName('sql-server', { schema: 'dbo', name: 'Orders' })).toBe('dbo.Orders');
+    // Salesforce : objets sans schéma ni délimiteurs.
+    expect(qualifiedName('salesforce', { schema: 'Salesforce', name: 'Account' })).toBe('Account');
+    expect(quoteIdent('salesforce', 'Group')).toBe('Group');
+  });
+});

@@ -1,0 +1,13 @@
+{
+  "name": "@bestiaire/ef",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Entity Framework de la suite Bestiaire côté interface : modèle neutre du schéma, EDMX d'EF 6 (génération, mise à jour, diagrammes du concepteur, refactorisation, modèles T4), code EF Core comme dotnet ef dbcontext scaffold",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "peerDependencies": {
+    "@xmldom/xmldom": "^0.9.12"
+  }
+}

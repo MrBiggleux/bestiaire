@@ -1,0 +1,10 @@
+{
+  "name": "@bestiaire/diagram",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Diagrammes entité-relation de la suite Bestiaire : dimensions et disposition des tables, tracé des relations, alignement, image SVG, écarts avec la base, tables d'un EDMX, pile annuler / rétablir",
+  "exports": {
+    ".": "./src/index.ts"
+  }
+}

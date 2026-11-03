@@ -34,6 +34,12 @@ packages/
                       totaux, fusion, tri
   ai/                 @bestiaire/ai : types de bestiaire-ai, catalogue des modèles, masquage,
                       lecture des réponses, conversation
+  ef/                 @bestiaire/ef : modèle neutre du schéma, EDMX d'EF 6, code EF Core
+  diagram/            @bestiaire/diagram : diagrammes entité-relation (disposition,
+                      alignement, SVG, écarts, tables d'un EDMX, annuler / rétablir)
+tools/
+  edmx-check/         .NET 8 : EDMX de @bestiaire/ef validés par Entity Framework 6
+  efcore-check/       .NET 8 : code de @bestiaire/ef compilé et exécuté par EF Core 8
 ```
 
 Le site reste à la racine et ne dépend ni de `crates/` ni de `packages/` : son build
@@ -478,8 +484,16 @@ packages/connectors/
   src/*.test.ts       tests (Vitest)
 ```
 
-- Dépendances en `peerDependencies` seulement (React…) : c'est l'application qui les installe.
-  Ne jamais lancer `npm install` dans `vendor/bestiaire` (deux React dans le même bundle).
+- Dépendances en `peerDependencies` seulement (React, `@xmldom/xmldom`…) : c'est l'application
+  qui les installe, dans ses `dependencies`, à une version compatible. Le kit les met dans les
+  `devDependencies` de la racine pour ses propres tests et types (`npm run kit:test`). Un
+  module importé depuis `vendor/bestiaire/packages/…` est résolu en remontant les dossiers
+  jusqu'au `node_modules` de l'application. Ne jamais lancer `npm install` dans
+  `vendor/bestiaire` (deux React dans le même bundle). Toute dépendance d'un paquet figure
+  aussi dans `docs/licenses.md` de l'application qui l'embarque.
+- Un paquet en importe un autre par son nom (`@bestiaire/diagram` depuis `@bestiaire/ef`),
+  résolu par le même alias que dans les applications (`paths` de `packages/tsconfig.json`,
+  `alias` de `packages/vitest.config.ts`) ; jamais de chemin relatif d'un paquet à l'autre.
 - Pas de couleur en dur (variables CSS des thèmes de l'application), pas de texte en dur
   (textes passés en props ou clés de traduction), aucune dépendance vers une application.
 - Le code doit passer les réglages TypeScript les plus stricts de la suite : l'application
@@ -558,6 +572,104 @@ pures :
 - conversation : `emptyReply`, `applyEvent` (réponse construite au fil du flux, sans
   modifier l'ancienne), `pendingToolCalls`, `replyMessage`, `toolResultsMessage`,
   `userMessage`, `messageText`.
+
+### `@bestiaire/ef`
+
+Repris de Datanuki (`src/lib/edmx/`, `src/lib/efcore/`, `tools/`, 1ceb776 ; décision 19 de
+l'ADR 0018 de Baku) ; dépendance `@xmldom/xmldom` ^0.9.12 (MIT, pair) et `@bestiaire/diagram`
+(échelle des diagrammes du concepteur). Aucun texte traduit : changements, notes et erreurs
+sont des codes.
+
+- **Modèle neutre du schéma** (`schema.ts`), que chaque application remplit avec ses propres
+  types : `DbProvider` (`sqlite`, `postgres`, `sql-server`, `oracle`, `mysql`, `mariadb`,
+  `duckdb`, `salesforce` ; `DB_PROVIDERS`), `DbColumn` (`name`, `dataType` écrit par la base,
+  `nullable`, `primaryKey`, `default`, `autoIncrement`, `comment`), `DbTable` (`schema`,
+  `name`, `kind` : `table` / `view`, `columns`), `DbRelation` (clé étrangère : `name`, `schema`,
+  `table`, `columns`, `refSchema`, `refTable`, `refColumns`), `DbRoutine` (`kind` :
+  `function` / `procedure`, `parameters` : `DbRoutineParameter` avec `DbParameterMode`,
+  `returns`, `columns` des lignes renvoyées). Datanuki : mêmes formes que `ColumnInfo`,
+  `Relation`, `RoutineParameter` et `Provider` de son moteur.
+- **EF 6 (EDMX v3)** : `generateEdmx(tables, relations, options, positions, routines)`,
+  `updateEdmx` (comme « Mettre à jour le modèle à partir de la base de données » de Visual
+  Studio : le modèle de stockage régénéré, seules les différences reportées au modèle
+  conceptuel, renommages gardés ; `target` / `mirror` pour un diagramme du concepteur),
+  lectures `edmxTables`, `edmxRoutines`, `edmxOptions`, `edmxSummary` (texte compact pour les
+  aides IA), `designerDiagrams` et `edmxDiagram` (dans l'EDMX ou son fichier
+  `.edmx.diagram`, positions à l'échelle `DESIGNER_SCALE`) ; `EdmxChange` / `EdmxChangeKind`
+  décrivent chaque changement. `EF_PROVIDERS` : fournisseur ADO.NET et jeton du manifeste par
+  base. Noms et types : `identifier`, `singular`, `plural`, `unique`, `storeType`,
+  `storeTypeFor` (noms du manifeste de Npgsql, `nvarchar(max)`), `conceptualType`,
+  `isIdentity`, `keyColumns`. Refactorisation du modèle conceptuel (`applyModelChanges`,
+  `checkModelChange`, `MODEL_CHANGE_KINDS`, `parseModelChanges` pour une réponse d'IA) :
+  renommages suivis dans les références, les correspondances et les diagrammes. Modèles T4
+  officiels « EF 6.x DbContext Generator » (`t4Templates`, fichiers `.tt` de dotnet/ef6tools,
+  MIT, importés par `?raw` : l'application fournit `vite/client`). EDMX refusé : `EdmxError`
+  (`code` : `edmxUnreadable`, détail du message de l'analyseur, `edmxNotV3`,
+  `edmxIncomplete`), de la forme `{ code, subject?, detail? }` des erreurs de la suite.
+- **EF Core** : `scaffoldEfCore(tables, relations, routines, options)` écrit ce que
+  `dotnet ef dbcontext scaffold` produirait (une classe par table ou vue, contexte en Fluent
+  API, vues sans clé, navigations nommées d'après les clés étrangères, `HasPrincipalKey`), plus
+  les fonctions et procédures en méthodes du contexte (requêtes interpolées, donc
+  paramétrées) ; `EfCoreFile`, `EfCoreNote` (`EfCoreNoteKind`), `EFCORE_PROVIDERS` (paquet
+  NuGet et méthode `Use…`). Types CLR par base : `clrType`, `propertyType` ; identifiants C# :
+  `csIdentifier`, `pascal`, `csString`. Le commentaire `/// <summary>` des méthodes des
+  fonctions et procédures reste en français (code produit, comme dans Datanuki).
+- Noms SQL (repris de Datanuki `src/lib/sql/ident.ts`) : `quoteIdent`, `qualifiedName`,
+  `isReserved`.
+
+**Validation par Entity Framework** (SDK .NET 8, en local ; pas de job dans la CI du kit) :
+après un changement de l'EDMX ou du code EF Core, depuis la racine du dépôt,
+
+```sh
+BESTIAIRE_EDMX_SAMPLES=/tmp/edmx BESTIAIRE_EFCORE_SAMPLES=/tmp/efcore npm run kit:test -- packages/ef
+dotnet run --project tools/edmx-check -- /tmp/edmx/*.edmx
+dotnet run --project tools/efcore-check -p:Generated=/tmp/efcore/sqlserver -- sql-server
+dotnet run --project tools/efcore-check -p:Generated=/tmp/efcore/postgres -- postgres
+dotnet run --project tools/efcore-check -p:Generated=/tmp/efcore/mysql -- mysql
+```
+
+(`tools/*/README.md` : types d'un fournisseur, exécution sur une vraie base PostgreSQL.)
+
+### `@bestiaire/diagram`
+
+Sans dépendance. Diagrammes entité-relation, fonctions pures reprises de Datanuki
+(`src/lib/diagram/`, pile de `src/store/diagramHistory.ts`, 1ceb776) :
+
+- dimensions et disposition : `NODE_WIDTH`, `HEADER_HEIGHT`, `ROW_HEIGHT`, `MAX_ROWS`,
+  `nodeHeight`, `shownHeight`, `rowCenter`, `autoLayout(nodes, edges)` (colonnes selon le plus
+  long chemin de clés étrangères, barycentre des parents, colonne trop haute coupée),
+  `relationPath` (courbe d'une colonne à l'autre, boucle par la droite), `bounds` ;
+- `align(boxes, alignment)` / `canAlign` / `ALIGNMENTS` (bords, centres, répartition) ;
+- `diagramSvg(nodes, edges, palette, icons, measure)` : image SVG autonome (pattes d'oie),
+  couleurs déjà résolues passées par l'application (`ExportPalette`), `ellipsize` ;
+- `validationIssues` (écarts d'un diagramme d'EDMX avec la base, dans l'ordre de lecture) et
+  `centeredView` ;
+- `mergeEdmxNodes` (tables d'un diagramme reflétant un EDMX : positions gardées, nouvelles
+  tables à leur position du concepteur) et `diagramEntries` (diagrammes groupés par EDMX) ;
+- pile annuler / rétablir sans store : `recordStep`, `undoStep`, `redoStep`, `mapSteps`,
+  `emptyStacks`, `HISTORY_LIMIT` (l'application garde les piles où elle veut) ;
+- `DiagramNode` (`schema`, `name`, `kind`, `x`, `y`).
+
+**Étape suivante : le canevas entité-relation sans store.** Prévu par l'ADR 0018 de Baku, pas
+encore extrait : la vue de Datanuki (`DiagramView.tsx`, `DiagramNodeView.tsx`, `NodeBody.tsx`)
+lit encore ses stores (sessions, diagrammes, évènements du schéma, glisser depuis
+l'arborescence). Il faudra :
+
+- un composant `<ErCanvas>` contrôlé : tables (`DiagramNode` + colonnes affichées), relations,
+  sélection, vue (`View`) et positions en props ; déplacement, sélection au rectangle,
+  sélection multiple, tracé d'une relation en glissant une colonne, suppression, menus
+  contextuels rendus par des fonctions de rappel ;
+- textes (titres, infobulles, « + n colonnes ») et icônes passés par l'application, couleurs
+  par variables CSS du thème (feuille `diagram.css` sous une classe racine, comme
+  `log-render.css`) ;
+- l'infrastructure de vue de Baku : déplacement et zoom, dessin des seules tables visibles,
+  clavier d'une table à l'autre, vue en liste accessible, `@dagrejs/dagre` dans un worker
+  (dépendance paire à ajouter, MIT) ;
+- les raccourcis et l'historique restent à l'application (`recordStep` à la fin d'un
+  déplacement) ; dépendance paire `react`, tests des fonctions de calcul (géométrie du
+  rectangle, cible d'un dépôt) comme les autres paquets ;
+- Datanuki branché sur ce canevas sans changer son comportement (puis il gagne le clavier et
+  la vue en liste de Baku), Baku pour les diagrammes de classes (#54) et d'EF.
 
 ### `@bestiaire/log-render`
 

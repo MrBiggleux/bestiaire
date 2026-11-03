@@ -16,3 +16,6 @@ packages/ai/src/catalog.json
 crates/bestiaire-ai/fixtures
 # Réponses de Jira et Confluence enregistrées telles quelles (tests de bestiaire-connectors).
 crates/bestiaire-connectors/fixtures
+# Sorties de dotnet build des outils de validation d'Entity Framework.
+tools/*/bin
+tools/*/obj

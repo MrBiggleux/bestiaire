@@ -20,3 +20,7 @@ Thumbs.db
 
 # Rust (espace de travail des crates partagés)
 target/
+
+# Outils .NET de validation (tools/) : sorties de dotnet build
+tools/*/bin/
+tools/*/obj/

@@ -16,7 +16,9 @@
     "moduleDetection": "force",
     "allowImportingTsExtensions": true,
     "noEmit": true,
-    "skipLibCheck": true
+    "skipLibCheck": true,
+    // Un paquet en importe un autre par son nom, comme dans les applications.
+    "paths": { "@bestiaire/*": ["./*/src/index.ts"] }
   },
   "include": ["vitest.config.ts", "*/src", "*/tests"]
 }
