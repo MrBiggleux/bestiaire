@@ -61,6 +61,36 @@ l'interface de chaque application traduit.
   `invalidUrl`, `blocked`, `timeout`, `network`, `tokenRejected`, `forbidden`, `notFound`,
   `rateLimited`, `api` (sur le modèle de Gitsune, `check_status` / `net_error`).
 
+  **Adresse refusée (`blocked`).** Le refus dit ce qui a été obtenu, sans affaiblir la
+  protection : sujet = l'hôte refusé (nom demandé, ou adresse IP écrite en clair ; un
+  connecteur peut le remplacer par le nom du site), détail = chaque adresse refusée suivie
+  d'une espace et du code de sa catégorie, séparées par `; ` :
+
+  ```text
+  198.18.0.12 benchmark; 10.1.2.3 private
+  ```
+
+  Même forme pour une adresse IP en clair refusée par `ssrf::check_url` (`127.0.0.1 loopback`),
+  une redirection et un nom dont la résolution ne rend que des adresses non publiques
+  (`ssrf::keep_public`, chaque adresse une seule fois, dans l'ordre de la résolution). Une
+  résolution sans aucune adresse garde la chaîne des causes en détail. Les codes de catégorie
+  (`ssrf::AddressCategory::code`, stables, en kebab-case) sont à traduire par l'application :
+
+  | Code           | Plages                                       | Cas fréquent                                 |
+  | -------------- | -------------------------------------------- | -------------------------------------------- |
+  | `loopback`     | `127.0.0.0/8`, `::1`                         | l'ordinateur lui-même (`localhost`)          |
+  | `private`      | `10/8`, `172.16/12`, `192.168/16` (RFC 1918) | serveur du réseau local                      |
+  | `link-local`   | `169.254.0.0/16`, `fe80::/10`                | métadonnées d'un hébergeur cloud             |
+  | `shared`       | `100.64.0.0/10` (CGNAT, RFC 6598)            | VPN ou proxy d'entreprise (Tailscale…)       |
+  | `benchmark`    | `198.18.0.0/15` (RFC 2544)                   | « faux DNS » d'un proxy (Zscaler, Netskope…) |
+  | `unique-local` | `fc00::/7`                                   | réseau local IPv6                            |
+  | `reserved`     | nulle, diffusion, documentation, `240/4`…    | adresse non routable                         |
+
+  Côté interface, `parseBlockedAddresses` de `@bestiaire/connectors` lit ce détail ; pour toutes
+  ces catégories, l'application peut proposer l'option « réseau local » du site
+  (`localNetwork` d'un site, `allow_local_network()` d'un client), seule levée de la
+  protection, toujours choisie par l'utilisateur.
+
 - **`bestiaire-logparse`** (repris de Loginu `crates/loginu-core`, 0239938) : des octets aux
   évènements découpés en colonnes, sans fichier suivi ni état global (Loginu garde ses vues,
   ses flux réseau et sa barre de progression). `LineDecoder::new(&config)` puis `push(&octets)`
@@ -424,7 +454,10 @@ hôtes des comptes), `findGitHubReferences`, `formatGitHubReference`, `gitHubRef
 `parseRepoRef`, `isCommitSha`, `parseGitRemote` (hôte, propriétaire et nom d'une adresse
 distante Git : https, ssh, scp `git@hôte:o/r.git`, GitHub Enterprise ; `GitRemote`). GitHub Advanced Security : `SecurityAlert`,
 `CodeScanningAlert`, `AlertInstance`, `AlertQuery`, `AlertUpdate`, `SarifReceipt`,
-`SarifStatus`.
+`SarifStatus`. Adresses refusées : `parseBlockedAddresses(detail)` lit le détail d'une
+erreur `blocked` (`198.18.0.12 benchmark; 10.1.2.3 private`) en `BlockedAddress[]`
+(`{ ip, category }`, `[]` pour une autre forme ; catégorie inconnue lue `reserved`),
+`BLOCKED_CATEGORIES` pour vérifier que l'application traduit chaque `BlockedCategory`.
 
 ### `@bestiaire/analysis`
 

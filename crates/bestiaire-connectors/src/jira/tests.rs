@@ -653,6 +653,8 @@ async fn a_local_server_must_be_declared() {
         .unwrap_err();
     assert_eq!(error.code, ErrorCode::Blocked);
     assert_eq!(error.subject.as_deref(), Some("Interne"));
+    // Adresse refusée et sa catégorie, gardées pour l'interface (docs/KIT.md).
+    assert_eq!(error.detail.as_deref(), Some("127.0.0.1 loopback"));
     assert!(seen.lock().unwrap().is_empty(), "aucune requête ne doit partir");
 
     // Déclaré sur le réseau local par l'utilisateur : joint.

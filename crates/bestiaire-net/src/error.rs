@@ -209,12 +209,23 @@ pub async fn check_status(response: reqwest::Response) -> Result<reqwest::Respon
     Err(Error::new(code).subject(host).detail(detail))
 }
 
-/// Erreur structurée d'un échec de transport (délai, connexion, adresse refusée…).
+/// Erreur structurée d'un échec de transport (délai, connexion, adresse refusée…). Un refus
+/// de la protection contre la SSRF garde l'hôte refusé en sujet et ses adresses en détail
+/// ([`crate::ssrf::refused_detail`]).
 pub fn net_error(e: reqwest::Error) -> Error {
     let host = e.url().and_then(|u| u.host_str()).unwrap_or_default().to_owned();
-    let code = if crate::ssrf::is_blocked(&e) {
-        ErrorCode::Blocked
-    } else if let Some(inner) = own_error(&e) {
+    if let Some(blocked) = crate::ssrf::blocked_cause(&e) {
+        let mut error = blocked.to_error();
+        if error.subject.is_none() {
+            error = error.subject(host);
+        }
+        return match error.detail {
+            Some(_) => error,
+            // Résolution sans aucune adresse : la chaîne des causes reste le seul indice.
+            None => error.detail(chain(&e)),
+        };
+    }
+    let code = if let Some(inner) = own_error(&e) {
         // Refus de la politique de redirection (trop de redirections…).
         inner.code
     } else if e.is_timeout() {

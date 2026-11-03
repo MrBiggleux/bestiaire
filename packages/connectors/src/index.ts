@@ -1,7 +1,7 @@
 // Connecteurs de la suite Bestiaire côté interface (docs/KIT.md) : types du contrat du crate
 // `bestiaire-connectors`, reconnaissance des clés et adresses Jira / Confluence, références
-// GitHub, liens vers les tickets dans les textes (règles de Gitsune). Fonctions pures, sans
-// React ni texte.
+// GitHub, liens vers les tickets dans les textes (règles de Gitsune), adresses d'une erreur
+// `blocked`. Fonctions pures, sans React ni texte.
 
 export {
   atlassianDate,
@@ -10,6 +10,12 @@ export {
   suggestDeployment,
   urlBelongsTo,
 } from './atlassian';
+export {
+  BLOCKED_CATEGORIES,
+  parseBlockedAddresses,
+  type BlockedAddress,
+  type BlockedCategory,
+} from './blocked';
 export {
   confluencePageFromUrl,
   isConfluencePageUrl,

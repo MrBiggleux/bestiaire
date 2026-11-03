@@ -322,6 +322,7 @@ async fn ssrf_adresse_ip_locale_refusee() {
     let e = client.send(client.get(format!("{base}/a"))).await.unwrap_err();
     assert_eq!(e.code, ErrorCode::Blocked);
     assert_eq!(e.subject.as_deref(), Some("127.0.0.1"));
+    assert_eq!(e.detail.as_deref(), Some("127.0.0.1 loopback"));
     assert_eq!(hits(&seen), 0, "aucune requête ne doit partir");
 }
 
@@ -336,6 +337,12 @@ async fn ssrf_nom_local_refuse_a_la_resolution() {
         .unwrap_err();
     assert_eq!(e.code, ErrorCode::Blocked, "{e}");
     assert_eq!(e.subject.as_deref(), Some("localhost"));
+    // Adresses obtenues et leur catégorie (`127.0.0.1 loopback`, `::1 loopback` selon le poste).
+    let detail = e.detail.unwrap_or_default();
+    assert!(!detail.is_empty(), "adresses refusées en détail");
+    for part in detail.split("; ") {
+        assert!(part.ends_with(" loopback"), "{detail}");
+    }
     assert_eq!(hits(&seen), 0);
 }
 
@@ -366,6 +373,8 @@ async fn ssrf_redirections_reverifiees() {
         .await
         .unwrap_err();
     assert_eq!(e.code, ErrorCode::Blocked, "{e}");
+    assert_eq!(e.subject.as_deref(), Some("127.0.0.1"));
+    assert_eq!(e.detail.as_deref(), Some("127.0.0.1 loopback"));
     assert_eq!(hits(&seen), 1);
 
     // Redirection vers un nom local : refusée à la résolution.
@@ -378,6 +387,8 @@ async fn ssrf_redirections_reverifiees() {
         .await
         .unwrap_err();
     assert_eq!(e.code, ErrorCode::Blocked, "{e}");
+    assert_eq!(e.subject.as_deref(), Some("localhost"));
+    assert!(e.detail.unwrap_or_default().contains("loopback"));
     assert_eq!(hits(&target_seen), 0, "la cible locale ne doit jamais être jointe");
 }
 
