@@ -46,11 +46,15 @@ aussi le code partagé des applications (le « kit », voir la dernière section
   d'analyse des logs repris de Loginu, profils de build, ANSI), `bestiaire-connectors`
   (Jira, Confluence, webhooks repris d'Inkoi ; hébergement Cloud / Server choisi par
   l'utilisateur, réseau local sur déclaration du site, erreurs codées ; GitHub repris de
-  Gitsune : jeton personnel ou connexion par code, PR, revue, Actions, projets). Paquets
-  TypeScript `packages/*` (`@bestiaire/*`, sources seulement, `packages/tsconfig.json`,
-  `packages/vitest.config.ts`) : `@bestiaire/log-render` (rendu des logs),
+  Gitsune : jeton personnel ou connexion par code, PR, revue, Actions, projets ; alertes
+  code scanning et envoi SARIF repris de Makeneko), `bestiaire-analysis` (SARIF, lignes de
+  commande CodeQL, scanners et API Web de SonarQube / SonarCloud, repris de Makeneko ;
+  réponses enregistrées dans `fixtures/`). Paquets TypeScript `packages/*` (`@bestiaire/*`,
+  sources seulement, `packages/tsconfig.json`, `packages/vitest.config.ts`) :
+  `@bestiaire/log-render` (rendu des logs),
   `@bestiaire/connectors` (types du contrat, clés et adresses, références GitHub, liens vers
-  les tickets). Motifs et niveaux écrits une fois en Rust ;
+  les tickets), `@bestiaire/analysis` (types de `bestiaire-analysis`, sévérités, suites
+  CodeQL, regroupement des résultats). Motifs et niveaux écrits une fois en Rust ;
   `packages/log-render/src/builtin.json` en est la copie générée (`BESTIAIRE_BLESS=1 cargo test -p bestiaire-logparse`).
   Le site n'en dépend pas : son build et ses tests ne les lisent pas.
 - Consommés par les applications en sous-module `vendor/bestiaire` (dépendances Cargo `path`,

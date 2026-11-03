@@ -1,0 +1,21 @@
+{
+  "paging": { "pageIndex": 3, "pageSize": 500, "total": 1203 },
+  "issues": [
+    {
+      "key": "AZJ9x0c1V2b3N4m5L6kJ",
+      "rule": "typescript:S6582",
+      "component": "acme-web:src/app/users/user-card.component.ts",
+      "project": "acme-web",
+      "line": 14,
+      "textRange": { "startLine": 14, "endLine": 15, "startOffset": 8, "endOffset": 30 },
+      "flows": [],
+      "status": "OPEN",
+      "message": "Prefer using an optional chain expression instead, as it's more concise and easier to read.",
+      "creationDate": "2026-10-30T08:00:00+0100",
+      "updateDate": "2026-10-30T08:00:00+0100",
+      "impacts": [{ "softwareQuality": "MAINTAINABILITY", "severity": "MEDIUM" }],
+      "issueStatus": "OPEN"
+    }
+  ],
+  "components": []
+}

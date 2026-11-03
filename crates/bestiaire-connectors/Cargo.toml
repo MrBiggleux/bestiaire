@@ -9,8 +9,11 @@ rust-version.workspace = true
 
 [dependencies]
 async-trait = "0.1"
+# Fichier SARIF envoyé vers code scanning de GitHub : compressé en gzip, encodé en base64.
+base64 = "0.23"
 bestiaire-net.workspace = true
 bestiaire-secrets.workspace = true
+flate2 = "1"
 futures-util = { version = "0.3", default-features = false, features = ["std"] }
 serde.workspace = true
 serde_json.workspace = true

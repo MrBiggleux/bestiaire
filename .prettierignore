@@ -4,5 +4,7 @@ package-lock.json
 public/telechargements
 target
 crates/bestiaire-logparse/fixtures
+# Fichiers SARIF et réponses de SonarQube enregistrés tels quels (bestiaire-analysis).
+crates/bestiaire-analysis/fixtures
 # Copie générée des données du moteur de logs (BESTIAIRE_BLESS=1 cargo test -p bestiaire-logparse).
 packages/log-render/src/builtin.json

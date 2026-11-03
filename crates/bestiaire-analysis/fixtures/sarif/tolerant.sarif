@@ -1,0 +1,28 @@
+{
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": { "driver": { "name": "Outil maison", "version": 3, "rules": "pas une liste" } },
+      "results": [
+        "pas un résultat",
+        {
+          "ruleId": "MAISON001",
+          "level": "fatal",
+          "kind": "fail",
+          "message": { "text": "Valeur {0} lue depuis {1} sans contrôle.", "arguments": ["mot de passe", "config.ini"] },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": { "uri": "file:///C:/sources/app/Config%20Loader.cs" },
+                "region": { "startLine": "14", "endColumn": -3 }
+              }
+            }
+          ],
+          "suppressions": [{ "kind": "inSource", "status": "underReview" }]
+        },
+        { "ruleId": "MAISON002", "kind": "pass", "message": { "markdown": "Contrôle **réussi** \\[sans lien\\]" } }
+      ]
+    },
+    { "tool": "illisible", "results": null }
+  ]
+}

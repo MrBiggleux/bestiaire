@@ -841,3 +841,198 @@ async fn connector_accounts_and_references() {
     let ids: Vec<&str> = github.manifest().actions.iter().map(|a| a.id.as_str()).collect();
     assert!(ids.contains(&"job_log") && ids.contains(&"login_start") && ids.contains(&"move_project_item"));
 }
+
+#[tokio::test]
+async fn code_scanning_alerts_pages_and_states() {
+    let alert = |number: u64| {
+        json!({
+            "number": number, "state": "open", "html_url": format!("https://ghe/acme/api/security/code-scanning/{number}"),
+            "created_at": "2026-10-01T10:00:00Z", "updated_at": "2026-10-02T10:00:00Z",
+            "rule": { "id": "cs/sql-injection", "name": "cs/sql-injection", "severity": "error",
+                      "security_severity_level": "high", "description": "SQL query built from user-controlled sources",
+                      "tags": ["security", "external/cwe/cwe-089"] },
+            "tool": { "name": "CodeQL", "version": "2.19.3", "guid": null },
+            "most_recent_instance": {
+                "ref": "refs/heads/main", "analysis_key": ".github/workflows/codeql.yml:analyze",
+                "category": "/language:csharp", "environment": "{}", "state": "open", "commit_sha": "acb5820",
+                "message": { "text": "This query depends on this ASP.NET Core MVC action method parameter." },
+                "location": { "path": "Controllers/UsersController.cs", "start_line": 42, "end_line": 42,
+                              "start_column": 47, "end_column": 52 },
+                "classifications": []
+            }
+        })
+    };
+    let full_page: Vec<Value> = (1..=100).map(alert).collect();
+    let (base, seen) = serve(vec![
+        (
+            "GET /api/v3/repos/acme/api/code-scanning/alerts*page=2&",
+            200,
+            json!([alert(101)]),
+        ),
+        (
+            "GET /api/v3/repos/acme/api/code-scanning/alerts?",
+            200,
+            Value::Array(full_page),
+        ),
+        (
+            "GET /api/v3/repos/acme/api/secret-scanning/alerts",
+            404,
+            json!({ "message": "Secret scanning is disabled on this repository." }),
+        ),
+        (
+            "GET /api/v3/repos/acme/api/code-scanning/alerts/7/instances",
+            200,
+            json!([alert(7)["most_recent_instance"]]),
+        ),
+        ("GET /api/v3/repos/acme/api/code-scanning/alerts/7", 200, alert(7)),
+        ("PATCH /api/v3/repos/acme/api/code-scanning/alerts/7", 200, alert(7)),
+    ])
+    .await;
+    let query = AlertQuery {
+        reference: Some("refs/heads/main".into()),
+        tool_name: Some("CodeQL".into()),
+        ..AlertQuery::default()
+    };
+    let list = api()
+        .code_scanning_alerts(&account(&base), &repo(), &query)
+        .await
+        .unwrap();
+    assert_eq!(list.items.len(), 101);
+    assert!(!list.truncated);
+    let first = &list.items[0];
+    assert_eq!(first.severity, AlertSeverity::High);
+    assert_eq!(first.rule.id, "cs/sql-injection");
+    let instance = first.most_recent_instance.as_ref().unwrap();
+    assert_eq!(instance.category.as_deref(), Some("/language:csharp"));
+    assert_eq!(instance.environment, None);
+    assert_eq!(instance.location.as_ref().unwrap().start_line, Some(42));
+    assert_eq!(first.created_at, 1_790_848_800);
+    let sent = requests(&seen);
+    assert!(
+        sent[0].starts_with(
+            "GET /api/v3/repos/acme/api/code-scanning/alerts?state=open&per_page=100&page=1&ref=refs%2Fheads%2Fmain&tool_name=CodeQL "
+        ),
+        "{}",
+        sent[0]
+    );
+    assert!(sent[1].contains("&page=2&"), "{}", sent[1]);
+
+    // Fonction désactivée : 404 rendu tel quel (sujet : le dépôt).
+    let disabled = api()
+        .security_alerts(
+            &account(&base),
+            &repo(),
+            AlertKind::SecretScanning,
+            &AlertQuery::default(),
+        )
+        .await
+        .unwrap_err();
+    assert_eq!(disabled.code, ErrorCode::NotFound);
+    assert_eq!(disabled.subject.as_deref(), Some("acme/api"));
+    // Plafond de pages atteint : liste tronquée.
+    let capped = api()
+        .security_alerts(
+            &account(&base),
+            &repo(),
+            AlertKind::CodeScanning,
+            &AlertQuery {
+                max_pages: Some(1),
+                ..AlertQuery::default()
+            },
+        )
+        .await
+        .unwrap();
+    assert_eq!(capped.items.len(), 100);
+    assert!(capped.truncated);
+    assert_eq!(capped.items[0].location, "Controllers/UsersController.cs:42");
+
+    let detail = api().code_scanning_alert(&account(&base), &repo(), 7).await.unwrap();
+    assert_eq!(detail.number, 7);
+    let instances = api()
+        .code_scanning_instances(&account(&base), &repo(), 7, Some("refs/heads/main"))
+        .await
+        .unwrap();
+    assert_eq!(instances[0].reference, "refs/heads/main");
+
+    let update = AlertUpdate {
+        state: "dismissed".into(),
+        dismissed_reason: Some(DismissReason::FalsePositive),
+        dismissed_comment: Some("Paramètre validé en amont".into()),
+    };
+    api()
+        .update_code_scanning_alert(&account(&base), &repo(), 7, &update)
+        .await
+        .unwrap();
+    let patch = requests(&seen).into_iter().find(|r| r.starts_with("PATCH")).unwrap();
+    let body: Value = serde_json::from_str(patch.split(" | ").nth(2).unwrap()).unwrap();
+    assert_eq!(
+        body,
+        json!({ "state": "dismissed", "dismissed_reason": "false positive", "dismissed_comment": "Paramètre validé en amont" })
+    );
+    let missing_reason = AlertUpdate {
+        state: "dismissed".into(),
+        dismissed_reason: None,
+        dismissed_comment: None,
+    };
+    assert_eq!(
+        api()
+            .update_code_scanning_alert(&account(&base), &repo(), 7, &missing_reason)
+            .await
+            .unwrap_err(),
+        Error::invalid_input("dismissedReason")
+    );
+}
+
+#[tokio::test]
+async fn sarif_upload_and_status() {
+    let (base, seen) = serve(vec![
+        (
+            "POST /api/v3/repos/acme/api/code-scanning/sarifs",
+            202,
+            json!({ "id": "47177e22-5596-11eb-80a1-c1e54ef945c6", "url": "{base}/api/v3/repos/acme/api/code-scanning/sarifs/47177e22" }),
+        ),
+        (
+            "GET /api/v3/repos/acme/api/code-scanning/sarifs/47177e22",
+            200,
+            json!({ "processing_status": "failed", "analyses_url": null, "errors": ["Invalid SARIF: missing runs"] }),
+        ),
+    ])
+    .await;
+    let upload = SarifUpload {
+        commit_sha: "4b6472266afd7b471e86085a6659e8c7f2b119da".into(),
+        reference: "refs/heads/main".into(),
+        sarif: b"{\"runs\":[]}".to_vec(),
+        tool_name: Some("Baku".into()),
+        ..SarifUpload::default()
+    };
+    let receipt = api().upload_sarif(&account(&base), &repo(), &upload).await.unwrap();
+    assert_eq!(receipt.id, "47177e22-5596-11eb-80a1-c1e54ef945c6");
+    let post = &requests(&seen)[0];
+    assert!(
+        post.contains(r#""commit_sha":"4b6472266afd7b471e86085a6659e8c7f2b119da","ref":"refs/heads/main","sarif":""#),
+        "{post}"
+    );
+    assert!(post.contains(r#""tool_name":"Baku""#), "{post}");
+    let status = api().sarif_status(&account(&base), &repo(), "47177e22").await.unwrap();
+    assert_eq!(status.processing_status, "failed");
+    assert_eq!(status.errors, ["Invalid SARIF: missing runs"]);
+
+    // Par le connecteur : SARIF passé en texte.
+    let github = connector(json!([{ "id": "ghe", "host": base, "auth": { "type": "pat", "token": "ghp_jeton" } }]));
+    let value = github
+        .invoke(
+            "upload_sarif",
+            json!({ "repo": "acme/api", "commitSha": "4b64722", "ref": "refs/heads/main", "sarif": "{\"runs\":[]}" }),
+        )
+        .await
+        .unwrap();
+    assert_eq!(value["id"], "47177e22-5596-11eb-80a1-c1e54ef945c6");
+    let missing = github
+        .invoke(
+            "upload_sarif",
+            json!({ "repo": "acme/api", "commitSha": "4b64722", "sarif": "{}" }),
+        )
+        .await
+        .unwrap_err();
+    assert_eq!(missing, Error::invalid_input("ref"));
+}

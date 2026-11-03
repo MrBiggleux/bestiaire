@@ -1,0 +1,10 @@
+{
+  "name": "@bestiaire/analysis",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Analyses de code de la suite Bestiaire côté interface : types du contrat de bestiaire-analysis (SARIF, CodeQL, SonarQube), sévérités, suites, regroupement des résultats",
+  "exports": {
+    ".": "./src/index.ts"
+  }
+}

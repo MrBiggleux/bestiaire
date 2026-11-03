@@ -85,6 +85,10 @@ pub struct GitHubAccount {
     /// une application enregistrée sur le serveur) ; à défaut, celle de l'application.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub oauth_client_id: Option<String>,
+    /// Racine de l'API REST imposée, quand elle ne se déduit pas de l'hôte (adresse d'API
+    /// saisie telle quelle : proxy d'API, serveur de test) ; voir [`GitHubAccount::from_api_url`].
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub api_root: Option<String>,
 }
 
 fn default_host() -> String {
@@ -104,7 +108,34 @@ impl GitHubAccount {
             login: None,
             local_network: false,
             oauth_client_id: None,
+            api_root: None,
         })
+    }
+
+    /// Compte d'après l'adresse de son API REST, telle qu'un utilisateur la saisit :
+    /// `https://api.github.com` (ou vide) → github.com, `https://ghe.acme.fr/api/v3` →
+    /// `ghe.acme.fr` ; toute autre adresse est gardée comme racine de l'API ([`Self::api_root`]),
+    /// son origine comme hôte. Protocole autre que `http(s)` : [`crate::ErrorCode::InvalidUrl`].
+    pub fn from_api_url(api_url: &str, auth: GitHubAuth) -> Result<Self> {
+        let url = api_url.trim().trim_end_matches('/');
+        if url.is_empty() || url.eq_ignore_ascii_case("https://api.github.com") {
+            return Self::new(GITHUB_COM, auth);
+        }
+        let parsed = Url::parse(url).map_err(|_| err!(InvalidUrl, api_url))?;
+        let host = parsed
+            .host_str()
+            .filter(|h| !h.is_empty())
+            .ok_or_else(|| err!(InvalidUrl, api_url))?;
+        let origin = match parsed.port() {
+            Some(port) => format!("{}://{host}:{port}", parsed.scheme()),
+            None => format!("{}://{host}", parsed.scheme()),
+        };
+        let mut account = Self::new(&origin, auth)?;
+        let normalized = parsed.as_str().trim_end_matches('/');
+        if account.api_url() != normalized {
+            account.api_root = Some(normalized.to_owned());
+        }
+        Ok(account)
     }
 
     /// Compte de github.com avec un jeton (personnel ou OAuth, peu importe pour les appels).
@@ -144,8 +175,12 @@ impl GitHubAccount {
         }
     }
 
-    /// Racine de l'API REST : `https://api.github.com`, `https://<hôte>/api/v3` (GHES).
+    /// Racine de l'API REST : `https://api.github.com`, `https://<hôte>/api/v3` (GHES), ou la
+    /// racine imposée ([`Self::api_root`]).
     pub fn api_url(&self) -> String {
+        if let Some(root) = self.api_root.as_deref().filter(|r| !r.is_empty()) {
+            return root.trim_end_matches('/').to_owned();
+        }
         if self.is_dotcom() {
             "https://api.github.com".into()
         } else {
@@ -153,8 +188,12 @@ impl GitHubAccount {
         }
     }
 
-    /// Point d'accès GraphQL : `https://api.github.com/graphql`, `https://<hôte>/api/graphql`.
+    /// Point d'accès GraphQL : `https://api.github.com/graphql`, `https://<hôte>/api/graphql` ;
+    /// avec une racine imposée, `<racine>/graphql`.
     pub fn graphql_url(&self) -> String {
+        if let Some(root) = self.api_root.as_deref().filter(|r| !r.is_empty()) {
+            return format!("{}/graphql", root.trim_end_matches('/'));
+        }
         if self.is_dotcom() {
             "https://api.github.com/graphql".into()
         } else {
@@ -236,6 +275,11 @@ impl GitHubConfig {
                 account.name = account.host_name().to_owned();
             }
             account.oauth_client_id = account.oauth_client_id.take().filter(|c| !c.trim().is_empty());
+            account.api_root = account
+                .api_root
+                .take()
+                .map(|r| r.trim().trim_end_matches('/').to_owned())
+                .filter(|r| !r.is_empty());
             let old = previous.accounts.iter().find(|old| old.id == account.id);
             keep_token(&mut account.auth, old.map(|o| &o.auth));
         }
@@ -290,6 +334,31 @@ mod tests {
         let internal = GitHubAccount::with_token("http://ghe.interne:8080", "t").unwrap();
         assert_eq!(internal.api_url(), "http://ghe.interne:8080/api/v3");
         assert_eq!(internal.label(), "ghe.interne:8080");
+    }
+
+    #[test]
+    fn adresse_d_api_saisie() {
+        let auth = || GitHubAuth::Pat { token: "t".into() };
+        let dotcom = GitHubAccount::from_api_url("https://api.github.com/", auth()).unwrap();
+        assert!(dotcom.is_dotcom());
+        assert_eq!(dotcom.api_root, None);
+        assert!(GitHubAccount::from_api_url("", auth()).unwrap().is_dotcom());
+        let ghes = GitHubAccount::from_api_url("https://GHE.acme.fr/api/v3", auth()).unwrap();
+        assert_eq!((ghes.host.as_str(), ghes.api_root.as_deref()), ("ghe.acme.fr", None));
+        assert_eq!(ghes.graphql_url(), "https://ghe.acme.fr/api/graphql");
+        // Adresse qui ne se déduit pas de l'hôte : gardée telle quelle.
+        let mock = GitHubAccount::from_api_url("http://127.0.0.1:8080/", auth()).unwrap();
+        assert_eq!(mock.host, "http://127.0.0.1:8080");
+        assert_eq!(mock.api_url(), "http://127.0.0.1:8080");
+        assert_eq!(mock.graphql_url(), "http://127.0.0.1:8080/graphql");
+        assert_eq!(
+            GitHubAccount::from_api_url("ftp://ghe", auth()).unwrap_err().code,
+            ErrorCode::InvalidUrl
+        );
+        assert_eq!(
+            GitHubAccount::from_api_url("pas une adresse", auth()).unwrap_err().code,
+            ErrorCode::InvalidUrl
+        );
     }
 
     #[test]

@@ -17,12 +17,15 @@ crates/
   bestiaire-net/      client HTTP : rustls, user agent, délais, SSRF, reprises, erreurs codées
   bestiaire-logparse/ moteur d'analyse des logs : formats, décodeur par octets, profils, ANSI
   bestiaire-connectors/ connecteurs : manifeste, registre, Jira, Confluence, GitHub, webhooks
+  bestiaire-analysis/ analyses de code : SARIF, CLI CodeQL, scanners et API Web de SonarQube
 packages/
   tsconfig.json       vérification des types des paquets (npm run kit:typecheck)
   vitest.config.ts    tests des paquets (npm run kit:test)
   log-render/         @bestiaire/log-render : syntaxe, couleurs ANSI, niveaux, <LogLines>
   connectors/         @bestiaire/connectors : types du contrat, clés et adresses, références
                       GitHub, liens
+  analysis/           @bestiaire/analysis : types de bestiaire-analysis, sévérités, suites
+                      CodeQL, regroupement des résultats
 ```
 
 Le site reste à la racine et ne dépend ni de `crates/` ni de `packages/` : son build
@@ -131,11 +134,68 @@ l'interface de chaque application traduit.
       parallèle, état « vu », revue d'un bloc, `ownPullRequest`, réponse et résolution d'un
       fil) ; Actions (exécutions filtrées, jobs, journal texte d'un job, fin gardée au-delà
       de 32 Mo) ; Projects v2 (projets, tableau, déplacement, ajout, création) ; références
-      (`#42`, `owner/repo#42`, adresses d'issue, de PR, de commit, de job : `resolve`).
+      (`#42`, `owner/repo#42`, adresses d'issue, de PR, de commit, de job : `resolve`) ;
+      GitHub Advanced Security (repris de Makeneko `actions/ghas.rs`) : alertes code scanning
+      typées (`code_scanning_alerts`, `code_scanning_alert` avec l'aide de la règle,
+      `code_scanning_instances`, `update_code_scanning_alert` : écarter avec une raison ou
+      rouvrir), résumés des alertes code scanning, secret scanning et Dependabot à sévérité
+      normalisée (`security_alerts`, `SecurityAlert::from_api`, jamais la valeur d'un
+      secret), envoi d'un SARIF (`upload_sarif` : gzip puis base64, `encode_sarif`) et suivi
+      de son traitement (`sarif_status`). Listes d'alertes par pages numérotées (`state`,
+      `per_page`, `page`, puis `ref`, `tool_name`, `severity`), 50 pages au plus ; une fonction
+      désactivée répond `notFound` (sujet : le dépôt) ;
+    - adresse d'API saisie telle quelle (`GitHubAccount::from_api_url`) : `api.github.com`
+      donne github.com, `https://<hôte>/api/v3` un GHES, toute autre adresse est gardée comme
+      racine de l'API (`apiRoot`).
   - Essai sur un vrai site : `cargo run -p bestiaire-connectors --example jira -- <site> <clé>` ;
     sur un vrai compte GitHub (en-tête de `examples/github.rs`) :
     `GITHUB_TOKEN=… cargo run -p bestiaire-connectors --example github -- <dépôt> [n | runs]`,
     connexion par code : `GITHUB_CLIENT_ID=… cargo run … --example github -- login`.
+
+- **`bestiaire-analysis`** (repris de Makeneko `crates/makeneko-core/src/actions/quality.rs`,
+  08ae795 : `sarif_alerts`, `default_suite`, `sonar_arguments`, arguments de l'action CodeQL) :
+  analyses de code sans outil fourni ni téléchargé (l'application pilote la CLI CodeQL et les
+  scanners installés et licenciés par l'utilisateur, le serveur SonarQube passe par son API
+  Web). Erreurs codées `{ code, subject?, detail? }` (`invalidSarif`, `unexpectedOutput`,
+  `projectNotFound`, `issueNotFound`, `taskTimeout`, `unexpectedResponse` et les codes réseau
+  de `bestiaire-net` ; `ErrorCode::ALL`) ; `Severity` commune (`note` à `critical` :
+  `parse` pour GitHub et SARIF, `from_score` pour `security-severity` avec les seuils de
+  GitHub, `from_sonar`).
+  - `sarif` : modèle SARIF 2.1.0 (outil et extensions, règles avec aide texte et Markdown,
+    niveau par défaut, `security-severity`, `precision`, tags ; résultats, emplacements et
+    emplacements liés, `codeFlows` / `threadFlows`, `partialFingerprints`, `suppressions`,
+    `automationDetails`, `invocations`), lecture tolérante (`SarifLog::parse` : un champ du
+    mauvais type prend sa valeur par défaut, un résultat illisible est ignoré ; seule
+    l'absence de `runs` est une erreur), `count_results` (comme Makeneko) et vue à plat
+    `SarifLog::report()` → `SarifReport` : règles citées dédoublonnées (`Rule`), résultats
+    (`Finding` : niveau et sévérité résolus, message en texte brut, chemin décodé, étapes des
+    chemins de données, empreinte, suppression, clé stable `key`), `counts()`. Règles
+    retrouvées par `rule.toolComponent.index` (packs de CodeQL), `ruleIndex` ou identifiant.
+  - `codeql` : `DatabaseCreate` (`--language`, `--build-mode none|autobuild|manual`,
+    `--source-root`, `--overwrite`, `--command`, `--threads`, `--ram`) et `DatabaseAnalyze`
+    (suites, packs ou fichiers, `--format=sarif-latest`, `--output`, `--sarif-category`,
+    `--download`) → `args()` ; `Suite` (`code-scanning`, `security-extended`,
+    `security-and-quality`), `suite_reference`, `default_suite`, `pack_language` (alias
+    `javascript-typescript`, `c#`…) ; `resolve_languages_args` / `parse_languages`,
+    `version_args` / `parse_version` (`CodeqlVersion::at_least`) ; recherche de la CLI
+    (`candidates` / `locate` : réglage, `codeql` du `PATH`, `gh codeql`, `CodeqlCli::args`).
+    Rien n'est lancé : l'application exécute les arguments avec son moteur de processus.
+  - `sonar` : `scanner_arguments(Scanner::Dotnet | Cli, &ScannerSettings)` et
+    `end_arguments` (mêmes arguments que Makeneko), `parse_properties` ; fichiers de
+    réglages : `read_properties` (`sonar-project.properties`, format Java), `read_analysis_xml`
+    (`SonarQube.Analysis.xml`), `ProjectBinding`, `ReportTask` (`report-task.txt`,
+    `REPORT_TASK_FILES`) ; client `SonarClient::new(ClientConfig)` sur un `SonarServer`
+    (SonarQube ou SonarCloud et son organisation, jeton `bearer` ou `basic` pour SonarQube 9.9,
+    jamais sérialisé, `localNetwork`) et une `Target` (branche ou PR) : `issues`
+    (`api/issues/search`, `IssueQuery`), `hotspots`, `quality_gate` / `analysis_gate`,
+    `task` / `wait_task` (`api/ce/task`), `transition` (`api/issues/do_transition`),
+    `assign`, `review_hotspot`, `rule` / `rules` (`api/rules/show`, en cache), `version`,
+    `validate`. Listes par pages de 500, total lu sur la première page, les suivantes par
+    vagues parallèles, 10 000 au plus ; champs anciens et nouveaux lus (`severity` et
+    `impacts`, `status` et `issueStatus`).
+  - Exemples : SARIF au format de CodeQL 2.19 (C#, JavaScript / TypeScript) et fichier
+    malmené dans `fixtures/sarif/`, réponses de SonarQube 10.x et 9.9 dans `fixtures/sonar/`
+    (fictives, jamais de vrais résultats d'analyse : chemins et secrets d'un projet).
 
 Vérifications (Linux : `sudo apt-get install libdbus-1-dev pkg-config`) :
 
@@ -180,7 +240,19 @@ une décision), `looksLocal` ; liens vers les tickets dans un texte, repris de G
 que `github::refs` : `parseGitHubReference` (`#42`, `GH-42`, `owner/repo#42`,
 `owner/repo@sha`), `gitHubReferenceFromUrl` (issue, PR, commit, exécution et job Actions,
 hôtes des comptes), `findGitHubReferences`, `formatGitHubReference`, `gitHubReferenceUrl`,
-`parseRepoRef`, `isCommitSha`.
+`parseRepoRef`, `isCommitSha`. GitHub Advanced Security : `SecurityAlert`,
+`CodeScanningAlert`, `AlertInstance`, `AlertQuery`, `AlertUpdate`, `SarifReceipt`,
+`SarifStatus`.
+
+### `@bestiaire/analysis`
+
+Sans dépendance. Types du contrat de `bestiaire-analysis` (`AnalysisErrorCode` et
+`ANALYSIS_ERROR_CODES`, `SarifReport` / `Finding` / `SarifRule`, CodeQL, `SonarIssue`,
+`Hotspot`, `QualityGate`, `CeTask`, `RuleDetail`…) et fonctions pures, mêmes lectures que le
+Rust : `parseSeverity`, `severityFromScore`, `sonarSeverity`, `severityRank`,
+`compareSeverity`, `SEVERITIES` ; `packLanguage`, `suiteReference`, `CODEQL_SUITES` ;
+`groupFindings` (par règle, sévérité ou fichier, les plus graves d'abord), `compareFindings`,
+`countBySeverity`.
 
 ### `@bestiaire/log-render`
 

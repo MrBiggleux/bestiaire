@@ -1,0 +1,23 @@
+{
+  "task": {
+    "id": "AZJ8a9KQ3w2eF1gH4iJk",
+    "type": "REPORT",
+    "componentId": "AZJ7aaaaBBBBccccDDDD",
+    "componentKey": "acme-api",
+    "componentName": "Acme API",
+    "componentQualifier": "TRK",
+    "analysisId": "AZJ8aB1c2D3e4F5g6H7i",
+    "status": "SUCCESS",
+    "submittedAt": "2026-11-02T18:04:11+0100",
+    "submitterLogin": "ci-bot",
+    "startedAt": "2026-11-02T18:04:12+0100",
+    "executedAt": "2026-11-02T18:04:31+0100",
+    "executionTimeMs": 19213,
+    "hasScannerContext": true,
+    "branch": "main",
+    "branchType": "BRANCH",
+    "warningCount": 1,
+    "warnings": ["The analysis of 3 files was skipped: they are excluded by sonar.exclusions."],
+    "infoMessages": []
+  }
+}

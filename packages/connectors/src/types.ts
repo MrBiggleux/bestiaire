@@ -284,6 +284,8 @@ export interface GitHubAccount {
   localNetwork?: boolean;
   /** Application OAuth de la connexion par code sur ce serveur (GHES). */
   oauthClientId?: string;
+  /** Racine de l'API REST imposée (adresse d'API saisie qui ne se déduit pas de l'hôte). */
+  apiRoot?: string;
 }
 
 export interface GitHubConfig {
@@ -771,4 +773,129 @@ export type GitHubRef =
 export interface ResolvedReference {
   reference: GitHubRef;
   title: IssueTitle | null;
+}
+
+/* --- GitHub Advanced Security (alertes, SARIF) ------------------------------------------- */
+
+/** Type d'alerte, comme `github::AlertKind`. */
+export type AlertKind = 'code-scanning' | 'secret-scanning' | 'dependabot';
+
+/** Sévérité normalisée, de la moins grave à la plus grave. */
+export type AlertSeverity = 'note' | 'low' | 'medium' | 'high' | 'critical';
+
+/** Résumé d'une alerte, quel que soit son type (action `security_alerts`). */
+export interface SecurityAlert {
+  kind: AlertKind;
+  number: number;
+  severity: AlertSeverity;
+  /** Règle, type de secret, ou paquet et avis (`lodash (GHSA-…)`). */
+  title: string;
+  /** `chemin:ligne` (code scanning), manifeste (Dependabot) ; vide pour un secret. */
+  location: string;
+  state: string;
+  url: string;
+}
+
+export interface SecurityAlertList {
+  items: SecurityAlert[];
+  truncated: boolean;
+}
+
+/** Filtre d'une liste d'alertes (entrée des actions `security_alerts`, `code_scanning_alerts`). */
+export interface AlertQuery {
+  state?: string | null;
+  /** Code scanning : `refs/heads/main`, `refs/pull/42/merge`. */
+  ref?: string | null;
+  toolName?: string | null;
+  severity?: string | null;
+  /** Pages de 100 lues au plus (50 par défaut). */
+  maxPages?: number | null;
+}
+
+export interface AlertRule {
+  id: string;
+  name: string | null;
+  description: string | null;
+  fullDescription: string | null;
+  /** `none`, `note`, `warning`, `error`. */
+  severity: string | null;
+  /** `low`, `medium`, `high`, `critical`. */
+  securitySeverityLevel: string | null;
+  tags: string[];
+  /** Aide en Markdown (détail d'une alerte seulement). */
+  help: string | null;
+  helpUri: string | null;
+}
+
+export interface AlertTool {
+  name: string;
+  version: string | null;
+  guid: string | null;
+}
+
+export interface AlertLocation {
+  path: string;
+  startLine: number | null;
+  endLine: number | null;
+  startColumn: number | null;
+  endColumn: number | null;
+}
+
+export interface AlertInstance {
+  ref: string;
+  analysisKey: string | null;
+  category: string | null;
+  environment: string | null;
+  state: string | null;
+  commitSha: string | null;
+  message: string | null;
+  location: AlertLocation | null;
+  classifications: string[];
+  htmlUrl: string | null;
+}
+
+export interface CodeScanningAlert {
+  number: number;
+  state: 'open' | 'dismissed' | 'fixed' | (string & {});
+  severity: AlertSeverity;
+  rule: AlertRule;
+  tool: AlertTool;
+  mostRecentInstance: AlertInstance | null;
+  url: string;
+  createdAt: UnixTime;
+  updatedAt: UnixTime | null;
+  fixedAt: UnixTime | null;
+  dismissedAt: UnixTime | null;
+  dismissedBy: string | null;
+  /** `false positive`, `won't fix`, `used in tests`. */
+  dismissedReason: string | null;
+  dismissedComment: string | null;
+}
+
+export interface CodeScanningAlertList {
+  items: CodeScanningAlert[];
+  truncated: boolean;
+}
+
+export type DismissReason = 'false-positive' | 'wont-fix' | 'used-in-tests';
+
+/** Entrée de l'action `update_code_scanning_alert`. */
+export interface AlertUpdate {
+  state: 'open' | 'dismissed';
+  /** Obligatoire pour `dismissed`. */
+  dismissedReason?: DismissReason | null;
+  dismissedComment?: string | null;
+}
+
+/** Réponse de l'action `upload_sarif`. */
+export interface SarifReceipt {
+  id: string;
+  url: string | null;
+}
+
+/** Réponse de l'action `sarif_status`. */
+export interface SarifStatus {
+  processingStatus: 'pending' | 'complete' | 'failed' | (string & {});
+  analysesUrl: string | null;
+  errors: string[];
 }

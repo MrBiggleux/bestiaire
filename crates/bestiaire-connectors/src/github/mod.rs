@@ -1,6 +1,7 @@
 //! Connecteur GitHub (github.com et GitHub Enterprise Server) : dépôts, issues, pull
 //! requests avec revues et vérifications, revue de PR, GitHub Actions (exécutions, jobs,
-//! journaux), Projects v2.
+//! journaux), Projects v2, GitHub Advanced Security (alertes code scanning, secret scanning et
+//! Dependabot, envoi SARIF : [`CodeScanningAlert`], [`SecurityAlert`]).
 //!
 //! Deux façons de s'en servir :
 //!
@@ -37,6 +38,7 @@ mod refs;
 mod repos;
 mod review;
 pub mod scopes;
+mod security;
 mod util;
 
 use std::collections::HashMap;
@@ -73,6 +75,11 @@ pub use review::{
     ReviewFeatures, ReviewSubmission,
 };
 pub use scopes::{AccountCheck, DEFAULT_SCOPES, TokenKind, missing_scopes, token_kind};
+pub use security::{
+    AlertInstance, AlertKind, AlertLocation, AlertQuery, AlertRule, AlertSeverity, AlertTool, AlertUpdate,
+    CodeScanningAlert, CodeScanningAlertList, DismissReason, MAX_ALERT_PAGES, SarifReceipt, SarifStatus, SarifUpload,
+    SecurityAlert, SecurityAlertList, encode_sarif, parse_code_scanning_alert, parse_instance,
+};
 pub use util::UnixTime;
 
 use crate::error::err;
@@ -328,6 +335,55 @@ impl GitHubConnector {
                 json!({ "accountId": account, "repo": repo, "jobId": id }),
             ),
             action(
+                "security_alerts",
+                "Alertes de sécurité",
+                "Résumé des alertes d'un type (code-scanning, secret-scanning, dependabot) : sévérité normalisée, titre, emplacement",
+                &["repo", "kind"],
+                json!({ "accountId": account, "repo": repo, "kind": { "enum": ["code-scanning", "secret-scanning", "dependabot"] }, "state": text, "ref": text, "toolName": text, "severity": text, "maxPages": { "type": "integer", "minimum": 1, "maximum": MAX_ALERT_PAGES } }),
+            ),
+            action(
+                "code_scanning_alerts",
+                "Alertes code scanning",
+                "Alertes code scanning d'un dépôt : règle, outil, dernière occurrence, état",
+                &["repo"],
+                json!({ "accountId": account, "repo": repo, "state": { "enum": ["open", "dismissed", "fixed"] }, "ref": text, "toolName": text, "severity": text, "maxPages": { "type": "integer", "minimum": 1, "maximum": MAX_ALERT_PAGES } }),
+            ),
+            action(
+                "code_scanning_alert",
+                "Alerte code scanning",
+                "Détail d'une alerte code scanning, aide de la règle comprise",
+                &["repo", "number"],
+                json!({ "accountId": account, "repo": repo, "number": number }),
+            ),
+            action(
+                "code_scanning_instances",
+                "Occurrences",
+                "Occurrences d'une alerte code scanning par référence et par analyse",
+                &["repo", "number"],
+                json!({ "accountId": account, "repo": repo, "number": number, "ref": text }),
+            ),
+            action(
+                "update_code_scanning_alert",
+                "Écarter ou rouvrir",
+                "Écarte une alerte code scanning avec une raison, ou la rouvre (écriture)",
+                &["repo", "number", "state"],
+                json!({ "accountId": account, "repo": repo, "number": number, "state": { "enum": ["open", "dismissed"] }, "dismissedReason": { "enum": ["false-positive", "wont-fix", "used-in-tests"] }, "dismissedComment": text }),
+            ),
+            action(
+                "upload_sarif",
+                "Envoyer un SARIF",
+                "Envoie les résultats d'une analyse (SARIF) vers code scanning (écriture)",
+                &["repo", "commitSha", "ref", "sarif"],
+                json!({ "accountId": account, "repo": repo, "commitSha": text, "ref": text, "sarif": { "type": "string", "description": "Contenu du fichier SARIF" }, "toolName": text, "checkoutUri": text, "startedAt": text }),
+            ),
+            action(
+                "sarif_status",
+                "Traitement du SARIF",
+                "État du traitement d'un envoi SARIF (pending, complete, failed) et ses erreurs",
+                &["repo", "sarifId"],
+                json!({ "accountId": account, "repo": repo, "sarifId": text }),
+            ),
+            action(
                 "projects",
                 "Projets",
                 "Projets (v2) du dépôt et de son propriétaire",
@@ -362,7 +418,7 @@ impl GitHubConnector {
                 name: "GitHub".into(),
                 version: env!("CARGO_PKG_VERSION").into(),
                 description:
-                    "Issues, pull requests, revues, GitHub Actions et projets de GitHub (ou GitHub Enterprise Server)"
+                    "Issues, pull requests, revues, GitHub Actions, projets et alertes de sécurité de GitHub (ou GitHub Enterprise Server)"
                         .into(),
                 permissions: vec![Permission::Network {
                     hosts: vec!["github.com".into(), "api.github.com".into(), "*".into()],
@@ -728,6 +784,42 @@ impl Connector for GitHubConnector {
             "workflow_run" => to_json(api.workflow_run(&account, &repo()?, number("runId")?).await?),
             "run_jobs" => to_json(api.run_jobs(&account, &repo()?, number("runId")?).await?),
             "job_log" => to_json(api.job_log(&account, &repo()?, number("jobId")?).await?),
+            "security_alerts" => {
+                let kind: AlertKind = param(&input, "kind")?;
+                to_json(
+                    api.security_alerts(&account, &repo()?, kind, &whole::<AlertQuery>(&input, "query")?)
+                        .await?,
+                )
+            }
+            "code_scanning_alerts" => to_json(
+                api.code_scanning_alerts(&account, &repo()?, &whole::<AlertQuery>(&input, "query")?)
+                    .await?,
+            ),
+            "code_scanning_alert" => to_json(api.code_scanning_alert(&account, &repo()?, number("number")?).await?),
+            "code_scanning_instances" => to_json(
+                api.code_scanning_instances(&account, &repo()?, number("number")?, input["ref"].as_str())
+                    .await?,
+            ),
+            "update_code_scanning_alert" => {
+                let update: AlertUpdate = whole(&input, "update")?;
+                to_json(
+                    api.update_code_scanning_alert(&account, &repo()?, number("number")?, &update)
+                        .await?,
+                )
+            }
+            "upload_sarif" => {
+                let optional = |name: &str| input[name].as_str().map(str::to_owned);
+                let upload = SarifUpload {
+                    commit_sha: string("commitSha")?,
+                    reference: string("ref")?,
+                    sarif: string("sarif")?.into_bytes(),
+                    tool_name: optional("toolName"),
+                    checkout_uri: optional("checkoutUri"),
+                    started_at: optional("startedAt"),
+                };
+                to_json(api.upload_sarif(&account, &repo()?, &upload).await?)
+            }
+            "sarif_status" => to_json(api.sarif_status(&account, &repo()?, &string("sarifId")?).await?),
             "projects" => to_json(api.projects(&account, &repo()?).await?),
             "project_board" => to_json(api.project_board(&account, &string("projectId")?).await?),
             "move_project_item" => {

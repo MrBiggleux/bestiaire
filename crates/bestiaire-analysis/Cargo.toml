@@ -1,0 +1,22 @@
+[package]
+name = "bestiaire-analysis"
+description = "Analyses de code de la suite Bestiaire : SARIF, lignes de commande CodeQL, scanners et API Web de SonarQube / SonarCloud"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+bestiaire-net.workspace = true
+futures-util = { version = "0.3", default-features = false, features = ["std"] }
+# SonarQube.Analysis.xml (réglages du scanner .NET).
+roxmltree = "0.21"
+serde.workspace = true
+serde_json.workspace = true
+tokio = { workspace = true, features = ["time"] }
+# Corps `application/x-www-form-urlencoded` des écritures de l'API Web de SonarQube.
+url = "2"
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["io-util", "net"] }

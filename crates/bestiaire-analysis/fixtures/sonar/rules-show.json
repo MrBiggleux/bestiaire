@@ -1,0 +1,30 @@
+{
+  "rule": {
+    "key": "csharpsquid:S1481",
+    "repo": "csharpsquid",
+    "name": "Unused local variables should be removed",
+    "createdAt": "2015-06-09T10:00:00+0200",
+    "severity": "MINOR",
+    "status": "READY",
+    "isTemplate": false,
+    "tags": [],
+    "sysTags": ["unused"],
+    "lang": "cs",
+    "langName": "C#",
+    "params": [],
+    "defaultDebtRemFnType": "CONSTANT_ISSUE",
+    "type": "CODE_SMELL",
+    "defaultRemFnType": "CONSTANT_ISSUE",
+    "scope": "MAIN",
+    "isExternal": false,
+    "descriptionSections": [
+      { "key": "root_cause", "content": "<p>An unused local variable is a variable that has been declared but is not used anywhere in the block of code where it is defined.</p>" },
+      { "key": "how_to_fix", "content": "<p>Remove the variable.</p>", "context": { "displayName": "ASP.NET Core", "key": "asp_net_core" } }
+    ],
+    "educationPrinciples": [],
+    "cleanCodeAttribute": "CLEAR",
+    "cleanCodeAttributeCategory": "INTENTIONAL",
+    "impacts": [{ "softwareQuality": "MAINTAINABILITY", "severity": "LOW" }]
+  },
+  "actives": []
+}

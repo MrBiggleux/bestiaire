@@ -1,0 +1,41 @@
+{
+  "paging": { "pageIndex": 1, "pageSize": 500, "total": 2 },
+  "hotspots": [
+    {
+      "key": "AZJ7m2Q1w2E3r4T5y6U7",
+      "component": "acme-api:src/Acme.Api/Data/ReportRepository.cs",
+      "project": "acme-api",
+      "securityCategory": "sql-injection",
+      "vulnerabilityProbability": "HIGH",
+      "status": "TO_REVIEW",
+      "line": 31,
+      "message": "Make sure using a dynamically formatted SQL query is safe here.",
+      "author": "dev@acme.fr",
+      "creationDate": "2026-08-02T11:20:00+0200",
+      "updateDate": "2026-08-02T11:20:00+0200",
+      "textRange": { "startLine": 31, "endLine": 31, "startOffset": 20, "endOffset": 62 },
+      "flows": [],
+      "ruleKey": "csharpsquid:S2077",
+      "messageFormattings": []
+    },
+    {
+      "key": "AZJ7m2Q1w2E3r4T5y6U8",
+      "component": "acme-api:src/Acme.Api/Security/Tokens.cs",
+      "project": "acme-api",
+      "securityCategory": "weak-cryptography",
+      "vulnerabilityProbability": "MEDIUM",
+      "status": "TO_REVIEW",
+      "line": 12,
+      "message": "Make sure that using this pseudorandom number generator is safe here.",
+      "creationDate": "2026-09-01T09:00:00+0200",
+      "updateDate": "2026-09-01T09:00:00+0200",
+      "flows": [],
+      "ruleKey": "csharpsquid:S2245"
+    }
+  ],
+  "components": [
+    { "key": "acme-api:src/Acme.Api/Data/ReportRepository.cs", "qualifier": "FIL", "name": "ReportRepository.cs", "longName": "src/Acme.Api/Data/ReportRepository.cs", "path": "src/Acme.Api/Data/ReportRepository.cs" },
+    { "key": "acme-api:src/Acme.Api/Security/Tokens.cs", "qualifier": "FIL", "name": "Tokens.cs", "longName": "src/Acme.Api/Security/Tokens.cs", "path": "src/Acme.Api/Security/Tokens.cs" },
+    { "key": "acme-api", "qualifier": "TRK", "name": "Acme API", "longName": "Acme API" }
+  ]
+}
