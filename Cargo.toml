@@ -16,6 +16,7 @@ rust-version = "1.85"
 bestiaire-ai = { path = "crates/bestiaire-ai" }
 bestiaire-analysis = { path = "crates/bestiaire-analysis" }
 bestiaire-connectors = { path = "crates/bestiaire-connectors" }
+bestiaire-logingest = { path = "crates/bestiaire-logingest" }
 bestiaire-logparse = { path = "crates/bestiaire-logparse" }
 bestiaire-net = { path = "crates/bestiaire-net" }
 bestiaire-secrets = { path = "crates/bestiaire-secrets" }

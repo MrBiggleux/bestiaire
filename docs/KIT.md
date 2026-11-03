@@ -16,6 +16,8 @@ crates/
   bestiaire-secrets/  secrets au trousseau du système, cache mémoire, magasins de test
   bestiaire-net/      client HTTP : rustls, user agent, délais, SSRF, reprises, erreurs codées
   bestiaire-logparse/ moteur d'analyse des logs : formats, décodeur par octets, profils, ANSI
+  bestiaire-logingest/ réception des logs : fichiers et flux suivis, dossiers, flux en mémoire,
+                      écoute HTTP (Seq), UDP log4j, syslog, OTLP
   bestiaire-connectors/ connecteurs : manifeste, registre, Jira, Confluence, GitHub, webhooks
   bestiaire-analysis/ analyses de code : SARIF, CLI CodeQL, scanners et API Web de SonarQube
   bestiaire-ai/       couche IA : fournisseurs et modèles, flux SSE, outils, Copilot CLI, masquage
@@ -86,6 +88,42 @@ l'interface de chaque application traduit.
   interfaces, `packages/log-render/src/builtin.json`, est régénérée par
   `BESTIAIRE_BLESS=1 cargo test -p bestiaire-logparse` (un test vérifie qu'elle est à jour ;
   hors Prettier).
+
+- **`bestiaire-logingest`** (repris de Loginu 6e6cf01 : `crates/loginu-ingest`,
+  `loginu-core/src/stream.rs`, `folder.rs`, `source.rs` et la détection d'un flux de
+  `detect.rs`) : ce qui amène les octets jusqu'au décodeur. Crate à part plutôt que des modules
+  de `bestiaire-logparse`, qui reste sans état global, sans fichier suivi et sans réseau :
+  la réception tient un registre global des flux et tire axum et tokio.
+  - `Source<P: ReadProgress = NoProgress>` : un fichier ou un flux (`stream://nom`) lu de
+    façon incrémentale (`poll` → `SourceChange { first_changed, old_len, reset,
+columns_changed }`), dernière ligne provisoire, troncature et rotation relues depuis le
+    début, profils CPU et HAR relus en entier. `ReadProgress` (fonctions sans `self` :
+    `cancelled`, `advance`) branche la barre de progression de l'application (Loginu) ;
+    `detect_format(chemin, candidats)` lit le début d'un fichier ou d'un flux.
+  - `folder` : `NamePattern` (`*.log;app-??.txt`, sans casse), `scan` (les 200 plus récents,
+    sous-dossiers jusqu'à 8 niveaux), `matching_files` (tous).
+  - `stream` : registre global des flux reçus (`append`, `list`, `remove`, `read(nom,
+génération, position)`), chacun borné (`set_max_bytes`, 32 Mio par défaut : la première
+    moitié oubliée à une frontière d'évènement, génération incrémentée, les lecteurs
+    repartent de zéro), `revision()` qui change à chaque envoi (une vue n'a rien à relire tant
+    qu'elle ne bouge pas), `sanitize_name`.
+  - `listen` (fonction `listen`, par défaut ; `default-features = false` pour un moteur sans
+    réseau) : `listen(&IngestConfig)` → `Listener` (`reconfigure` ne rouvre que les protocoles
+    modifiés, `shutdown` attend la fermeture des ports), `router()` pour un serveur axum.
+    HTTP `POST /ingest`, `/ingest/{source}` et `/api/events/raw` (API d'ingestion de Seq :
+    `Serilog.Sinks.Seq` sans autre réglage ; nom du flux par `?source=`, `x-loginu-source`
+    ou `x-log-source`), UDP (un évènement log4j XML par datagramme : log4net `UdpAppender`,
+    NLog ; JSON sinon), syslog sur le même port en UDP et TCP (RFC 5424 et 3164, comptage
+    d'octets ou fin de ligne, RFC 6587), OTLP/HTTP `POST /v1/traces` et `/v1/logs`
+    (protobuf ou JSON, gzip) : un span ou un log par ligne JSON dans `otel-<service>`
+    (`traceId`, `spanId`, `parentSpanId`, `duration`, `kind`, `operation` : `request`,
+    `http`, `sql`…). **Sûreté** : rien n'écoute par défaut (`IngestConfig` vide) ;
+    `IngestPorts { http, udp, syslog, otlp, network }` donne des adresses sur la boucle
+    locale, toutes les interfaces seulement avec `network` ; envois bornés (`MAX_BODY`
+    16 Mio, `otlp::MAX_INFLATED` 64 Mio décompressés, un datagramme, `syslog::MAX_MESSAGE`
+    256 Kio sans fin de ligne). Échecs d'ouverture en texte (`IngestStatus.error`, celui de
+    Loginu) et codés (`failures` : protocole, adresse, `inUse`, `denied`). Ports proposés :
+    5341 (Seq), 7071 (UDP), 5514 (syslog, 514 demande des droits), 4318 (OTLP).
 
 - **`bestiaire-connectors`** (repris d'Inkoi `crates/notylus-connectors` d5ddf2a, et de Gitsune,
   branche `claude/jolly-turing-klsrc2` 2bfee43 `src-tauri/src/jira.rs`) : trait `Connector`

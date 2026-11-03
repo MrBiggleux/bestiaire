@@ -1,0 +1,32 @@
+[package]
+name = "bestiaire-logingest"
+description = "Réception des logs de la suite Bestiaire : fichiers et flux suivis, dossiers, flux en mémoire, écoute réseau (HTTP compatible Seq, UDP log4j, syslog, OTLP)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[features]
+# Écoute réseau (HTTP, UDP, syslog, OTLP) : axum, tokio, prost et flate2. Sans elle
+# (`default-features = false`), la crate ne lit que les fichiers, les dossiers et les flux en
+# mémoire : le moteur d'une application n'a pas à tirer le serveur HTTP.
+default = ["listen"]
+listen = ["dep:axum", "dep:flate2", "dep:prost", "dep:tokio"]
+
+[dependencies]
+bestiaire-logparse.workspace = true
+chrono = { version = "0.4.45", default-features = false, features = ["clock", "std"] }
+memchr = "2.8"
+serde.workspace = true
+serde_json = { workspace = true, features = ["preserve_order"] }
+
+axum = { version = "0.8", default-features = false, features = ["http1", "json", "query", "tokio"], optional = true }
+flate2 = { version = "1", optional = true }
+prost = { version = "0.14", optional = true }
+tokio = { version = "1", features = ["net", "rt", "sync", "macros", "io-util"], optional = true }
+
+[dev-dependencies]
+tempfile = "3.27"
+tokio = { version = "1", features = ["net", "rt", "sync", "macros", "rt-multi-thread", "io-util", "time"] }
+

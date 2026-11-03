@@ -43,7 +43,10 @@ aussi le code partagé des applications (le « kit », voir la dernière section
 - Crates Rust `crates/bestiaire-*` (espace de travail Cargo à la racine, édition 2024,
   `rustfmt.toml` à 120 colonnes) : `bestiaire-secrets` (trousseau), `bestiaire-net` (client
   HTTP, SSRF, reprises, erreurs codées sans texte traduit), `bestiaire-logparse` (moteur
-  d'analyse des logs repris de Loginu, profils de build, ANSI), `bestiaire-connectors`
+  d'analyse des logs repris de Loginu, profils de build, ANSI), `bestiaire-logingest`
+  (réception des logs reprise de Loginu : sources suivies, dossiers, flux en mémoire, écoute
+  HTTP / UDP / syslog / OTLP, désactivée par défaut, boucle locale sauf demande),
+  `bestiaire-connectors`
   (Jira, Confluence, webhooks repris d'Inkoi ; hébergement Cloud / Server choisi par
   l'utilisateur, réseau local sur déclaration du site, erreurs codées ; GitHub repris de
   Gitsune : jeton personnel ou connexion par code, PR, revue, Actions, projets ; alertes
