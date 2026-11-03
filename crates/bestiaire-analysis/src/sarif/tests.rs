@@ -188,6 +188,7 @@ fn messages_en_texte_brut() {
         "voir ce paramètre et l'autre"
     );
     assert_eq!(text("[lien [imbriqué](3)](1)"), "lien imbriqué");
+    assert_eq!(text("source [{0}](1) vers [{0}.x](2)"), "source a vers a.x");
     assert_eq!(text("tableau [0] et {0} {1}"), "tableau [0] et a {1}");
     assert_eq!(text(r"\[pas un lien\](1)"), "[pas un lien](1)");
     assert_eq!(text("crochet [ ouvert"), "crochet [ ouvert");

@@ -354,8 +354,10 @@ pub fn plain_message(message: &Message) -> String {
             }
             '[' => match link_end(&chars, i) {
                 Some((label, next)) => {
+                    // Le libellé garde les paramètres du message : `[{0}](1)`.
                     out.push_str(&plain_message(&Message {
                         text: Some(label),
+                        arguments: message.arguments.clone(),
                         ..Message::default()
                     }));
                     i = next;
