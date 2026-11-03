@@ -1,0 +1,22 @@
+[package]
+name = "bestiaire-ai"
+description = "Couche IA de la suite Bestiaire : fournisseurs et modèles, flux SSE annulables, appels d'outils, GitHub Copilot CLI, masquage des secrets"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+bestiaire-net.workspace = true
+bestiaire-secrets.workspace = true
+# Masquage des secrets (`redact`), mêmes motifs que `@bestiaire/ai`.
+regex = "1.13"
+serde.workspace = true
+serde_json.workspace = true
+# Dossier de travail vide et propre à chaque demande de Copilot CLI.
+tempfile = "3"
+tokio = { workspace = true, features = ["rt", "sync", "time"] }
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["io-util", "net"] }

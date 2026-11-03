@@ -39,6 +39,10 @@ jobs:
           filters: |
             rust:
               - 'crates/**'
+              # Copies et cas communs lus par les tests de bestiaire-ai.
+              - 'packages/ai/src/catalog.json'
+              - 'packages/ai/src/redact.cases.json'
+              - 'packages/ai/src/types.ts'
               - 'Cargo.toml'
               - 'Cargo.lock'
               - 'rust-toolchain.toml'

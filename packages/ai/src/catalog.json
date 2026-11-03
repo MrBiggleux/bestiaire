@@ -1,0 +1,155 @@
+{
+  "budgets": {
+    "default": 60000,
+    "local": 24000
+  },
+  "compatibleExamples": [
+    "https://api.mistral.ai/v1",
+    "https://openrouter.ai/api/v1",
+    "https://<ressource>.openai.azure.com/openai/v1"
+  ],
+  "copilotAuto": "auto",
+  "copilotInstallUrl": "https://docs.github.com/en/copilot/how-tos/set-up/install-copilot-cli",
+  "localServers": [
+    {
+      "id": "lmstudio",
+      "name": "LM Studio",
+      "site": "https://lmstudio.ai",
+      "url": "http://localhost:1234/v1"
+    },
+    {
+      "id": "ollama",
+      "name": "Ollama",
+      "site": "https://ollama.com",
+      "url": "http://localhost:11434/v1"
+    },
+    {
+      "id": "jan",
+      "name": "Jan",
+      "site": "https://jan.ai",
+      "url": "http://localhost:1337/v1"
+    },
+    {
+      "id": "llamacpp",
+      "name": "llama.cpp",
+      "site": "https://github.com/ggml-org/llama.cpp",
+      "url": "http://localhost:8080/v1"
+    }
+  ],
+  "providers": [
+    {
+      "brand": "Claude",
+      "defaultModel": "claude-haiku-5-5",
+      "keyPlaceholder": "sk-ant-…",
+      "keysUrl": "https://platform.claude.com/settings/keys",
+      "models": [
+        {
+          "id": "claude-haiku-5-5",
+          "inputPrice": 0.1,
+          "name": "Claude Haiku 5.5",
+          "outputPrice": 0.5,
+          "tier": "fast"
+        },
+        {
+          "id": "claude-sonnet-5-5",
+          "inputPrice": 2.0,
+          "name": "Claude Sonnet 5.5",
+          "outputPrice": 10.0,
+          "tier": "balanced"
+        },
+        {
+          "id": "claude-opus-5-5",
+          "inputPrice": 4.0,
+          "name": "Claude Opus 5.5",
+          "outputPrice": 20.0,
+          "tier": "capable"
+        }
+      ],
+      "provider": "anthropic"
+    },
+    {
+      "brand": "OpenAI",
+      "defaultModel": "gpt-6-luna",
+      "keyPlaceholder": "sk-…",
+      "keysUrl": "https://platform.openai.com/api-keys",
+      "models": [
+        {
+          "id": "gpt-6-luna",
+          "inputPrice": 0.1,
+          "name": "GPT-6 Luna",
+          "outputPrice": 0.5,
+          "tier": "fast"
+        },
+        {
+          "id": "gpt-6.1-sol",
+          "inputPrice": 2.0,
+          "name": "GPT-6.1 Sol",
+          "outputPrice": 10.0,
+          "tier": "balanced"
+        },
+        {
+          "id": "gpt-6-astra",
+          "inputPrice": 10.0,
+          "name": "GPT-6 Astra",
+          "outputPrice": 50.0,
+          "tier": "capable"
+        }
+      ],
+      "provider": "openai"
+    },
+    {
+      "brand": "Gemini",
+      "defaultModel": "gemini-3.5-flash-lite",
+      "keyPlaceholder": "AIza…",
+      "keysUrl": "https://aistudio.google.com/apikey",
+      "models": [
+        {
+          "id": "gemini-3.5-flash-lite",
+          "inputPrice": 0.3,
+          "name": "Gemini 3.5 Flash-Lite",
+          "outputPrice": 2.5,
+          "tier": "fast"
+        },
+        {
+          "id": "gemini-3.8-flash",
+          "inputPrice": 0.75,
+          "name": "Gemini 3.8 Flash",
+          "outputPrice": 3.75,
+          "tier": "balanced"
+        },
+        {
+          "id": "gemini-4-argon",
+          "inputPrice": 2.0,
+          "name": "Gemini 4 Argon",
+          "outputPrice": 10.0,
+          "tier": "capable"
+        }
+      ],
+      "provider": "gemini"
+    },
+    {
+      "brand": "GitHub Copilot",
+      "defaultModel": "auto",
+      "keyPlaceholder": null,
+      "keysUrl": null,
+      "models": [],
+      "provider": "copilot"
+    },
+    {
+      "brand": null,
+      "defaultModel": "",
+      "keyPlaceholder": null,
+      "keysUrl": null,
+      "models": [],
+      "provider": "local"
+    },
+    {
+      "brand": null,
+      "defaultModel": "",
+      "keyPlaceholder": null,
+      "keysUrl": null,
+      "models": [],
+      "provider": "compatible"
+    }
+  ]
+}

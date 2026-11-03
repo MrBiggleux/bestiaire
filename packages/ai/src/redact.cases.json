@@ -1,0 +1,87 @@
+[
+  {
+    "name": "chaîne de connexion",
+    "input": "Server=db;User Id=app;Password=S3cr3t!;Encrypt=true",
+    "expected": "Server=db;User Id=app;Password=••••••;Encrypt=true"
+  },
+  {
+    "name": "valeur entre guillemets",
+    "input": "pwd = \"a b c\" next",
+    "expected": "pwd = •••••• next"
+  },
+  {
+    "name": "champs secrets du JSON",
+    "input": "{\"user\":\"bob\",\"password\":\"x\\\"y\",\"apiKey\": \"k-123\"}",
+    "expected": "{\"user\":\"bob\",\"password\":\"••••••\",\"apiKey\": \"••••••\"}"
+  },
+  {
+    "name": "jeton Bearer",
+    "input": "Authorization: Bearer abc.def-123456",
+    "expected": "Authorization: Bearer ••••••"
+  },
+  {
+    "name": "JWT",
+    "input": "token eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjMifQ.c2lnbmF0dXJl ok",
+    "expected": "token •••••• ok"
+  },
+  {
+    "name": "clé Anthropic",
+    "input": "key sk-ant-api03-ABCDEFGHIJKLMNOPQRST used",
+    "expected": "key •••••• used"
+  },
+  {
+    "name": "clé AWS",
+    "input": "AKIAABCDEFGHIJKLMNOP",
+    "expected": "••••••"
+  },
+  {
+    "name": "jeton GitHub",
+    "input": "remote ghp_ABCDEFGHIJKLMNOPQRSTUVWXYZ0123 set",
+    "expected": "remote •••••• set"
+  },
+  {
+    "name": "paramètre d'adresse",
+    "input": "GET /api?access_token=abc123&page=2",
+    "expected": "GET /api?access_token=••••••&page=2"
+  },
+  {
+    "name": "identifiants d'une adresse",
+    "input": "amqp://guest:hunter2@rabbit:5672/",
+    "expected": "amqp://guest:••••••@rabbit:5672/"
+  },
+  {
+    "name": "adresse e-mail",
+    "input": "Mail sent to jane.doe@example.com",
+    "expected": "Mail sent to ••••••@example.com"
+  },
+  {
+    "name": "clé privée PEM",
+    "input": "key:\n-----BEGIN RSA PRIVATE KEY-----\nMIIE\nabc\n-----END RSA PRIVATE KEY-----\nend",
+    "expected": "key:\n-----BEGIN PRIVATE KEY-----••••••-----END PRIVATE KEY-----\nend"
+  },
+  {
+    "name": "YAML et logfmt",
+    "input": "level=info client_secret=abcd1234 user=bob",
+    "expected": "level=info client_secret=•••••• user=bob"
+  },
+  {
+    "name": "en-tête Cookie",
+    "input": "Cookie: session_id=42ab; theme=dark",
+    "expected": "Cookie: ••••••; theme=dark"
+  },
+  {
+    "name": "ligne sans secret",
+    "input": "2026-10-25 10:02:11 ERROR Connection refused to db:5432 (timeout 30s)",
+    "expected": "2026-10-25 10:02:11 ERROR Connection refused to db:5432 (timeout 30s)"
+  },
+  {
+    "name": "mot proche d'une clé",
+    "input": "tokens: 1200 used",
+    "expected": "tokens: 1200 used"
+  },
+  {
+    "name": "texte accentué gardé",
+    "input": "Échec : délai dépassé après 30 s",
+    "expected": "Échec : délai dépassé après 30 s"
+  }
+]

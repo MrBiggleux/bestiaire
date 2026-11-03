@@ -13,6 +13,7 @@ repository = "https://github.com/MrBiggleux/bestiaire"
 rust-version = "1.85"
 
 [workspace.dependencies]
+bestiaire-ai = { path = "crates/bestiaire-ai" }
 bestiaire-analysis = { path = "crates/bestiaire-analysis" }
 bestiaire-connectors = { path = "crates/bestiaire-connectors" }
 bestiaire-logparse = { path = "crates/bestiaire-logparse" }

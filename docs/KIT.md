@@ -18,6 +18,7 @@ crates/
   bestiaire-logparse/ moteur d'analyse des logs : formats, décodeur par octets, profils, ANSI
   bestiaire-connectors/ connecteurs : manifeste, registre, Jira, Confluence, GitHub, webhooks
   bestiaire-analysis/ analyses de code : SARIF, CLI CodeQL, scanners et API Web de SonarQube
+  bestiaire-ai/       couche IA : fournisseurs et modèles, flux SSE, outils, Copilot CLI, masquage
 packages/
   tsconfig.json       vérification des types des paquets (npm run kit:typecheck)
   vitest.config.ts    tests des paquets (npm run kit:test)
@@ -26,6 +27,8 @@ packages/
                       GitHub, liens
   analysis/           @bestiaire/analysis : types de bestiaire-analysis, sévérités, suites
                       CodeQL, regroupement des résultats
+  ai/                 @bestiaire/ai : types de bestiaire-ai, catalogue des modèles, masquage,
+                      lecture des réponses, conversation
 ```
 
 Le site reste à la racine et ne dépend ni de `crates/` ni de `packages/` : son build
@@ -247,6 +250,84 @@ l'interface de chaque application traduit.
     malmené dans `fixtures/sarif/`, réponses de SonarQube 10.x et 9.9 dans `fixtures/sonar/`
     (fictives, jamais de vrais résultats d'analyse : chemins et secrets d'un projet).
 
+- **`bestiaire-ai`** (issue #10) : la couche IA des applications, reprise des quatre copies
+  « corriger ensemble » (Gitsune `d1e8270` `src-tauri/src/ai.rs` et `copilot.rs`, Loginu
+  `6e6cf01` et Makeneko `2d13ff7` `ai.rs`, `copilot.rs`, `assist.rs`, Inkoi `a7a2fc0`
+  `crates/bestiaire-ai`) ; ce qui vient de chacune : [ai-comparaison.md](ai-comparaison.md).
+  Sans Tauri ni texte traduit : les consignes propres à chaque aide restent dans l'application.
+  - Fournisseurs (`Provider`, kebab-case) : `anthropic` (API Messages, `anthropic-version`
+    2026-10-21, repli côté serveur des modèles qui l'acceptent), `openai` (API Responses,
+    `store: false`), `gemini` (`streamGenerateContent`), `copilot` (GitHub Copilot CLI de
+    l'utilisateur), `local` (Chat Completions, sans clé ni proxy), `compatible` (Chat
+    Completions avec une clé : Azure OpenAI, Mistral, OpenRouter…). `key_name` (`ai:<id>`),
+    `label`, `input_budget` (24 000 caractères pour le local, 60 000 sinon), `supports_tools`.
+  - Catalogue (`CATALOG`, `ProviderInfo`, `KnownModel` : identifiant, nom, gamme `Tier`, prix
+    en dollars par million de jetons), `LOCAL_SERVERS`, `COMPATIBLE_EXAMPLES`, `COPILOT_AUTO`,
+    `COPILOT_INSTALL_URL` ; copie générée pour les interfaces : `packages/ai/src/catalog.json`
+    (`BESTIAIRE_BLESS=1 cargo test -p bestiaire-ai`, un test vérifie qu'elle est à jour).
+  - Contrat (`message.rs`, camelCase) : `Prompt` (consigne + message, la forme des aides
+    actuelles), `Request` (consigne, `messages`, `tools`, `maxTokens`, `effort`), `Message`
+    (`role`, `content` : `Part::Text` / `ToolCall` / `ToolResult`, les résultats d'outils
+    dans un message `user`), `Tool` (JSON Schema), `ToolCall` (`signature` : signature de
+    réflexion de Gemini, à renvoyer), `StreamEvent` (`text`, `toolCallStart`, `toolCall`),
+    `Reply` (texte, appels, `stop` : `end` / `max-tokens` / `tool-use` / `cancelled`,
+    `usage`, `cancelled` ; `message()` pour le tour suivant), `AiText` (texte, `cancelled`).
+  - `AiClient::new(AppIdentity)` : trois clients `bestiaire-net` (`cloud` : internet public,
+    proxy ; `custom` : point d'accès compatible et adresses remplacées par
+    `with_base_url`, réseau local permis ; `local` : sans proxy, connexion en 5 s).
+    `stream(&Target, clé, &Request, &Cancel, on_event)` → `Reply` ; `complete(…, &Prompt, …,
+on_text)` → `AiText` ; `check_key` (Claude, OpenAI, Gemini : liste des modèles, une
+    page) ; `models(&Target, clé)` (liste lue chez le service : Claude, OpenAI sans les
+    modèles qui ne rédigent pas, Gemini avec `generateContent`, serveur `GET /models` trié
+    sans les plongements, `auto` pour Copilot). `Target` : `{ provider, model, endpoint? }`
+    (modèle vide : celui du catalogue). `local_endpoint` valide une adresse `http(s)`.
+  - Flux : SSE lu par octets (`sse::SseDecoder` : accent coupé entre deux paquets, `\r\n`,
+    `\r`, commentaires, dernier évènement sans ligne vide), appels d'outils assemblés
+    (arguments en morceaux de Claude, OpenAI et Chat Completions, rang sans identifiant
+    d'Ollama, appels entiers de Gemini numérotés `call_1`…), réflexion ignorée, refus
+    (`aiRefused` et sa catégorie). Reprises avant le flux sur 429 / 502 / 503 / 504 / 529
+    (`RetryPolicy` de `bestiaire-net`, `Retry-After` jusqu'à 20 s, jamais sur un quota épuisé
+    `insufficient_quota`) ; après le premier octet, plus de reprise (texte déjà montré).
+    Délais : attente de la réponse puis entre deux morceaux (`Timeouts` : 300 s en ligne,
+    1 800 s puis 600 s pour un modèle local), sans délai total. Flux de Claude, OpenAI ou
+    Gemini coupé avant leur fin : `network` (« flux interrompu »).
+  - Annulation : `Cancel` (clonable, réveille l'attente de la réponse, d'une reprise ou d'un
+    morceau), `AiJobs` (demandes par identifiant d'opération : `run`, `cancel`).
+  - `Ai::new(AiClient, Arc<dyn SecretStore>)` (`.with_policy(Policy::from_env("LOGINU_AI"))`) :
+    `key`, `set_key` (vide : supprime), `key_status` → `KeyStatus` (booléens seulement),
+    `check(fournisseur, clé saisie?)`, `models(&Target, clé saisie?)`, `stream(op_id, …)`,
+    `complete(op_id, &Target, &Prompt, on_text)`, `cancel(op_id)`. Règle du poste
+    (`Policy` : `off`, `0`, `false`, `no`, `disabled` ; `local` : le modèle local seulement,
+    pas le point d'accès compatible) appliquée aux envois, aux vérifications et aux listes.
+  - `copilot` : CLI cherchée dans le PATH et les dossiers usuels (`program`, `Cli::locate`)
+    ou choisie (`Cli::at`, `AiClient::with_copilot`) ; `status` (version, compte : variable, `copilot login`, `gh`,
+    sans réseau), `login(on_code)` (code de `copilot login --device-code`, CLI antérieure
+    relancée sans l'option, 15 minutes au plus, `cancel_login`), `complete` /
+    `complete_request` (sans outils, dossier de travail vide propre à la demande, annulable,
+    arrêt de l'arbre de processus sous Windows). L'application ne voit aucun jeton.
+  - Consignes (`prompt`) : `AiOptions` (`Target` aplati + `language`), `prompt_language`
+    (`fr` → `French`), `system_prompt(intro, règles)`, `tagged`, `bounded`, `tail`,
+    `bounded_lines`, `os_name`, `MASK_RULE`.
+  - Masquage : `redact` (mêmes motifs que Loginu `redact.ts` : `clé=valeur`, JSON, `Bearer`,
+    JWT, identifiants d'une adresse, préfixes `sk-`, `ghp_`, `AKIA`, `AIza`…, PEM, e-mails),
+    `Redactor` (valeurs connues de l'application, 3 caractères au moins, les plus longues
+    d'abord, puis `redact`), `url_credentials`, `MASK`. Cas communs avec `@bestiaire/ai` :
+    `packages/ai/src/redact.cases.json`.
+  - Erreurs codées `{ code, subject?, detail? }` (`ErrorCode::ALL`, camelCase) : `aiDisabled`,
+    `aiKeyMissing`, `aiKeyRejected`, `aiKeystore`, `aiBusy`, `aiContextExceeded`,
+    `aiModelMissing`, `aiServerUnreachable`, `aiRefused`, `aiProvider`, `invalidInput`,
+    `copilotMissing`, `copilotLogin`, `processFailed`, `io`, `internal`, `invalidUrl`,
+    `blocked`, `timeout`, `network`. Sujet : la marque (`Claude`), l'hôte d'un serveur ou
+    d'un point d'accès, le modèle ou la variable de la règle. `From<bestiaire_net::Error>`
+    (jeton refusé → `aiKeyRejected`, limite → `aiBusy`) et `From<SecretError>`.
+  - Tests : flux enregistrés par fournisseur dans `fixtures/` (texte, appels d'outils,
+    erreur en plein flux ; fictifs, hors Prettier) lus par chaque API, puis de bout en bout
+    contre un faux serveur (`tests/mock`) qui les envoie par petits morceaux : deux tours
+    d'appel d'outil, reprises après 429 et 529, quota épuisé, clé refusée, annulation en
+    plein flux et pendant l'attente, flux coupé, service muet, listes des modèles, service
+    complet (trousseau en mémoire, règle du poste) ; Copilot CLI simulée par un script
+    (Linux, macOS) : flux, modèle, annulation, CLI non connectée, connexion par code.
+
 Vérifications (Linux : `sudo apt-get install libdbus-1-dev pkg-config`) :
 
 ```sh
@@ -312,6 +393,28 @@ Rust : `parseSeverity`, `severityFromScore`, `sonarSeverity`, `severityRank`,
 `compareSeverity`, `SEVERITIES` ; `packLanguage`, `suiteReference`, `CODEQL_SUITES` ;
 `groupFindings` (par règle, sévérité ou fichier, les plus graves d'abord), `compareFindings`,
 `countBySeverity`.
+
+### `@bestiaire/ai`
+
+Sans dépendance. Types du contrat de `bestiaire-ai` (`AiProvider`, `AiTarget`, `AiOptions`,
+`AiKeyStatus`, `AiPolicy`, `AiErrorCode` et `AI_ERROR_CODES`, `Message`, `Part`, `Tool`,
+`ToolCall`, `ToolResult`, `AiRequest`, `Prompt`, `StreamEvent`, `Reply`, `StopReason`,
+`Usage`, `AiText`, `AiChunk` / `AiStreamChunk` pour les évènements des applications,
+`CopilotStatus`, `DeviceCode`, `KnownModel`, `ProviderInfo`, `LocalServer`) et fonctions
+pures :
+
+- catalogue, lu dans `catalog.json` (copie générée du crate, hors Prettier) : `AI_PROVIDERS`,
+  `KEYED_PROVIDERS`, `MODEL_TIERS`, `providerInfo`, `knownModels`, `DEFAULT_MODELS`,
+  `COPILOT_AUTO`, `COPILOT_INSTALL_URL`, `LOCAL_SERVERS`, `DEFAULT_LOCAL_URL`,
+  `localServerOf`, `COMPATIBLE_EXAMPLES`, `inputBudget`, `formatPrice(modèle, langue)`
+  (`0,10 $ / 0,50 $`, `$0.10 / $0.50`) ;
+- masquage, même lecture que le crate : `redact`, `maskValues`, `createRedactor`,
+  `urlCredentials`, `MASK`, `MIN_LENGTH` ;
+- lecture des réponses (repris de Gitsune `src/lib/assist.ts`) : `withoutThinking`,
+  `withoutFence`, `promptLanguage` ;
+- conversation : `emptyReply`, `applyEvent` (réponse construite au fil du flux, sans
+  modifier l'ancienne), `pendingToolCalls`, `replyMessage`, `toolResultsMessage`,
+  `userMessage`, `messageText`.
 
 ### `@bestiaire/log-render`
 
@@ -408,6 +511,78 @@ export default defineConfig({
 
 ESLint, Prettier et les tests de l'application ignorent `vendor/` (le sous-module contient
 aussi le site) : ajouter `vendor` aux `ignores` d'ESLint et à `.prettierignore`.
+
+### Couche IA (`bestiaire-ai`, `@bestiaire/ai`)
+
+Chaque application garde ses consignes (`*_prompt`), ses commandes Tauri, ses textes et ses
+réglages ; le reste vient du kit. État de l'application :
+
+```rust
+// src-tauri : à la place de AiState { jobs, http, local_http } (et de keystore.rs)
+let client = bestiaire_ai::AiClient::new(AppIdentity::new("Loginu", env!("CARGO_PKG_VERSION")))?;
+let ai = bestiaire_ai::Ai::new(client, Arc::new(KeyringStore::new("loginu")))
+    .with_policy(bestiaire_ai::Policy::from_env("LOGINU_AI"));
+```
+
+| Appel actuel (Gitsune, Loginu, Makeneko, Inkoi)                           | Kit                                                                       |
+| ------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| `ai::Prompt { system, user, max_tokens, effort: "low" }`                  | `Prompt { …, effort: Effort::Low }` ou `Prompt::new(s, u).effort(…)`      |
+| `AiOptions { provider, model, endpoint, language }` (Loginu, Makeneko)    | `bestiaire_ai::AiOptions` (`options.target`, `options.language()`)        |
+| `ai_stream(app, state, options, &prompt, op_id)`                          | `ai.complete(&op_id, &options.target, &prompt, emit)`                     |
+| `ai::complete` / `complete_local` / `copilot::complete` (aiguillage)      | `AiClient::stream` / `complete` (un seul appel)                           |
+| `AiJobs::run`, `ai_cancel` → `jobs.cancel(op_id)`                         | `ai.cancel(op_id)` (ou `AiJobs`, `Cancel` au lieu d'`AtomicBool`)         |
+| `ai_status` (clés présentes)                                              | `ai.key_status()` → `KeyStatus` (mêmes champs que `AiStatus`)             |
+| `set_ai_key(provider, key)`                                               | `ai.set_key(provider, key.as_deref())`                                    |
+| `ai_check(provider, key)` → `check_key`                                   | `ai.check(provider, key).await`                                           |
+| `ai_local_models(endpoint, provider, key)` → `local_models`               | `ai.models(&Target { provider, endpoint, .. }, key).await`                |
+| `policy()`, `permitted` / `allowed` (Loginu, Makeneko)                    | `Policy::from_env`, `policy.check(provider)` (fait par `Ai`)              |
+| `copilot_status`, `copilot_login(on_code)`, `copilot_login_cancel`        | `copilot::status()`, `copilot::login(on_code)`, `copilot::cancel_login()` |
+| `Provider::patch_budget()` / `budget()` / `input_budget()`                | `Provider::input_budget()`                                                |
+| `ai::install_tls()`, `local_client()`                                     | plus rien (clients de `bestiaire-net`)                                    |
+| `bounded`, `tail`, `bounded_lines`, `os_name`, `LOG_RULES` (masquage)     | `prompt::bounded`, `tail`, `bounded_lines`, `os_name`, `MASK_RULE`        |
+| `redact` de `src/lib/redact.ts` (Loginu), `Macros::mask` (Makeneko)       | `redact`, `createRedactor` (TS) ; `redact`, `Redactor` (Rust)             |
+| `KEYED_SERVICES[p].models` / `.keysUrl` / `.keyPlaceholder` (`assist.ts`) | `knownModels(p)`, `providerInfo(p).keysUrl` / `.keyPlaceholder`           |
+| `LOCAL_SERVERS`, `DEFAULT_MODELS`, `localServerOf`, `price` d'un modèle   | mêmes noms dans `@bestiaire/ai` ; prix : `formatPrice(modèle, langue)`    |
+| `withoutThinking`, `withoutFence`, `promptLanguage`                       | `@bestiaire/ai`                                                           |
+
+Erreurs : l'application convertit `bestiaire_ai::Error` en la sienne (`code.as_str()` pour la
+clé de traduction) ou la renvoie telle quelle ; ajouter les codes absents de ses traductions
+(`AI_ERROR_CODES` permet de les vérifier). Codes renommés : `providerApi` → `aiProvider`,
+`commandFailed` → `processFailed`, `task` → `internal`, `aiTimeout` / `aiNetwork` (Loginu)
+→ `timeout` / `network`.
+
+Par application :
+
+- **Gitsune** : `src-tauri/src/ai.rs` ne garde que ses consignes (commit, explications, revue
+  de PR, conflits, fichiers d'assistant, hooks) ; `copilot.rs` supprimé ; dans
+  `commands.rs`, `ai_stream`, `ai_key`, `ai_status`, `set_ai_key`, `ai_check`,
+  `ai_local_models`, `copilot_*` passent par `Ai` (secrets : son `SecretStore` actuel).
+  Différences visibles : reprises sur 429 / 529 avant d'afficher `aiBusy`, `aiContextExceeded`
+  et `aiModelMissing` aussi pour Claude, OpenAI et Gemini, sujet des erreurs du local = hôte
+  de l'adresse (au lieu de « modèle local »), flux coupé signalé. `src/lib/assist.ts` lit
+  le catalogue du kit (prix mis en forme par `formatPrice`).
+- **Loginu** : `ai.rs` (garde `explain_prompt`, `filter_prompt`, `summary_prompt`),
+  `copilot.rs`, `keystore.rs` (le service `loginu` devient un `KeyringStore`), `assist.rs`
+  réduit aux commandes ; `src/lib/redact.ts` remplacé par `@bestiaire/ai` (même résultat,
+  testé par les mêmes cas). Différences : codes `aiTimeout` / `aiNetwork` → `timeout` /
+  `network`, `promptLanguage` connaît le serbe, ordre des fournisseurs de Gitsune (Copilot
+  après Gemini), plus d'`install_tls` (`ring`) : rustls de `bestiaire-net`.
+- **Makeneko** : comme Loginu (`ai.rs` garde script, condition, échec, étapes ;
+  `makeneko_core::keystore` → `KeyringStore`) ; `Secrets::mask` peut passer par `Redactor`
+  (même règle de longueur) ; sujet de `aiDisabled` : `MAKENEKO_AI` sans parenthèses (texte
+  de traduction à ajuster). Différence : la règle `local` refuse aussi la liste des modèles
+  d'un point d'accès compatible. Code de connexion Copilot : son `Channel` reçoit le
+  `DeviceCode` de `copilot::login`.
+- **Inkoi** : `crates/bestiaire-ai` supprimé, dépendance vers le sous-module ;
+  `src-tauri/src/ai.rs` et `secrets.rs` passent par `Ai` (règle du poste à décider) ; dans
+  `error.rs`, le `match` sur `bestiaire_ai::ErrorCode` suit les nouveaux codes
+  (`AiProvider`, `ProcessFailed`, `Internal`, `AiDisabled`, `AiKeystore`, `InvalidInput`,
+  `InvalidUrl`, `Blocked`). `src/lib/ai/providers.ts` remplacé par le catalogue (noms des
+  fournisseurs et des gammes à traduire dans ses fichiers de langue).
+- **Baku** (panneau de conversation, MrBiggleux/baku#58) : `Ai::stream` avec `Request`
+  (`messages`, `tools`), évènement `AiStreamChunk` vers l'interface, `applyEvent` et
+  `replyMessage` / `toolResultsMessage` pour la conversation, `redact` / `createRedactor`
+  avant l'envoi des fichiers.
 
 ### CI
 
