@@ -29,7 +29,7 @@ export {
   type CustomColumn,
   type FormatKind,
 } from './profiles';
-export { ansiPieces, groupByLocation, syntaxPieces, type Piece } from './segments';
+export { ansiPieces, freeLinks, groupByLocation, syntaxPieces, type Piece } from './segments';
 export {
   durationRatio,
   durationTone,
@@ -56,4 +56,4 @@ export {
   splitHighlights,
   type Segment,
 } from './text';
-export type { Range16 } from './types';
+export type { Range16, TextLink } from './types';

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { findLocations } from './locations';
-import { ansiPieces, groupByLocation, syntaxPieces } from './segments';
+import { ansiPieces, freeLinks, groupByLocation, syntaxPieces } from './segments';
 import { highlightSyntax, syntaxSegments } from './syntax';
 
 describe('morceaux à afficher', () => {
@@ -11,6 +11,30 @@ describe('morceaux à afficher', () => {
     expect(
       pieces.map((p) => ({ kind: p.kind, text: text.slice(p.start, p.end), hit: p.hit })),
     ).toEqual(syntaxSegments(text, tokens, [[7, 11]]));
+  });
+
+  it('réunissent les morceaux d’un autre lien, sans chevaucher un emplacement', () => {
+    const text = 'SHOP-142 dans src/SHOP-1.ts:3 et #12';
+    const links = [
+      { start: 33, end: 36, target: 'github:12' },
+      { start: 0, end: 8, target: 'jira:SHOP-142' },
+      { start: 18, end: 24, target: 'jira:SHOP-1' },
+      { start: 2, end: 6, target: 'chevauche' },
+    ];
+    const locations = findLocations(text);
+    expect(freeLinks(links, locations).map((l) => l.target)).toEqual([
+      'jira:SHOP-142',
+      'github:12',
+    ]);
+    const groups = groupByLocation(syntaxPieces(highlightSyntax(text), [], locations, links));
+    const linked = groups.filter((g) => g.link);
+    expect(linked.map((g) => g.pieces.map((p) => text.slice(p.start, p.end)).join(''))).toEqual([
+      'SHOP-142',
+      '#12',
+    ]);
+    expect(groups.some((g) => g.location && g.link)).toBe(false);
+    const ansi = groupByLocation(ansiPieces(text, [], [], [], links));
+    expect(ansi.filter((g) => g.link)).toHaveLength(3);
   });
 
   it('réunissent les morceaux d’un emplacement', () => {

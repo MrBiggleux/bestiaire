@@ -42,6 +42,28 @@ describe('composants', () => {
     expect(html).toContain('<span class="ansi-fg-1">rouge</span>');
   });
 
+  it('rendent les autres liens seulement avec leur gestionnaire de clic', () => {
+    const text = 'Corrige SHOP-142';
+    const links = [{ start: 8, end: 16, target: 'SHOP-142', title: 'Ouvrir SHOP-142' }];
+    const linked = renderToStaticMarkup(
+      <SyntaxText text={text} links={links} onLinkClick={() => {}} />,
+    );
+    expect(linked).toContain('class="log-path log-link"');
+    expect(linked).toContain('title="Ouvrir SHOP-142"');
+    expect(renderToStaticMarkup(<SyntaxText text={text} links={links} />)).not.toContain(
+      'log-link',
+    );
+    const rows = renderToStaticMarkup(
+      <LogLines
+        rows={[{ text }]}
+        findLinks={() => links}
+        onLinkClick={() => {}}
+        initialSize={{ width: 800, height: 200 }}
+      />,
+    );
+    expect(rows).toContain('role="link"');
+  });
+
   it('retrouvent une ligne remontée par des lignes retirées au début', () => {
     const rows = [{ text: 'a' }, { text: 'b' }, { text: 'c' }, { text: 'd' }];
     const [, , c] = rows;

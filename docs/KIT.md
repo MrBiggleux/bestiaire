@@ -521,7 +521,10 @@ Repris de Loginu (`src/lib/syntax.ts`, `spans.ts`, `text.ts`, niveaux de `rules.
   `<LogLines rows onPathClick rowHeight syntax follow label>` (lignes virtualisées, couleurs
   ANSI ou syntaxe, teinte par niveau, emplacements activables à la souris et au clavier ;
   sans `follow`, la ligne en haut de l'écran y reste quand des lignes disparaissent au début
-  d'une sortie bornée, retrouvée par identité avec `shiftedIndex`).
+  d'une sortie bornée, retrouvée par identité avec `shiftedIndex`). Autres liens
+  (`TextLink` : clés de tickets, références `#12`, trouvés par l'application) :
+  `<SyntaxText links onLinkClick>` et `<LogLines findLinks onLinkClick>`, rendus comme les
+  emplacements (`.log-path.log-link`), jamais par-dessus l'un d'eux (`freeLinks`).
 - `log-render.css`, à importer par l'application (chemin du sous-module) : tout est sous
   `.bl-log`, uniquement des variables du thème (`--text`, `--text-muted`, `--error`, `--warn`,
   `--info`, `--debug`, `--syn-*` facultatives, `--ansi-black` … `--ansi-bright-white`).

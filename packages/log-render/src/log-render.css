@@ -35,6 +35,7 @@
   color: var(--text-muted);
 }
 
+/* Emplacement `fichier:ligne`, ou autre lien (clé de ticket : `.log-link`). */
 .bl-log .log-path {
   text-decoration: underline;
   text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);

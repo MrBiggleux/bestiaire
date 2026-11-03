@@ -7,7 +7,7 @@ import { ansiPieces, syntaxPieces } from './segments';
 import { highlightSyntax } from './syntax';
 import { renderPieces } from './renderPieces';
 import { shiftedIndex } from './anchor';
-import type { Range16 } from './types';
+import type { Range16, TextLink } from './types';
 
 /** Une ligne de sortie (build, tâche, console de débogage) ou un évènement de log. */
 export interface LogLine {
@@ -25,6 +25,13 @@ export interface LogLinesProps {
   rows: readonly LogLine[];
   /** Emplacements `fichier:ligne[:colonne]` cliquables : emplacement et index de la ligne. */
   onPathClick?: (location: PathLocation, row: number) => void;
+  /**
+   * Autres liens d'une ligne (clés de tickets, références `#12`) trouvés par l'application ;
+   * une nouvelle fonction redessine les lignes visibles (liens confirmés plus tard).
+   */
+  findLinks?: (text: string) => TextLink[];
+  /** Clic (ou Entrée) sur un lien de `findLinks` : le lien et l'index de la ligne. */
+  onLinkClick?: (link: TextLink, row: number) => void;
   /** Hauteur d'une ligne en pixels (une seule ligne de texte, coupée au-delà). */
   rowHeight?: number;
   /** Coloration syntaxique des lignes sans couleurs ANSI. */
@@ -51,23 +58,39 @@ interface RowProps {
   height: number;
   syntax: boolean;
   onPathClick?: (location: PathLocation, row: number) => void;
+  findLinks?: (text: string) => TextLink[];
+  onLinkClick?: (link: TextLink, row: number) => void;
 }
 
 /**
  * Une ligne. Astuce React : `memo` ne la redessine que si ses props changent ; d'où des props
  * stables (la ligne elle-même, l'index, la même fonction `onPathClick`).
  */
-const Row = memo(function Row({ row, index, top, height, syntax, onPathClick }: RowProps) {
+const Row = memo(function Row({
+  row,
+  index,
+  top,
+  height,
+  syntax,
+  onPathClick,
+  findLinks,
+  onLinkClick,
+}: RowProps) {
   const click = useMemo(
     () => (onPathClick ? (location: PathLocation) => onPathClick(location, index) : undefined),
     [onPathClick, index],
   );
+  const linkClick = useMemo(
+    () => (onLinkClick ? (link: TextLink) => onLinkClick(link, index) : undefined),
+    [onLinkClick, index],
+  );
   const pieces = useMemo(() => {
     const locations = click ? findLocations(row.text) : [];
+    const links = linkClick && findLinks ? findLinks(row.text) : [];
     if (row.ansi?.length || !syntax)
-      return ansiPieces(row.text, row.ansi, row.highlights, locations);
-    return syntaxPieces(highlightSyntax(row.text), row.highlights, locations);
-  }, [row, syntax, click]);
+      return ansiPieces(row.text, row.ansi, row.highlights, locations, links);
+    return syntaxPieces(highlightSyntax(row.text), row.highlights, locations, links);
+  }, [row, syntax, click, linkClick, findLinks]);
   const tone = row.level ? levelTone(row.level) : null;
   return (
     <div
@@ -75,7 +98,7 @@ const Row = memo(function Row({ row, index, top, height, syntax, onPathClick }: 
       className={tone ? `log-line tone-${tone}` : 'log-line'}
       style={{ transform: `translateY(${top}px)`, height }}
     >
-      {renderPieces(row.text, pieces, click)}
+      {renderPieces(row.text, pieces, click, linkClick)}
     </div>
   );
 });
@@ -88,6 +111,8 @@ const Row = memo(function Row({ row, index, top, height, syntax, onPathClick }: 
 export function LogLines({
   rows,
   onPathClick,
+  findLinks,
+  onLinkClick,
   rowHeight = 20,
   syntax = true,
   follow = false,
@@ -155,6 +180,8 @@ export function LogLines({
             height={rowHeight}
             syntax={syntax}
             onPathClick={onPathClick}
+            findLinks={findLinks}
+            onLinkClick={onLinkClick}
           />
         ))}
       </div>

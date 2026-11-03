@@ -2,6 +2,7 @@ import { Fragment, type KeyboardEvent, type ReactNode } from 'react';
 import { ansiClassAndStyle } from './ansi';
 import type { PathLocation } from './locations';
 import { groupByLocation, type Piece } from './segments';
+import type { TextLink } from './types';
 
 /** Rendu d'un morceau : surlignage, couleur ANSI ou classe de syntaxe `syn-*`. */
 function renderPiece(text: string, piece: Piece, key: number): ReactNode {
@@ -25,34 +26,47 @@ function renderPiece(text: string, piece: Piece, key: number): ReactNode {
 }
 
 /**
- * Morceaux rendus ; ceux d'un emplacement `fichier:ligne` sont réunis dans un lien activable
- * à la souris et au clavier (Entrée), qui appelle `onPathClick`.
+ * Morceaux rendus ; ceux d'un emplacement `fichier:ligne` (ou d'un autre lien, `TextLink`) sont
+ * réunis dans un lien activable à la souris et au clavier (Entrée), qui appelle `onPathClick`
+ * (ou `onLinkClick`).
  */
 export function renderPieces(
   text: string,
   pieces: readonly Piece[],
   onPathClick?: (location: PathLocation) => void,
+  onLinkClick?: (link: TextLink) => void,
 ): ReactNode[] {
-  if (!onPathClick) return pieces.map((piece, i) => renderPiece(text, piece, i));
+  if (!onPathClick && !onLinkClick) return pieces.map((piece, i) => renderPiece(text, piece, i));
   return groupByLocation(pieces).map((group, g) => {
     const children = group.pieces.map((piece, i) => renderPiece(text, piece, i));
-    const location = group.location;
-    if (!location) return <Fragment key={g}>{children}</Fragment>;
-    const open = () => onPathClick(location);
+    const { location, link } = group;
+    let open: (() => void) | null = null;
+    let className = 'log-path';
+    let title = '';
+    if (location && onPathClick) {
+      open = () => onPathClick(location);
+      title = `${location.path}:${location.line}${location.column ? `:${location.column}` : ''}`;
+    } else if (link && onLinkClick) {
+      open = () => onLinkClick(link);
+      className = 'log-path log-link';
+      title = link.title ?? text.slice(link.start, link.end);
+    }
+    if (!open) return <Fragment key={g}>{children}</Fragment>;
+    const activate = open;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Enter') {
         e.preventDefault();
-        open();
+        activate();
       }
     };
     return (
       <span
         key={g}
-        className="log-path"
+        className={className}
         role="link"
         tabIndex={0}
-        title={`${location.path}:${location.line}${location.column ? `:${location.column}` : ''}`}
-        onClick={open}
+        title={title}
+        onClick={activate}
         onKeyDown={onKeyDown}
       >
         {children}

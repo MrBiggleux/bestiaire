@@ -4,7 +4,7 @@
 import type { AnsiSpan } from './ansi';
 import type { PathLocation } from './locations';
 import type { SyntaxKind, SyntaxToken } from './syntax';
-import type { Range16 } from './types';
+import type { Range16, TextLink } from './types';
 
 /** Morceau `[start, end)` du texte (UTF-16). */
 export interface Piece {
@@ -18,6 +18,28 @@ export interface Piece {
   ansi?: AnsiSpan;
   /** Emplacement `fichier:ligne` qui contient ce morceau. */
   location?: PathLocation;
+  /** Autre lien qui contient ce morceau (jamais avec `location`). */
+  link?: TextLink;
+}
+
+/**
+ * Liens qui ne chevauchent aucun emplacement (l'emplacement l'emporte), triés, sans
+ * chevauchement entre eux.
+ */
+export function freeLinks(
+  links: readonly TextLink[],
+  locations: readonly PathLocation[],
+): TextLink[] {
+  const sorted = [...links].sort((a, b) => a.start - b.start || b.end - a.end);
+  const out: TextLink[] = [];
+  for (const link of sorted) {
+    if (link.end <= link.start) continue;
+    if (locations.some((l) => l.start < link.end && link.start < l.end)) continue;
+    const last = out[out.length - 1];
+    if (last && link.start < last.end) continue;
+    out.push(link);
+  }
+  return out;
 }
 
 /**
@@ -57,6 +79,7 @@ export function syntaxPieces(
   tokens: readonly SyntaxToken[],
   hits?: readonly Range16[],
   locations: readonly PathLocation[] = [],
+  links: readonly TextLink[] = [],
 ): Piece[] {
   const base: Piece[] = tokens.map((t) => ({
     start: t.start,
@@ -65,7 +88,8 @@ export function syntaxPieces(
     kind: t.kind,
   }));
   const withHits = overlay(base, ranges(hits), (p) => ({ ...p, hit: true }));
-  return overlay(withHits, locations, (p, location) => ({ ...p, location }));
+  const located = overlay(withHits, locations, (p, location) => ({ ...p, location }));
+  return overlay(located, freeLinks(links, locations), (p, link) => ({ ...p, link }));
 }
 
 /** Morceaux d'un texte aux couleurs ANSI (plages en UTF-16, triées). */
@@ -74,22 +98,25 @@ export function ansiPieces(
   spans: readonly AnsiSpan[] = [],
   hits?: readonly Range16[],
   locations: readonly PathLocation[] = [],
+  links: readonly TextLink[] = [],
 ): Piece[] {
   const base: Piece[] = text ? [{ start: 0, end: text.length, hit: false }] : [];
   const coloured = overlay(base, spans, (p, ansi) => ({ ...p, ansi }));
   const withHits = overlay(coloured, ranges(hits), (p) => ({ ...p, hit: true }));
-  return overlay(withHits, locations, (p, location) => ({ ...p, location }));
+  const located = overlay(withHits, locations, (p, location) => ({ ...p, location }));
+  return overlay(located, freeLinks(links, locations), (p, link) => ({ ...p, link }));
 }
 
-/** Morceaux consécutifs regroupés par emplacement (un lien par emplacement). */
+/** Morceaux consécutifs regroupés par emplacement ou par lien (un élément par lien). */
 export function groupByLocation(
   pieces: readonly Piece[],
-): { location?: PathLocation; pieces: Piece[] }[] {
-  const groups: { location?: PathLocation; pieces: Piece[] }[] = [];
+): { location?: PathLocation; link?: TextLink; pieces: Piece[] }[] {
+  const groups: { location?: PathLocation; link?: TextLink; pieces: Piece[] }[] = [];
   for (const piece of pieces) {
     const last = groups[groups.length - 1];
-    if (last && last.location === piece.location) last.pieces.push(piece);
-    else groups.push({ location: piece.location, pieces: [piece] });
+    if (last && last.location === piece.location && last.link === piece.link)
+      last.pieces.push(piece);
+    else groups.push({ location: piece.location, link: piece.link, pieces: [piece] });
   }
   return groups;
 }
