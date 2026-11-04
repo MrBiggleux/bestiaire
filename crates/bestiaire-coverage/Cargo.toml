@@ -1,0 +1,17 @@
+[package]
+name = "bestiaire-coverage"
+description = "Couverture de code de la suite Bestiaire : lecture de Cobertura, OpenCover, LCOV et Istanbul, modèle commun par fichier et par ligne, fusion, couverture d'un diff, export Cobertura"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+# Lecture en flux de Cobertura et d'OpenCover (rapports de plusieurs dizaines de Mo).
+quick-xml = "0.42"
+serde.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+tempfile = "3"

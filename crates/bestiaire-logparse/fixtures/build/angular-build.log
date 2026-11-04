@@ -1,0 +1,14 @@
+❯ Building...
+✘ [ERROR] TS2322: Type 'string' is not assignable to type 'number'. [plugin angular-compiler]
+
+    src/app/app.component.ts:12:4:
+      12 │     this.total = '42';
+         ╵     ~~~~~~~~~~
+
+▲ [WARNING] NG8107: The left side of this optional chain operation does not include 'null' or 'undefined' in its type, therefore the '?.' operator can be replaced with the '.' operator. [plugin angular-compiler]
+
+    src/app/app.component.html:3:22:
+      3 │ <p>{{ order?.total }}</p>
+        ╵                ~~~~~
+
+Application bundle generation failed. [2.415 seconds]

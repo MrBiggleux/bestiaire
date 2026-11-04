@@ -1,0 +1,63 @@
+// Analyses de code de la suite Bestiaire côté interface (docs/KIT.md) : types du contrat du
+// crate `bestiaire-analysis` (rapport SARIF, CodeQL, SonarQube / SonarCloud), sévérités,
+// suites CodeQL, regroupement des résultats. Fonctions pures, sans React ni texte. Les alertes
+// GitHub (code scanning) sont dans `@bestiaire/connectors`.
+
+export { CODEQL_SUITES, packLanguage, suiteReference } from './codeql';
+export {
+  compareFindings,
+  countBySeverity,
+  groupFindings,
+  type FindingGroup,
+  type FindingGrouping,
+} from './findings';
+export {
+  compareSeverity,
+  parseSeverity,
+  severityFromScore,
+  severityRank,
+  SEVERITIES,
+  sonarSeverity,
+} from './severity';
+export {
+  ANALYSIS_ERROR_CODES,
+  type AnalysisError,
+  type AnalysisErrorCode,
+  type BuildMode,
+  type CeTask,
+  type CodeqlCli,
+  type CodeqlSuite,
+  type CodeqlVersion,
+  type Finding,
+  type Flow,
+  type GateCondition,
+  type GateStatus,
+  type Hotspot,
+  type HotspotList,
+  type HotspotQuery,
+  type Impact,
+  type IssueFlow,
+  type IssueLocation,
+  type Place,
+  type ProjectBinding,
+  type QualityGate,
+  type ReportTask,
+  type RuleDetail,
+  type RuleSection,
+  type RuleSummary,
+  type SarifLevel,
+  type SarifReport,
+  type SarifRule,
+  type Scanner,
+  type Severity,
+  type SonarFlavor,
+  type SonarIssue,
+  type SonarIssueList,
+  type SonarIssueQuery,
+  type SonarServer,
+  type SonarTarget,
+  type TaskStatus,
+  type TextRange,
+  type TokenScheme,
+  type ToolInfo,
+} from './types';

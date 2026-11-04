@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { comparerFichiers, comparerVersions, decrireFichier, MOTIF_VERSION } from './fichiers.mjs';
+import {
+  comparerFichiers,
+  comparerVersions,
+  decrireFichier,
+  decrireFichiers,
+  MOTIF_VERSION,
+} from './fichiers.mjs';
 
 describe('decrireFichier', () => {
   it('reconnaît les noms produits par Tauri', () => {
@@ -58,12 +64,64 @@ describe('decrireFichier', () => {
     expect(decrireFichier('Makeneko.exe')).toMatchObject({ nature: 'executable' });
   });
 
-  it('ignore les signatures, notes et formats inconnus', () => {
+  it('ignore les signatures (seules), notes et formats inconnus', () => {
     expect(decrireFichier('Gitsune_0.3.0_x64-setup.exe.sig')).toBeNull();
     expect(decrireFichier('Gitsune.app.tar.gz')).toBeNull();
     expect(decrireFichier('notes.md')).toBeNull();
     expect(decrireFichier('.DS_Store')).toBeNull();
     expect(decrireFichier('photo.png')).toBeNull();
+  });
+});
+
+describe('decrireFichiers', () => {
+  it('attache chaque signature à son installateur', () => {
+    expect(
+      decrireFichiers([
+        'Gitsune_0.3.0_x64-setup.exe',
+        'Gitsune_0.3.0_x64-setup.exe.sig',
+        'Gitsune_0.3.0_amd64.AppImage.SIG',
+        'Gitsune_0.3.0_amd64.AppImage',
+        'linux/outil.tar.gz',
+        'linux/outil.tar.gz.sig',
+      ]),
+    ).toEqual([
+      {
+        chemin: 'Gitsune_0.3.0_x64-setup.exe',
+        description: { os: 'windows', arch: 'x64', format: 'exe', nature: 'installateur' },
+      },
+      {
+        chemin: 'Gitsune_0.3.0_x64-setup.exe.sig',
+        description: { os: 'windows', arch: 'x64', format: 'sig', nature: 'signature' },
+      },
+      {
+        chemin: 'Gitsune_0.3.0_amd64.AppImage.SIG',
+        description: { os: 'linux', arch: 'x64', format: 'sig', nature: 'signature' },
+      },
+      {
+        chemin: 'Gitsune_0.3.0_amd64.AppImage',
+        description: { os: 'linux', arch: 'x64', format: 'AppImage', nature: 'appimage' },
+      },
+      {
+        chemin: 'linux/outil.tar.gz',
+        description: { os: 'linux', arch: null, format: 'tar.gz', nature: 'archive' },
+      },
+      {
+        chemin: 'linux/outil.tar.gz.sig',
+        description: { os: 'linux', arch: null, format: 'sig', nature: 'signature' },
+      },
+    ]);
+  });
+
+  it('ignore une signature orpheline', () => {
+    expect(
+      decrireFichiers([
+        'Gitsune.app.tar.gz',
+        'Gitsune.app.tar.gz.sig',
+        'Gitsune_0.3.0_x64-setup.exe.sig',
+        'notes.md.sig',
+        'windows/Gitsune_0.3.0_x64-setup.exe',
+      ]).map((f) => f.chemin),
+    ).toEqual(['windows/Gitsune_0.3.0_x64-setup.exe']);
   });
 });
 

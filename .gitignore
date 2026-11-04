@@ -3,6 +3,8 @@ node_modules/
 dist/
 *.local
 *.log
+# Exemples fictifs du moteur de logs (bestiaire-logparse), suivis.
+!crates/bestiaire-logparse/fixtures/**
 
 # Téléchargements : les installateurs ne sont jamais suivis par Git (voir
 # public/telechargements/README.md) ; seuls la convention et le dossier le sont.
@@ -15,3 +17,14 @@ public/telechargements/*
 .idea/
 .DS_Store
 Thumbs.db
+
+# Rust (espace de travail des crates partagés)
+target/
+
+# Outils .NET de validation (tools/) : sorties de dotnet build
+tools/*/bin/
+tools/*/obj/
+# Bibliothèque .NET du kit (dotnet/) : sorties de dotnet build et dotnet test
+dotnet/**/bin/
+dotnet/**/obj/
+dotnet/**/TestResults/

@@ -1,0 +1,42 @@
+{
+  "id": "4325391",
+  "type": "page",
+  "status": "current",
+  "title": "Purge des journaux",
+  "space": {
+    "id": 3112961,
+    "key": "OPS",
+    "name": "Exploitation",
+    "type": "global",
+    "status": "current",
+    "_links": {
+      "webui": "/display/OPS",
+      "self": "{base}/rest/api/space/OPS"
+    }
+  },
+  "version": {
+    "by": {
+      "type": "known",
+      "username": "lea",
+      "userKey": "8a1",
+      "displayName": "Léa Dubois"
+    },
+    "when": "2026-10-27T09:12:00.000+02:00",
+    "number": 7,
+    "minorEdit": false
+  },
+  "body": {
+    "storage": {
+      "value": "<p>Procédure de <em>purge</em> (voir <ac:link><ri:user ri:userkey=\"8a1\" /></ac:link>) :</p><ol><li>arrêter <code>nginx</code></li><li>purger</li></ol><ac:structured-macro ac:name=\"warning\" ac:schema-version=\"1\" ac:macro-id=\"a1\"><ac:rich-text-body><p>Jamais en journée.</p></ac:rich-text-body></ac:structured-macro><ac:structured-macro ac:name=\"noformat\" ac:schema-version=\"1\" ac:macro-id=\"a2\"><ac:plain-text-body><![CDATA[find /var/log -mtime +30]]></ac:plain-text-body></ac:structured-macro><ac:structured-macro ac:name=\"children\" ac:schema-version=\"2\" ac:macro-id=\"a3\" /><ac:task-list><ac:task><ac:task-id>3</ac:task-id><ac:task-status>incomplete</ac:task-status><ac:task-body>vérifier</ac:task-body></ac:task></ac:task-list>",
+      "representation": "storage"
+    }
+  },
+  "_links": {
+    "webui": "/display/OPS/Purge+des+journaux",
+    "edit": "/pages/resumedraft.action?draftId=4325391",
+    "tinyui": "/x/DwBC",
+    "self": "{base}/rest/api/content/4325391",
+    "base": "{base}",
+    "context": ""
+  }
+}

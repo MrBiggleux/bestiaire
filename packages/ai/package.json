@@ -1,0 +1,10 @@
+{
+  "name": "@bestiaire/ai",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Couche IA de la suite Bestiaire côté interface : types du contrat de bestiaire-ai (messages, flux, outils, fournisseurs, erreurs), catalogue des modèles, masquage des secrets, lecture des réponses",
+  "exports": {
+    ".": "./src/index.ts"
+  }
+}

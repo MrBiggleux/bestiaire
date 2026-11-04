@@ -1,0 +1,11 @@
+** Angular Live Development Server is listening on localhost:4200, open your browser on http://localhost:4200/ **
+
+Error: src/app/app.component.ts:12:5 - error TS2322: Type 'string' is not assignable to type 'number'.
+
+12     this.total = '42';
+       ~~~~~~~~~~
+
+Warning: /src/acme-shop/src/app/orders/orders.component.ts depends on 'lodash'. CommonJS or AMD dependencies can cause optimization bailouts.
+
+✘ Failed to compile.
+✔ Compiled successfully.

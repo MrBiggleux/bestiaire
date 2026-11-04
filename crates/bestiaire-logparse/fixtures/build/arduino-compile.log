@@ -1,0 +1,24 @@
+Using board 'uno' from platform in folder: /home/dev/.arduino15/packages/arduino/hardware/avr/1.8.6
+Detecting libraries used...
+Compiling sketch...
+/home/dev/Arduino/Blink/Blink.ino: In function 'void loop()':
+/home/dev/Arduino/Blink/Blink.ino:7:3: error: 'blinkTwice' was not declared in this scope
+    7 |   blinkTwice();
+      |   ^~~~~~~~~~
+/home/dev/Arduino/Blink/Blink.ino:5:7: warning: unused variable 'count' [-Wunused-variable]
+    5 |   int count = 0;
+      |       ^~~~~
+In file included from /home/dev/Arduino/Blink/Blink.ino:2:
+/home/dev/Arduino/libraries/Blinker/src/Blinker.h:10:3: note: declared here
+   10 |   void blinkOnce();
+      |   ^~~~~~~~~
+C:\Users\dev\Documents\Arduino\Blink\src\Sensors.cpp:3:10: fatal error: Wire2.h: No such file or directory
+    3 | #include <Wire2.h>
+      |          ^~~~~~~~~
+compilation terminated.
+/tmp/arduino/sketches/ABC/sketch/Blink.ino.cpp.o: in function 'loop':
+Blink.ino:(.text+0x12): undefined reference to 'bar()'
+collect2: error: ld returned 1 exit status
+exit status 1
+
+Compilation error: 'blinkTwice' was not declared in this scope

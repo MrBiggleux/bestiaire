@@ -1,0 +1,110 @@
+//! Erreurs du moteur d'analyse. Plutôt qu'un message dans une langue donnée, une erreur porte
+//! un code stable que l'interface de chaque application traduit, le sujet concerné (colonne,
+//! valeur) et un détail technique éventuel (message de la bibliothèque regex…).
+//!
+//! Les codes reprennent ceux de Loginu (mêmes noms en camelCase), qui les convertit dans ses
+//! propres erreurs.
+
+use std::fmt;
+
+use serde::Serialize;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum ErrorCode {
+    /// Motif principal d'un format invalide.
+    InvalidPattern,
+    /// Motif sans groupe nommé, hors mode multi-lignes.
+    PatternWithoutGroup,
+    /// Colonne personnalisée sans nom.
+    UnnamedColumn,
+    /// Nom de colonne réservé (`@…`) ou déjà pris (sujet : le nom).
+    DuplicateColumn,
+    /// Regex d'une colonne personnalisée invalide (sujet : la colonne).
+    InvalidColumnRegex,
+    /// Regex de recherche ou de filtre invalide.
+    InvalidRegex,
+    /// Borne de temps illisible (sujet : la valeur).
+    InvalidDate,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Error {
+    pub code: ErrorCode,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub subject: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub detail: Option<String>,
+}
+
+pub type Result<T, E = Error> = std::result::Result<T, E>;
+
+impl Error {
+    pub fn new(code: ErrorCode) -> Self {
+        Self {
+            code,
+            subject: None,
+            detail: None,
+        }
+    }
+
+    pub fn subject(mut self, subject: impl Into<String>) -> Self {
+        self.subject = Some(subject.into());
+        self
+    }
+
+    pub fn detail(mut self, detail: impl fmt::Display) -> Self {
+        self.detail = Some(detail.to_string());
+        self
+    }
+}
+
+impl From<ErrorCode> for Error {
+    fn from(code: ErrorCode) -> Self {
+        Self::new(code)
+    }
+}
+
+/// Message anglais, pour les journaux et les outils en ligne de commande (l'interface
+/// traduit à partir du code).
+impl fmt::Display for Error {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let message = match self.code {
+            ErrorCode::InvalidPattern => "invalid main pattern",
+            ErrorCode::PatternWithoutGroup => "the pattern needs a named group, or must delimit multi-line events",
+            ErrorCode::UnnamedColumn => "a custom column has no name",
+            ErrorCode::DuplicateColumn => "reserved or duplicate column name",
+            ErrorCode::InvalidColumnRegex => "invalid regex for column",
+            ErrorCode::InvalidRegex => "invalid regular expression",
+            ErrorCode::InvalidDate => "invalid date",
+        };
+        f.write_str(message)?;
+        if let Some(subject) = &self.subject {
+            write!(f, " « {subject} »")?;
+        }
+        if let Some(detail) = &self.detail {
+            write!(f, ": {detail}")?;
+        }
+        Ok(())
+    }
+}
+
+impl std::error::Error for Error {}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn serializes_code_subject_and_detail() {
+        let error = Error::new(ErrorCode::InvalidColumnRegex)
+            .subject("user")
+            .detail("unclosed group");
+        assert_eq!(
+            serde_json::to_string(&error).unwrap(),
+            r#"{"code":"invalidColumnRegex","subject":"user","detail":"unclosed group"}"#
+        );
+        assert_eq!(error.to_string(), "invalid regex for column « user »: unclosed group");
+    }
+}

@@ -1,0 +1,31 @@
+[package]
+name = "bestiaire-connectors"
+description = "Connecteurs de la suite Bestiaire : Jira, Confluence, GitHub, webhooks (manifeste, registre, erreurs codées)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+async-trait = "0.1"
+# Fichier SARIF envoyé vers code scanning de GitHub : compressé en gzip, encodé en base64.
+base64 = "0.23"
+bestiaire-net.workspace = true
+bestiaire-secrets.workspace = true
+flate2 = "1"
+# Markdown saisi (commentaires Jira) lu avant d'être écrit en ADF ou en balisage wiki.
+pulldown-cmark = { version = "0.13", default-features = false }
+futures-util = { version = "0.3", default-features = false, features = ["std"] }
+serde.workspace = true
+serde_json.workspace = true
+tokio = { workspace = true, features = ["sync", "time"] }
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["io-util", "net"] }
+
+[[example]]
+name = "jira"
+
+[[example]]
+name = "github"

@@ -1,0 +1,37 @@
+{
+  "results": [
+    {
+      "id": "4325391",
+      "type": "page",
+      "status": "current",
+      "title": "Purge des journaux",
+      "space": {
+        "key": "OPS",
+        "name": "Exploitation"
+      },
+      "version": {
+        "by": {
+          "type": "known",
+          "username": "lea",
+          "userKey": "8a1",
+          "displayName": "Léa Dubois"
+        },
+        "when": "2026-10-27T09:12:00.000+02:00",
+        "number": 7
+      },
+      "_links": {
+        "webui": "/display/OPS/Purge+des+journaux",
+        "self": "{base}/rest/api/content/4325391"
+      }
+    }
+  ],
+  "start": 0,
+  "limit": 1,
+  "size": 1,
+  "_links": {
+    "self": "{base}/rest/api/content/search?cql=type+in+(page,blogpost)",
+    "next": "/rest/api/content/search?cql=type+in+(page%2Cblogpost)&limit=1&start=1",
+    "base": "{base}",
+    "context": ""
+  }
+}

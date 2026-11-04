@@ -1,0 +1,11 @@
+Sketch uses 924 bytes (2%) of program storage space. Maximum is 32256 bytes.
+Global variables use 9 bytes (0%) of dynamic memory, leaving 2039 bytes for local variables. Maximum is 2048 bytes.
+Performing 1200-bps touch reset on serial port /dev/ttyACM0
+Waiting for upload port...
+New upload port: /dev/ttyACM1 (serial)
+avrdude: AVR device initialized and ready to accept instructions
+avrdude: Device signature = 0x1e950f (probably m328p)
+Writing | ################################################## | 100% 0.15s
+avrdude: 924 bytes of flash written
+avrdude done.  Thank you.
+Error during Upload: uploading error: uploading error: exit status 1

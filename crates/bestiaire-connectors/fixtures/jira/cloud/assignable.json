@@ -1,0 +1,19 @@
+[
+  {
+    "self": "{base}/rest/api/3/user?accountId=712020%3A5b10a2844c20165700ede21g",
+    "accountId": "712020:5b10a2844c20165700ede21g",
+    "accountType": "atlassian",
+    "avatarUrls": { "48x48": "https://avatar-management.example/avatars/camille/48.png" },
+    "displayName": "Camille Martin",
+    "active": true,
+    "timeZone": "Europe/Paris",
+    "locale": "fr_FR"
+  },
+  {
+    "self": "{base}/rest/api/3/user?accountId=712020%3Aold",
+    "accountId": "712020:old",
+    "accountType": "atlassian",
+    "displayName": "Ancien Compte",
+    "active": false
+  }
+]

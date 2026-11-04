@@ -1,0 +1,23 @@
+[package]
+name = "bestiaire-secrets"
+description = "Secrets au trousseau du système, avec cache mémoire (fondation de la suite Bestiaire)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+keyring = "3"
+thiserror.workspace = true
+
+# Trousseau natif de chaque système, comme Gitsune. Linux : Secret Service (GNOME Keyring,
+# KWallet), persistant d'une session à l'autre ; compiler exige libdbus-1-dev.
+[target.'cfg(windows)'.dependencies]
+keyring = { version = "3", features = ["windows-native"] }
+
+[target.'cfg(any(target_os = "macos", target_os = "ios"))'.dependencies]
+keyring = { version = "3", features = ["apple-native"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+keyring = { version = "3", features = ["linux-native-sync-persistent", "crypto-rust"] }

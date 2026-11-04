@@ -1,0 +1,56 @@
+{
+  "total": 1203,
+  "p": 2,
+  "ps": 500,
+  "paging": { "pageIndex": 2, "pageSize": 500, "total": 1203 },
+  "issues": [
+    {
+      "key": "AYrS0q9wE5tYuI8oP7aD",
+      "rule": "roslyn.sonaranalyzer.security.cs:S3649",
+      "severity": "BLOCKER",
+      "component": "acme-api:src/Acme.Api/Data/ReportRepository.cs",
+      "project": "acme-api",
+      "line": 31,
+      "textRange": { "startLine": 31, "endLine": 31, "startOffset": 33, "endOffset": 61 },
+      "flows": [
+        {
+          "locations": [
+            {
+              "component": "acme-api:src/Acme.Api/Controllers/ReportsController.cs",
+              "textRange": { "startLine": 22, "endLine": 22, "startOffset": 40, "endOffset": 48 },
+              "msg": "A malicious value can be injected here."
+            },
+            {
+              "component": "acme-api:src/Acme.Api/Data/ReportRepository.cs",
+              "textRange": { "startLine": 31, "endLine": 31, "startOffset": 33, "endOffset": 61 },
+              "msg": "This concatenation can propagate malicious content."
+            }
+          ]
+        }
+      ],
+      "status": "OPEN",
+      "message": "Change this code to not construct SQL queries directly from user-controlled data.",
+      "effort": "30min",
+      "debt": "30min",
+      "tags": ["cwe", "owasp-a1", "sans-top25-insecure"],
+      "transitions": ["confirm", "resolve", "falsepositive", "wontfix"],
+      "actions": ["set_tags", "comment", "assign"],
+      "creationDate": "2026-08-02T11:20:00+0200",
+      "updateDate": "2026-08-02T11:20:00+0200",
+      "type": "VULNERABILITY",
+      "scope": "MAIN"
+    }
+  ],
+  "components": [
+    {
+      "key": "acme-api:src/Acme.Api/Data/ReportRepository.cs",
+      "qualifier": "FIL",
+      "name": "ReportRepository.cs",
+      "path": "src/Acme.Api/Data/ReportRepository.cs"
+    }
+  ],
+  "rules": [
+    { "key": "roslyn.sonaranalyzer.security.cs:S3649", "name": "Database queries should not be vulnerable to injection attacks", "status": "READY", "lang": "cs", "langName": "C#" },
+    { "key": "csharpsquid:S1481", "name": "Unused local variables should be removed", "status": "READY", "lang": "cs", "langName": "C#" }
+  ]
+}

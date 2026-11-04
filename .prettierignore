@@ -2,3 +2,23 @@ dist
 node_modules
 package-lock.json
 public/telechargements
+target
+crates/bestiaire-logparse/fixtures
+# Fichiers SARIF et réponses de SonarQube enregistrés tels quels (bestiaire-analysis).
+crates/bestiaire-analysis/fixtures
+# Rapports de couverture produits par coverlet, Microsoft.CodeCoverage et Vitest, tels quels.
+crates/bestiaire-coverage/fixtures
+# Copie générée des données du moteur de logs (BESTIAIRE_BLESS=1 cargo test -p bestiaire-logparse).
+packages/log-render/src/builtin.json
+# Copie générée du catalogue des modèles (BESTIAIRE_BLESS=1 cargo test -p bestiaire-ai).
+packages/ai/src/catalog.json
+# Flux SSE des fournisseurs d'IA enregistrés tels quels (tests de bestiaire-ai).
+crates/bestiaire-ai/fixtures
+# Réponses de Jira et Confluence enregistrées telles quelles (tests de bestiaire-connectors).
+crates/bestiaire-connectors/fixtures
+# Sorties de dotnet build des outils de validation d'Entity Framework.
+tools/*/bin
+tools/*/obj
+# Sorties de dotnet build de la bibliothèque .NET du kit.
+dotnet/**/bin
+dotnet/**/obj

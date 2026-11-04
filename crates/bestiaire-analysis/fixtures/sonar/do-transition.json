@@ -1,0 +1,30 @@
+{
+  "issue": {
+    "key": "AZJ7m1f0KQ8w3x2sF9aB",
+    "rule": "csharpsquid:S1481",
+    "severity": "MINOR",
+    "component": "acme-api:src/Acme.Api/Services/ReportBuilder.cs",
+    "project": "acme-api",
+    "line": 18,
+    "textRange": { "startLine": 18, "endLine": 18, "startOffset": 16, "endOffset": 21 },
+    "flows": [],
+    "resolution": "FALSE-POSITIVE",
+    "status": "RESOLVED",
+    "message": "Remove the unused local variable 'total'.",
+    "effort": "5min",
+    "author": "dev@acme.fr",
+    "tags": ["unused"],
+    "transitions": ["reopen"],
+    "actions": ["set_tags", "comment", "assign"],
+    "creationDate": "2026-09-14T10:12:03+0200",
+    "updateDate": "2026-11-03T09:30:00+0100",
+    "type": "CODE_SMELL",
+    "impacts": [{ "softwareQuality": "MAINTAINABILITY", "severity": "LOW" }],
+    "issueStatus": "FALSE_POSITIVE"
+  },
+  "components": [
+    { "key": "acme-api:src/Acme.Api/Services/ReportBuilder.cs", "qualifier": "FIL", "name": "ReportBuilder.cs", "path": "src/Acme.Api/Services/ReportBuilder.cs" }
+  ],
+  "rules": [],
+  "users": []
+}

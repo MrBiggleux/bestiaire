@@ -1,0 +1,211 @@
+/*
+ * Mise en forme de `@bestiaire/log-render` : uniquement des variables du thème de
+ * l'application (`--text`, `--text-muted`, `--error`, `--warn`, `--info`, `--debug`,
+ * `--syn-*` et `--ansi-black` … `--ansi-bright-white`), jamais de couleur en dur. Tout est
+ * sous `.bl-log` (racine de <LogLines>) pour ne pas toucher au reste de l'application ; un
+ * <SyntaxText> seul se place dans un élément `.bl-log`. À importer une fois par l'application.
+ */
+
+.bl-log.log-lines {
+  height: 100%;
+  overflow: auto;
+  font: var(--log-size, 12px) / 1.6 var(--font-log, ui-monospace, monospace);
+  color: var(--text);
+  contain: strict;
+}
+
+.bl-log .log-line {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  padding: 0 8px;
+  overflow: hidden;
+  white-space: pre;
+  text-overflow: ellipsis;
+}
+.bl-log .log-line.tone-error {
+  background: color-mix(in srgb, var(--error) 10%, transparent);
+}
+.bl-log .log-line.tone-warn {
+  background: color-mix(in srgb, var(--warn) 10%, transparent);
+}
+.bl-log .log-line.tone-debug,
+.bl-log .log-line.tone-trace {
+  color: var(--text-muted);
+}
+
+/* Emplacement `fichier:ligne`, ou autre lien (clé de ticket : `.log-link`). */
+.bl-log .log-path {
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+.bl-log .log-path:hover,
+.bl-log .log-path:focus-visible {
+  text-decoration-color: currentColor;
+  outline: none;
+}
+
+/* Coloration syntaxique : variables `--syn-*` de l'application, sinon les teintes de niveau. */
+.bl-log .syn-keyword {
+  color: var(--syn-keyword, var(--info));
+}
+.bl-log .syn-string {
+  color: var(--syn-string, var(--ansi-green));
+}
+.bl-log .syn-number {
+  color: var(--syn-number, var(--ansi-yellow));
+}
+.bl-log .syn-comment {
+  color: var(--syn-comment, var(--text-muted));
+  font-style: italic;
+}
+.bl-log .syn-type,
+.bl-log .syn-method {
+  color: var(--syn-type, var(--ansi-magenta));
+  font-weight: 600;
+}
+.bl-log .syn-method {
+  color: var(--syn-method, var(--ansi-cyan));
+}
+.bl-log .syn-key {
+  color: var(--syn-key, var(--ansi-blue));
+}
+.bl-log .syn-constant {
+  color: var(--syn-constant, var(--ansi-magenta));
+}
+.bl-log .syn-path,
+.bl-log .syn-url {
+  color: var(--syn-path, var(--ansi-cyan));
+}
+.bl-log .syn-punct,
+.bl-log .syn-library {
+  color: var(--text-muted);
+}
+.bl-log .syn-error {
+  color: var(--error);
+  font-weight: 700;
+}
+.bl-log .syn-warn {
+  color: var(--warn);
+  font-weight: 700;
+}
+.bl-log .syn-info {
+  color: var(--info);
+  font-weight: 600;
+}
+.bl-log .syn-debug {
+  color: var(--debug, var(--text-muted));
+}
+
+/* Couleurs ANSI : les 16 couleurs du thème ; les autres sont en style en ligne. */
+.bl-log .ansi-fg-0 {
+  color: var(--ansi-black);
+}
+.bl-log .ansi-fg-1 {
+  color: var(--ansi-red);
+}
+.bl-log .ansi-fg-2 {
+  color: var(--ansi-green);
+}
+.bl-log .ansi-fg-3 {
+  color: var(--ansi-yellow);
+}
+.bl-log .ansi-fg-4 {
+  color: var(--ansi-blue);
+}
+.bl-log .ansi-fg-5 {
+  color: var(--ansi-magenta);
+}
+.bl-log .ansi-fg-6 {
+  color: var(--ansi-cyan);
+}
+.bl-log .ansi-fg-7 {
+  color: var(--ansi-white);
+}
+.bl-log .ansi-fg-8 {
+  color: var(--ansi-bright-black);
+}
+.bl-log .ansi-fg-9 {
+  color: var(--ansi-bright-red);
+}
+.bl-log .ansi-fg-10 {
+  color: var(--ansi-bright-green);
+}
+.bl-log .ansi-fg-11 {
+  color: var(--ansi-bright-yellow);
+}
+.bl-log .ansi-fg-12 {
+  color: var(--ansi-bright-blue);
+}
+.bl-log .ansi-fg-13 {
+  color: var(--ansi-bright-magenta);
+}
+.bl-log .ansi-fg-14 {
+  color: var(--ansi-bright-cyan);
+}
+.bl-log .ansi-fg-15 {
+  color: var(--ansi-bright-white);
+}
+.bl-log .ansi-bg-0 {
+  background: var(--ansi-black);
+}
+.bl-log .ansi-bg-1 {
+  background: var(--ansi-red);
+}
+.bl-log .ansi-bg-2 {
+  background: var(--ansi-green);
+}
+.bl-log .ansi-bg-3 {
+  background: var(--ansi-yellow);
+}
+.bl-log .ansi-bg-4 {
+  background: var(--ansi-blue);
+}
+.bl-log .ansi-bg-5 {
+  background: var(--ansi-magenta);
+}
+.bl-log .ansi-bg-6 {
+  background: var(--ansi-cyan);
+}
+.bl-log .ansi-bg-7 {
+  background: var(--ansi-white);
+}
+.bl-log .ansi-bg-8 {
+  background: var(--ansi-bright-black);
+}
+.bl-log .ansi-bg-9 {
+  background: var(--ansi-bright-red);
+}
+.bl-log .ansi-bg-10 {
+  background: var(--ansi-bright-green);
+}
+.bl-log .ansi-bg-11 {
+  background: var(--ansi-bright-yellow);
+}
+.bl-log .ansi-bg-12 {
+  background: var(--ansi-bright-blue);
+}
+.bl-log .ansi-bg-13 {
+  background: var(--ansi-bright-magenta);
+}
+.bl-log .ansi-bg-14 {
+  background: var(--ansi-bright-cyan);
+}
+.bl-log .ansi-bg-15 {
+  background: var(--ansi-bright-white);
+}
+.bl-log .ansi-bold {
+  font-weight: 700;
+}
+.bl-log .ansi-dim {
+  opacity: var(--dim-opacity, 0.6);
+}
+.bl-log .ansi-italic {
+  font-style: italic;
+}
+.bl-log .ansi-underline {
+  text-decoration: underline;
+}

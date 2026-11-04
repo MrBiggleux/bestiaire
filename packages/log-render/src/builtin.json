@@ -1,0 +1,457 @@
+{
+  "levels": {
+    "TRACE": [
+      "TRACE",
+      "TRCE",
+      "VRB",
+      "VERBOSE",
+      "FINER",
+      "FINEST",
+      "TRACE1",
+      "TRACE2",
+      "TRACE3",
+      "TRACE4",
+      "TRACE5",
+      "TRACE6",
+      "TRACE7",
+      "TRACE8",
+      "T",
+      "V"
+    ],
+    "DEBUG": [
+      "DEBUG",
+      "DBG",
+      "DBUG",
+      "FINE",
+      "DEBUG1",
+      "DEBUG2",
+      "DEBUG3",
+      "DEBUG4",
+      "DEBUG5",
+      "D",
+      "<7>"
+    ],
+    "INFO": [
+      "INFO",
+      "INF",
+      "INFORMATION",
+      "NOTICE",
+      "LOG",
+      "NOTE",
+      "SYSTEM",
+      "I",
+      "<6>",
+      "<5>"
+    ],
+    "WARN": [
+      "WARN",
+      "WARNING",
+      "WRN",
+      "W",
+      "<4>"
+    ],
+    "ERROR": [
+      "ERROR",
+      "ERR",
+      "FAIL",
+      "FAILED",
+      "SEVERE",
+      "E",
+      "<3>"
+    ],
+    "FATAL": [
+      "FATAL",
+      "FTL",
+      "CRITICAL",
+      "CRIT",
+      "EMERG",
+      "EMERGENCY",
+      "ALERT",
+      "PANIC",
+      "F",
+      "<2>",
+      "<1>",
+      "<0>"
+    ]
+  },
+  "profiles": [
+    {
+      "id": "log4j-xml",
+      "format": "log4jXml",
+      "pattern": "",
+      "multiline": false,
+      "customColumns": [],
+      "defaultLevel": "",
+      "sample": "<log4j:event logger=\"My.App\" timestamp=\"1718536800000\" level=\"INFO\" thread=\"1\">…"
+    },
+    {
+      "id": "iis",
+      "format": "w3c",
+      "pattern": "",
+      "multiline": false,
+      "customColumns": [],
+      "defaultLevel": "",
+      "sample": "#Fields: date time s-ip cs-method cs-uri-stem sc-status time-taken"
+    },
+    {
+      "id": "json",
+      "format": "json",
+      "pattern": "",
+      "multiline": false,
+      "customColumns": [],
+      "defaultLevel": "",
+      "sample": "{\"@t\":\"2026-10-19T09:41:02.123Z\",\"@mt\":\"Commande {OrderId} créée\",\"OrderId\":4242}"
+    },
+    {
+      "id": "exception-management",
+      "format": "regex",
+      "pattern": "^-{3,} Exception Log Entry -{3,}\\s*$",
+      "multiline": true,
+      "customColumns": [
+        {
+          "name": "timestamp",
+          "source": "@raw",
+          "pattern": "ExceptionManager\\.TimeStamp: (?<value>[^\\n]*)"
+        },
+        {
+          "name": "message",
+          "source": "@raw",
+          "pattern": "Entry -+[^\\n]*\\n(?<value>[^\\n]*)"
+        },
+        {
+          "name": "exceptionType",
+          "source": "@raw",
+          "pattern": "Exception Type: (?<value>[^\\n]*)"
+        },
+        {
+          "name": "machine",
+          "source": "@raw",
+          "pattern": "ExceptionManager\\.MachineName: (?<value>[^\\n]*)"
+        },
+        {
+          "name": "appDomain",
+          "source": "@raw",
+          "pattern": "ExceptionManager\\.AppDomainName: (?<value>[^\\n]*)"
+        },
+        {
+          "name": "identity",
+          "source": "@raw",
+          "pattern": "ExceptionManager\\.ThreadIdentity: (?<value>[^\\n]*)"
+        }
+      ],
+      "defaultLevel": "ERROR",
+      "sample": "------- Exception Log Entry ------- "
+    },
+    {
+      "id": "spring-boot",
+      "format": "regex",
+      "pattern": "^(?<timestamp>\\d{4}-\\d{2}-\\d{2}[ T]\\d{2}:\\d{2}:\\d{2}[.,]\\d{3}(?:Z|[+-]\\d{2}:?\\d{2})?)\\s+(?<level>TRACE|DEBUG|INFO|WARN|ERROR|FATAL)\\s+(?<pid>\\d+) --- (?:\\[(?<application>[^\\]]*)\\] )?\\[\\s*(?<thread>[^\\]]*)\\] (?<logger>\\S+)\\s*: (?<message>.*)$",
+      "multiline": true,
+      "customColumns": [],
+      "defaultLevel": "",
+      "sample": "2026-10-19T09:41:02.118+02:00  WARN 2211 --- [commandes] [nio-8080-exec-3] c.a.commandes.web.CommandeController     : Requête lente"
+    },
+    {
+      "id": "generic",
+      "format": "regex",
+      "pattern": "^(?<timestamp>\\d{4}-\\d{2}-\\d{2}[ T]\\d{2}:\\d{2}:\\d{2}(?:[.,]\\d+)?(?:Z|[+-]\\d{2}:?\\d{2})?)\\s+\\[?(?<level>TRACE|DEBUG|INFO|WARN(?:ING)?|ERROR|FATAL|CRITICAL)\\]?\\s+(?:\\[(?<thread>[^\\]]+)\\]\\s+)?(?:(?<logger>[\\w.$:-]+)\\s+-\\s+)?(?<message>.*)$",
+      "multiline": true,
+      "customColumns": [
+        {
+          "name": "user",
+          "source": "@raw",
+          "pattern": "user=(?<value>\\w+)"
+        }
+      ],
+      "defaultLevel": "",
+      "sample": "2026-10-19 09:41:02.123 INFO  [worker-3] com.acme.orders.OrderService - Commande 4242 créée pour user=alice en 42ms"
+    },
+    {
+      "id": "serilog",
+      "format": "regex",
+      "pattern": "^(?<timestamp>\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}\\.\\d+ [+-]\\d{2}:\\d{2}) \\[(?<level>VRB|DBG|INF|WRN|ERR|FTL)\\] (?<message>.*)$",
+      "multiline": true,
+      "customColumns": [],
+      "defaultLevel": "",
+      "sample": "2026-10-19 09:41:02.123 +02:00 [INF] Application démarrée en 1240 ms"
+    },
+    {
+      "id": "serilog-console",
+      "format": "regex",
+      "pattern": "^\\[(?<timestamp>\\d{2}:\\d{2}:\\d{2}(?:[.,]\\d+)?) (?<level>VRB|DBG|INF|WRN|ERR|FTL)\\] (?:(?<logger>[A-Za-z_][\\w`]*(?:\\.[A-Za-z_][\\w`]*)+): )?(?<message>.*)$",
+      "multiline": true,
+      "customColumns": [],
+      "defaultLevel": "",
+      "sample": "[09:41:02 INF] Contoso.Shop.Api.OrdersController: Commande 4242 créée"
+    },
+    {
+      "id": "nlog",
+      "format": "regex",
+      "pattern": "^(?<timestamp>\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}\\.\\d+)\\|(?<level>\\w+)\\|(?<logger>[^|]*)\\|(?<message>.*)$",
+      "multiline": true,
+      "customColumns": [],
+      "defaultLevel": "",
+      "sample": "2026-10-19 09:41:02.1234|WARN|Acme.Orders.OrderService|Stock faible pour 42"
+    },
+    {
+      "id": "log4net",
+      "format": "regex",
+      "pattern": "^(?<timestamp>\\d{4}-\\d{2}-\\d{2}[ T]\\d{2}:\\d{2}:\\d{2}[,.]\\d{3}) \\[(?<thread>[^\\]]+)\\] (?<level>[A-Z]+) +(?<logger>\\S+)(?: \\[[^\\]]*\\]| \\(null\\))? - (?<message>.*)$",
+      "multiline": true,
+      "customColumns": [],
+      "defaultLevel": "",
+      "sample": "2026-10-19 09:41:02,123 [12] INFO  Acme.Orders.OrderService [(null)] - Commande 4242 créée"
+    },
+    {
+      "id": "aspnetcore",
+      "format": "regex",
+      "pattern": "^(?:(?<timestamp>\\d{4}-\\d{2}-\\d{2}[ T]\\d{2}:\\d{2}:\\d{2}(?:[.,]\\d+)?(?:Z|[+-]\\d{2}:?\\d{2})?)\\s+)?(?<level>trce|dbug|info|warn|fail|crit): (?<logger>[^\\s\\[]+)\\[(?<eventId>\\d+)\\]",
+      "multiline": true,
+      "customColumns": [
+        {
+          "name": "scope",
+          "source": "@raw",
+          "pattern": "\\n[ \\t]+=> (?<value>[^\\r\\n]*)"
+        },
+        {
+          "name": "message",
+          "source": "@raw",
+          "pattern": "^[^\\n]*?\\[\\d+\\](?:\\r?\\n[ \\t]+=> [^\\n]*)*(?:[ \\t]+|\\r?\\n[ \\t]+)(?<value>[\\s\\S]*?)\\s*$"
+        }
+      ],
+      "defaultLevel": "",
+      "sample": "info: Microsoft.Hosting.Lifetime[14]\n      Now listening on: http://localhost:5000"
+    },
+    {
+      "id": "aspnetcore-systemd",
+      "format": "regex",
+      "pattern": "^(?<level><[0-7]>)(?:(?<timestamp>\\d{4}-\\d{2}-\\d{2}[ T]\\d{2}:\\d{2}:\\d{2}(?:[.,]\\d+)?(?:Z|[+-]\\d{2}:?\\d{2})?)\\s+)?(?<logger>[^\\s\\[]+)\\[(?<eventId>\\d+)\\] ?(?<message>.*)$",
+      "multiline": false,
+      "customColumns": [],
+      "defaultLevel": "",
+      "sample": "<6>Microsoft.Hosting.Lifetime[14] Now listening on: http://localhost:5000"
+    },
+    {
+      "id": "sqlserver",
+      "format": "regex",
+      "pattern": "^(?<timestamp>\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}\\.\\d{2}) (?<process>\\S+)\\s+(?<message>.*)$",
+      "multiline": true,
+      "customColumns": [
+        {
+          "name": "level",
+          "source": "message",
+          "pattern": "^(?<value>Error): \\d+, Severity: (?:1[1-9]|2\\d)\\b"
+        },
+        {
+          "name": "errorNumber",
+          "source": "message",
+          "pattern": "^Error: (?<value>\\d+),"
+        },
+        {
+          "name": "severity",
+          "source": "message",
+          "pattern": "Severity: (?<value>\\d+)"
+        }
+      ],
+      "defaultLevel": "INFO",
+      "sample": "2026-10-19 08:12:44.31 Logon       Error: 18456, Severity: 14, State: 8."
+    },
+    {
+      "id": "nginx-error",
+      "format": "regex",
+      "pattern": "^(?<timestamp>\\d{4}/\\d{2}/\\d{2} \\d{2}:\\d{2}:\\d{2}) \\[(?<level>\\w+)\\] (?<pid>\\d+)#(?<tid>\\d+): (?:\\*(?<connection>\\d+) )?(?<message>.*)$",
+      "multiline": false,
+      "customColumns": [],
+      "defaultLevel": "",
+      "sample": "2026/10/19 09:41:03 [error] 2212#2212: *21 connect() failed (111: Connection refused) while connecting to upstream"
+    },
+    {
+      "id": "apache-error",
+      "format": "regex",
+      "pattern": "^\\[(?<timestamp>\\w{3} \\w{3} \\d{2} \\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)? \\d{4})\\] \\[(?:(?<module>[\\w-]+):)?(?<level>\\w+)\\] (?:\\[pid (?<pid>\\d+)(?::tid \\d+)?\\] )?(?:\\[client (?<client>[^\\]]+)\\] )?(?<message>.*)$",
+      "multiline": true,
+      "customColumns": [],
+      "defaultLevel": "",
+      "sample": "[Mon Oct 19 09:41:02.118000 2026] [proxy:warn] [pid 1410:tid 140230] [client 10.0.0.15:52114] AH01144: No protocol handler"
+    },
+    {
+      "id": "postgresql",
+      "format": "regex",
+      "pattern": "^(?<timestamp>\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?: [A-Z]{2,5}| [+-]\\d{2}(?::?\\d{2})?)?) \\[(?<pid>\\d+)\\](?: (?<user>[^@\\s]*)@(?<database>\\S*))? (?<level>DEBUG[1-5]|LOG|INFO|NOTICE|WARNING|ERROR|FATAL|PANIC):  (?<message>.*)$",
+      "multiline": true,
+      "customColumns": [],
+      "defaultLevel": "",
+      "sample": "2026-10-19 09:41:03.502 CEST [1531] app@boutique ERROR:  duplicate key value violates unique constraint"
+    },
+    {
+      "id": "mysql",
+      "format": "regex",
+      "pattern": "^(?<timestamp>\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})) (?<thread>\\d+) \\[(?<level>\\w+)\\] \\[(?<code>MY-\\d+)\\] \\[(?<subsystem>\\w+)\\] (?<message>.*)$",
+      "multiline": true,
+      "customColumns": [],
+      "defaultLevel": "",
+      "sample": "2026-10-19T07:41:01.250000Z 0 [Warning] [MY-010068] [Server] CA certificate ca.pem is self signed."
+    },
+    {
+      "id": "python",
+      "format": "regex",
+      "pattern": "^(?<timestamp>\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2},\\d{3}) - (?<logger>\\S+) - (?<level>DEBUG|INFO|WARNING|ERROR|CRITICAL) - (?<message>.*)$",
+      "multiline": true,
+      "customColumns": [],
+      "defaultLevel": "",
+      "sample": "2026-10-19 09:41:02,118 - exporteur.collecte - WARNING - Cible lente : srv-db-01"
+    },
+    {
+      "id": "python-basic",
+      "format": "regex",
+      "pattern": "^(?<level>DEBUG|INFO|WARNING|ERROR|CRITICAL):(?<logger>[^:\\s]+):(?<message>.*)$",
+      "multiline": true,
+      "customColumns": [],
+      "defaultLevel": "",
+      "sample": "WARNING:purge.fichiers:12 fichiers verrouillés ignorés"
+    },
+    {
+      "id": "cbs",
+      "format": "regex",
+      "pattern": "^(?<timestamp>\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}), (?<level>\\w+)\\s+(?<component>\\S+)\\s+(?<message>.*)$",
+      "multiline": true,
+      "customColumns": [],
+      "defaultLevel": "",
+      "sample": "2026-10-19 09:41:05, Error                 CBS    Failed to resolve package [HRESULT = 0x800f081f - CBS_E_SOURCE_MISSING]"
+    },
+    {
+      "id": "access",
+      "format": "regex",
+      "pattern": "^(?<ip>\\S+) \\S+ (?<user>\\S+) \\[(?<timestamp>[^\\]]+)\\] \"(?<method>\\S+) (?<path>\\S+)[^\"]*\" (?<status>\\d{3}) (?<bytes>\\S+)(?: \"(?<referer>[^\"]*)\" \"(?<agent>[^\"]*)\")?",
+      "multiline": false,
+      "customColumns": [],
+      "defaultLevel": "",
+      "sample": "192.168.1.20 - - [19/Oct/2026:09:41:02 +0200] \"GET /api/orders HTTP/1.1\" 200 5123 \"-\" \"Mozilla/5.0\""
+    },
+    {
+      "id": "journalctl-short",
+      "format": "regex",
+      "pattern": "^(?:(?<timestamp>\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:[.,]\\d+)?(?:Z|[+-]\\d{2}:?\\d{2})) (?<host>\\S+) (?<process>[^:\\[]+?)(?:\\[(?<pid>\\d+)\\])?: |-- )(?<message>.*)$",
+      "multiline": true,
+      "customColumns": [
+        {
+          "name": "level",
+          "source": "message",
+          "pattern": "^\\[?(?<value>TRACE|DEBUG|INFO|NOTICE|WARN|WARNING|ERROR|FATAL|CRITICAL|trace|debug|info|notice|warn|warning|error|fatal|critical|trce|dbug|fail|crit)\\b"
+        }
+      ],
+      "defaultLevel": "",
+      "sample": "2026-10-19T09:41:02+0200 srv-01 sshd[1234]: Accepted publickey for admin"
+    },
+    {
+      "id": "syslog",
+      "format": "regex",
+      "pattern": "^(?<timestamp>\\w{3}\\s+\\d+ \\d{2}:\\d{2}:\\d{2}) (?<host>\\S+) (?<process>[^:\\[]+)(?:\\[(?<pid>\\d+)\\])?: (?<message>.*)$",
+      "multiline": false,
+      "customColumns": [],
+      "defaultLevel": "",
+      "sample": "Oct 19 09:41:02 srv-01 sshd[1234]: Accepted publickey for admin"
+    },
+    {
+      "id": "syslog5424",
+      "format": "syslog5424",
+      "pattern": "",
+      "multiline": false,
+      "customColumns": [],
+      "defaultLevel": "",
+      "sample": "<165>1 2026-10-19T09:41:02.003+02:00 srv-01 commandes 3120 HTTP [requete@32473 traceId=\"9a8b\"] Commande lue"
+    },
+    {
+      "id": "journald-export",
+      "format": "journalExport",
+      "pattern": "",
+      "multiline": false,
+      "customColumns": [],
+      "defaultLevel": "",
+      "sample": "__REALTIME_TIMESTAMP=1792395661250021"
+    },
+    {
+      "id": "cpu-profile",
+      "format": "cpuProfile",
+      "pattern": "",
+      "multiline": false,
+      "customColumns": [],
+      "defaultLevel": "",
+      "sample": "{\"$schema\":\"https://www.speedscope.app/file-format-schema.json\", …}"
+    },
+    {
+      "id": "har",
+      "format": "har",
+      "pattern": "",
+      "multiline": false,
+      "customColumns": [],
+      "defaultLevel": "",
+      "sample": "{\"log\":{\"version\":\"1.2\",\"creator\":{\"name\":\"WebInspector\"},\"entries\":[…]}}"
+    },
+    {
+      "id": "logfmt",
+      "format": "logfmt",
+      "pattern": "",
+      "multiline": false,
+      "customColumns": [],
+      "defaultLevel": "",
+      "sample": "time=2026-10-19T09:41:02.118+02:00 level=warn msg=\"Cible lente\" target=srv-db-01"
+    },
+    {
+      "id": "cri",
+      "format": "cri",
+      "pattern": "",
+      "multiline": false,
+      "customColumns": [],
+      "defaultLevel": "",
+      "sample": "2026-10-19T07:41:03.502000000Z stdout F level=warn msg=\"Nouvelle tentative\" attempt=2"
+    },
+    {
+      "id": "raw",
+      "format": "regex",
+      "pattern": "",
+      "multiline": false,
+      "customColumns": [],
+      "defaultLevel": "",
+      "sample": "Une ligne quelconque"
+    }
+  ],
+  "buildProfiles": [
+    {
+      "id": "dotnet-build",
+      "format": "regex",
+      "pattern": "^\\s*(?:(?:(?<file>[^\\s:(][^(\\r\\n]*?)\\((?<line>\\d+)(?:,(?<column>\\d+))?(?:,(?<endLine>\\d+),(?<endColumn>\\d+))?\\)|(?<file__2>(?:[A-Za-z]:)?[\\\\/][^\\r\\n]*?\\.\\w+|[^\\s:(\\\\/][^\\s:(]*[\\\\/][^\\r\\n]*?\\.\\w+|[^\\s:(\\\\/]+\\.(?:\\w*proj|slnx?|props|targets))|(?<tool>[A-Za-z][\\w.-]*))\\s*:\\s*)?(?<level>error|warning|info)\\s+(?<code>[A-Za-z]+\\d+)\\s*:\\s*(?<message>.*?)(?:\\s+\\[(?<project>[^\\]\\r\\n]+)\\])?\\s*$|^\\s*(?<message__2>Build (?:(?<level__2>(?i:failed))|succeeded)\\b.*?)\\s*$|^\\s*(?<message__3>.+? (?<level__3>failed) with [1-9]\\d* error\\(s\\).*?)\\s*$|^\\s*(?<message__4>[1-9]\\d* (?<level__4>Error|Warning)\\(s\\))\\s*$|^\\s*(?<message__5>.*?)\\s*$",
+      "multiline": false,
+      "customColumns": [],
+      "defaultLevel": "",
+      "sample": "/src/Acme.Shop/Program.cs(12,5): error CS1002: ; expected [/src/Acme.Shop/Acme.Shop.csproj]"
+    },
+    {
+      "id": "tsc",
+      "format": "regex",
+      "pattern": "^(?<file>[^\\s(:][^(\\r\\n]*?)(?:\\((?<line>\\d+),(?<column>\\d+)\\)\\s*:|:(?<line__2>\\d+):(?<column__2>\\d+)\\s+-)\\s*(?<level>error|warning|message)\\s+(?<code>TS\\d+)\\s*:\\s*(?<message>.*?)\\s*$|^(?<level__2>error|warning)\\s+(?<code__2>TS\\d+)\\s*:\\s*(?<message__2>.*?)\\s*$|^(?:\\[?(?<time>\\d{1,2}:\\d{2}:\\d{2}(?:\\s?[AP]M)?)(?:\\]\\s+|\\s+-\\s+))?(?<message__3>Found [1-9]\\d* (?<level__3>error)s?\\b.*?)\\s*$|^\\[?(?<time__2>\\d{1,2}:\\d{2}:\\d{2}(?:\\s?[AP]M)?)(?:\\]\\s+|\\s+-\\s+)(?<message__4>.*?)\\s*$|^\\s*(?<message__5>.*?)\\s*$",
+      "multiline": false,
+      "customColumns": [],
+      "defaultLevel": "",
+      "sample": "src/app/orders.ts(12,5): error TS2322: Type 'string' is not assignable to type 'number'."
+    },
+    {
+      "id": "npm",
+      "format": "regex",
+      "pattern": "^npm (?<level>ERR|error|WARN|warn|notice)!?\\s+(?<message>.*?)\\s*$|^\\s*(?:[✘▲×X]\\s*)?\\[(?<level__2>ERROR|WARNING)\\]\\s+(?:(?<code>(?:TS|NG)\\d+):\\s*)?(?<message__2>.*?)(?:\\s+\\[plugin (?<plugin>[^\\]]+)\\])?\\s*$|^\\s*(?<message__3>(?<file>[^\\s:(][^(\\r\\n]*?\\.[A-Za-z]\\w*):(?<line>\\d+):(?<column>\\d+):)\\s*$|^(?:(?<level__3>Error|Warning):\\s+)?(?<file__2>[^\\s:(][^(\\r\\n]*?)[(:](?<line__2>\\d+)[,:](?<column__2>\\d+)\\)?(?::\\s*|\\s+-\\s+)(?<level__4>error|warning)\\s+(?<code__2>(?:TS|NG)\\d+)\\s*:\\s*(?<message__4>.*?)\\s*$|^\\s*(?:[✘×]\\s*)?(?<message__5>(?<level__5>Failed) to compile\\b.*?|Application bundle generation (?<level__6>failed)\\b.*?)\\s*$|^(?<level__7>Error|Warning):\\s+(?<message__6>.*?)\\s*$|^\\s*(?<message__7>.*?)\\s*$",
+      "multiline": false,
+      "customColumns": [],
+      "defaultLevel": "",
+      "sample": "✘ [ERROR] TS2322: Type 'string' is not assignable to type 'number'. [plugin angular-compiler]"
+    },
+    {
+      "id": "gcc",
+      "format": "regex",
+      "pattern": "^(?<file>(?:[A-Za-z]:)?[^\\s:][^:\\r\\n]*?):(?<line>\\d+):(?:(?<column>\\d+):)?\\s*(?:fatal )?(?<level>error|warning|note):\\s*(?<message>.*?)(?:\\s+\\[(?<code>-W[\\w=+.-]+)\\])?\\s*$|^(?<tool>[A-Za-z][\\w.+-]*):\\s*(?:fatal )?(?<level__2>error|warning|note):\\s*(?<message__2>.*?)\\s*$|^\\s*(?<message__3>Compilation (?<level__3>error)\\b.*?)\\s*$|^\\s*(?<message__4>(?<level__4>Error) during (?:Upload|Build|Compile)\\b.*?)\\s*$|^\\s*(?<level__5>error|warning|Error|Warning):\\s+(?<message__5>.*?)\\s*$|^\\s*(?<message__6>.*?)\\s*$",
+      "multiline": false,
+      "customColumns": [],
+      "defaultLevel": "",
+      "sample": "/home/dev/Arduino/Blink/Blink.ino:7:3: error: 'blinkTwice' was not declared in this scope"
+    }
+  ]
+}

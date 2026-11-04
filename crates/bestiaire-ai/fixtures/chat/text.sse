@@ -1,0 +1,14 @@
+data: {"id":"chatcmpl-12","object":"chat.completion.chunk","created":1762160000,"model":"qwen3-8b","choices":[{"index":0,"delta":{"role":"assistant","content":""},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-12","object":"chat.completion.chunk","created":1762160000,"model":"qwen3-8b","choices":[{"index":0,"delta":{"reasoning_content":"Le diff corrige une reprise."},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-12","object":"chat.completion.chunk","created":1762160000,"model":"qwen3-8b","choices":[{"index":0,"delta":{"content":"fix: corrige "},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-12","object":"chat.completion.chunk","created":1762160000,"model":"qwen3-8b","choices":[{"index":0,"delta":{"content":"la reprise"},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-12","object":"chat.completion.chunk","created":1762160000,"model":"qwen3-8b","choices":[{"index":0,"delta":{},"finish_reason":"stop"}]}
+
+data: {"id":"chatcmpl-12","object":"chat.completion.chunk","created":1762160000,"model":"qwen3-8b","choices":[],"usage":{"prompt_tokens":88,"completion_tokens":7,"total_tokens":95}}
+
+data: [DONE]
+

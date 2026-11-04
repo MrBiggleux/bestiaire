@@ -8,6 +8,7 @@ import {
   historiqueDe,
   libelleFichier,
   parSysteme,
+  sansSignatures,
   urlFichier,
   type Fichier,
   type VersionPubliee,
@@ -161,5 +162,27 @@ describe('historiqueDe', () => {
       historiqueDe({ genere: null, applications: { loginu: { versions: [publiee] } } }, 'loginu'),
     ).toEqual([{ version: '0.2.0', date: '2026-10-20', prerelease: false, notes: '- deux' }]);
     expect(historiqueDe({ genere: null, applications: {} }, 'gitsune')).toEqual([]);
+  });
+});
+
+describe('sansSignatures', () => {
+  it('ne propose pas les signatures des installateurs', () => {
+    const exe = fichier('Gitsune_0.3.0_x64-setup.exe', { os: 'windows', nature: 'installateur' });
+    const sig = { ...exe, nom: `${exe.nom}.sig`, chemin: `${exe.chemin}.sig`, format: 'sig' };
+    const manifeste = {
+      genere: null,
+      applications: {
+        gitsune: {
+          versions: [
+            {
+              version: '0.3.0',
+              date: '2026-11-01',
+              fichiers: [exe, { ...sig, nature: 'signature' as Fichier['nature'] }],
+            },
+          ],
+        },
+      },
+    };
+    expect(sansSignatures(manifeste).applications.gitsune?.versions[0].fichiers).toEqual([exe]);
   });
 });

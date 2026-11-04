@@ -2,7 +2,8 @@
 
 Site vitrine de la suite Bestiaire (Gitsune, Datanuki, Loginu, Makeneko, Snapitachi,
 Galerisu) et page de téléchargement de ses applications : React 19 / TypeScript (Vite), site
-statique, aucune ressource extérieure chargée à l'exécution. Voir README.md.
+statique, aucune ressource extérieure chargée à l'exécution. Voir README.md. Le dépôt porte
+aussi le code partagé des applications (le « kit », voir la dernière section).
 
 - Catalogue : `src/data/applications.ts` (données sans texte : icônes des points forts,
   systèmes, captures ; les textes sont traduits, voir Langues). Icônes :
@@ -36,3 +37,58 @@ statique, aucune ressource extérieure chargée à l'exécution. Voir README.md.
 - Textes, commentaires et docs en français. Quelques « astuce React : … » en commentaire sont
   bienvenus (l'auteur apprend React).
 - Titres de PR / commits en Conventional Commits.
+
+## Kit : code partagé de la suite (docs/KIT.md)
+
+- Crates Rust `crates/bestiaire-*` (espace de travail Cargo à la racine, édition 2024,
+  `rustfmt.toml` à 120 colonnes) : `bestiaire-secrets` (trousseau), `bestiaire-net` (client
+  HTTP, SSRF, reprises, erreurs codées sans texte traduit), `bestiaire-logparse` (moteur
+  d'analyse des logs repris de Loginu, profils de build, ANSI), `bestiaire-logingest`
+  (réception des logs reprise de Loginu : sources suivies, dossiers, flux en mémoire, écoute
+  HTTP / UDP / syslog / OTLP, désactivée par défaut, boucle locale sauf demande),
+  `bestiaire-connectors`
+  (Jira, Confluence, webhooks repris d'Inkoi ; hébergement Cloud / Server choisi par
+  l'utilisateur, réseau local sur déclaration du site, erreurs codées ; GitHub repris de
+  Gitsune : jeton personnel ou connexion par code, PR, revue, Actions, projets ; alertes
+  code scanning et envoi SARIF repris de Makeneko), `bestiaire-analysis` (SARIF, lignes de
+  commande CodeQL, scanners et API Web de SonarQube / SonarCloud, repris de Makeneko ;
+  réponses enregistrées dans `fixtures/`), `bestiaire-coverage` (rapports de couverture
+  Cobertura, OpenCover, LCOV et Istanbul, modèle commun par fichier et ligne avec les branches,
+  fusion, couverture d'un diff, export Cobertura ; rapports réels dans `fixtures/`), `bestiaire-ai` (couche IA reprise de Gitsune, Loginu,
+  Makeneko et Inkoi : fournisseurs, flux, outils, Copilot par sa CLI, politique du poste, masquage ;
+  comparaison dans `docs/ai-comparaison.md`). Paquets TypeScript `packages/*` (`@bestiaire/*`,
+  sources seulement, `packages/tsconfig.json`, `packages/vitest.config.ts`) :
+  `@bestiaire/log-render` (rendu des logs),
+  `@bestiaire/connectors` (types du contrat, clés et adresses, références GitHub, liens vers
+  les tickets), `@bestiaire/analysis` (types de `bestiaire-analysis`, sévérités, suites
+  CodeQL, regroupement des résultats), `@bestiaire/coverage` (types de `bestiaire-coverage`,
+  état des lignes, totaux, fusion, tri), `@bestiaire/ai` (contrat de `bestiaire-ai`, catalogue des
+  modèles, masquage, conversation), `@bestiaire/ef` (repris de Datanuki : modèle neutre du
+  schéma `DbTable` / `DbColumn` / `DbRelation` / `DbRoutine` / `DbProvider`, EDMX d'EF 6, code
+  EF Core ; `@xmldom/xmldom` en dépendance paire), `@bestiaire/diagram` (diagrammes
+  entité-relation repris de Datanuki : disposition, alignement, SVG, écarts, tables d'un EDMX,
+  pile annuler / rétablir ; le canevas sans store viendra ensuite). Un paquet en importe un
+  autre par son nom (`paths` et `alias` des configurations de `packages/`). Dépendances des
+  paquets en `peerDependencies`, installées par l'application (et en `devDependencies` ici pour
+  les tests). Après un changement de `@bestiaire/ef`, le faire valider par EF lui-même :
+  `tools/edmx-check` et `tools/efcore-check` (.NET 8, section `@bestiaire/ef` de docs/KIT.md). Motifs et niveaux écrits une fois en Rust ;
+  `packages/log-render/src/builtin.json` en est la copie générée (`BESTIAIRE_BLESS=1 cargo test -p bestiaire-logparse`).
+  Le site n'en dépend pas : son build et ses tests ne les lisent pas. Graphe de flammes :
+  `bestiaire_logparse::flame` (Rust) et `flame.ts` / `<FlameGraph>` / `<CallTree>` de
+  `@bestiaire/log-render` (même règle, couleurs `--flame-*`, `flame.css`).
+- Bibliothèque .NET `dotnet/` (`Bestiaire.Diagnostics`, net8.0, ADR 0011 de Baku, reprise de
+  `loginu-dotnet`) : sessions EventPipe, profilage CPU (`CpuProfiler`, `StackAggregator`),
+  processus, compteurs, `.gcdump` (code MIT de `dotnet-gcdump` dans `GcDump/ThirdParty`, à ne
+  pas réécrire) ; codes d'erreur, jamais de texte traduit ; TraceEvent sans ses binaires natifs
+  (`ExcludeAssets`, vérifié par un test). Vérification : `dotnet test dotnet/Bestiaire.Diagnostics.sln`
+  (job `dotnet` de `kit.yml`) ; supprimer `bin/` et `obj/` après usage si la place manque.
+- Consommés par les applications en sous-module `vendor/bestiaire` (dépendances Cargo `path`,
+  alias Vite / TypeScript `@bestiaire/*`, CI avec le secret `BESTIAIRE_TOKEN`). Règle :
+  **corriger ici, puis monter le sous-module dans chaque application**.
+- Tags `kit-vX.Y.Z`, jamais `v*` (publie le site).
+- Vérifications : `cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace`
+  (Linux : `libdbus-1-dev`), `npm run kit:typecheck && npm run kit:test` et
+  `dotnet test dotnet/Bestiaire.Diagnostics.sln`. CI :
+  `.github/workflows/kit.yml` (PR prêtes pour revue, filtrée par chemins, Linux seulement).
+- Dépôt privé, minutes Actions comptées : tout vérifier en local, un seul push, jamais de
+  commit vide.

@@ -1,0 +1,286 @@
+/*
+ * Mise en forme du graphe de flammes et de l'arbre d'appels de `@bestiaire/log-render`
+ * (<FlameGraph>, <CallTree>), reprise de Loginu. Tout est sous `.bl-flame` ; à importer une
+ * fois par l'application (chemin du sous-module), après ses propres feuilles.
+ *
+ * Couleurs : uniquement des variables du thème, jamais de couleur en dur.
+ *   --flame-1 … --flame-6   groupes (services des spans, espaces de noms des piles)
+ *   --flame-http, --flame-db, --flame-rpc, --flame-messaging, --flame-internal
+ *                           types d'opération des spans
+ * et les jetons communs de la suite : --bg, --bg-elev, --bg-elev-2, --bg-hover, --text,
+ * --text-muted, --accent, --error, --border, --border-strong, --shadow, --radius,
+ * --radius-sm, --font-log, --ease (facultatif).
+ */
+
+.bl-flame.flame-scroll {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 0 10px 10px;
+}
+.bl-flame .flame {
+  position: relative;
+  min-width: 100%;
+}
+.bl-flame .flame-node {
+  --c: var(--op, var(--flame-1));
+  position: absolute;
+  height: 20px;
+  overflow: hidden;
+  padding: 0 5px;
+  border: 0;
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 70%, var(--bg));
+  background: color-mix(in srgb, var(--c) 42%, var(--bg-elev));
+  color: var(--text);
+  font: 11px/20px var(--font-log, ui-monospace, monospace);
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+  /* Zoom animé : les nœuds gardent leur clé, seules leur position et leur largeur changent. */
+  transition:
+    left 0.35s var(--ease, ease),
+    width 0.35s var(--ease, ease),
+    opacity 0.2s,
+    filter 0.15s;
+  animation: bl-flame-fade-in 0.25s both;
+}
+.bl-flame .flame-node.op-http {
+  --op: var(--flame-http);
+}
+.bl-flame .flame-node.op-db {
+  --op: var(--flame-db);
+}
+.bl-flame .flame-node.op-rpc {
+  --op: var(--flame-rpc);
+}
+.bl-flame .flame-node.op-messaging {
+  --op: var(--flame-messaging);
+}
+.bl-flame .flame-node.op-internal {
+  --op: var(--flame-internal);
+}
+.bl-flame .flame-node.op-http,
+.bl-flame .flame-node.op-db,
+.bl-flame .flame-node.op-rpc,
+.bl-flame .flame-node.op-messaging,
+.bl-flame .flame-node.op-internal {
+  --c: var(--op);
+}
+.bl-flame .flame-node span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.bl-flame .flame-node:hover,
+.bl-flame .flame-node:focus-visible {
+  filter: brightness(1.12);
+  box-shadow: inset 0 0 0 1.5px var(--text);
+}
+.bl-flame .flame-node:focus-visible {
+  z-index: 1;
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.bl-flame .flame-node.ancestor {
+  opacity: 0.55;
+}
+.bl-flame .flame-node.focused {
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+}
+.bl-flame .flame-node.others {
+  background: var(--bg-elev-2);
+  color: var(--text-muted);
+}
+/* Erreurs : liseré rouge en bas, lisible aussi sans la couleur (motif rayé). */
+.bl-flame .flame-node.has-errors::after {
+  position: absolute;
+  inset: auto 0 0;
+  height: 3px;
+  background: repeating-linear-gradient(90deg, var(--error) 0 4px, transparent 4px 6px);
+  content: '';
+}
+.bl-flame .flame-node.dim {
+  opacity: 0.28;
+}
+.bl-flame .flame-node.match {
+  box-shadow: inset 0 0 0 2px var(--accent);
+  font-weight: 600;
+}
+.bl-flame .flame-tip {
+  position: fixed;
+  z-index: 60;
+  width: 262px;
+  padding: 8px 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--bg-elev);
+  box-shadow: var(--shadow);
+  font-size: 11.5px;
+  pointer-events: none;
+  animation: bl-flame-fade-in 0.12s ease both;
+}
+.bl-flame .flame-tip strong {
+  display: -webkit-box;
+  overflow: hidden;
+  font-family: var(--font-log, ui-monospace, monospace);
+  text-overflow: ellipsis;
+  word-break: break-all;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+.bl-flame .flame-tip .muted {
+  color: var(--text-muted);
+}
+.bl-flame .flame-tip dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 10px;
+  margin: 6px 0 0;
+}
+.bl-flame .flame-tip dt {
+  color: var(--text-muted);
+}
+.bl-flame .flame-tip dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.bl-flame .flame-tip em {
+  color: var(--text-muted);
+  font-style: normal;
+}
+.bl-flame .flame-tip .error {
+  color: var(--error);
+}
+
+/* --- Arbre d'appels ------------------------------------------------------------------ */
+.bl-flame.calltree-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+.bl-flame .calltree {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.bl-flame .calltree th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 5px 10px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-elev);
+  color: var(--text-muted);
+  font-weight: 600;
+  text-align: left;
+  white-space: nowrap;
+}
+.bl-flame .calltree th .sort {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.bl-flame .calltree th.sorted {
+  color: var(--accent);
+}
+.bl-flame .calltree th.sorted::after {
+  margin-left: 4px;
+  content: '↓';
+}
+.bl-flame .calltree td {
+  padding: 2px 10px;
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
+  white-space: nowrap;
+}
+.bl-flame .calltree .num {
+  position: relative;
+  width: 1%;
+  text-align: right;
+}
+.bl-flame .calltree td.total {
+  min-width: 120px;
+}
+.bl-flame .calltree td.num .bar {
+  position: absolute;
+  inset: 3px auto 3px 0;
+  max-width: 100%;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  transition: width 0.3s var(--ease, ease);
+}
+.bl-flame .calltree tr:hover td {
+  background: var(--bg-elev-2);
+}
+.bl-flame .calltree tr.match td {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+.bl-flame .tree-name {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  max-width: 60vw;
+}
+.bl-flame .tree-toggle {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.bl-flame .tree-toggle:hover:not(:disabled) {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+.bl-flame .tree-toggle:disabled {
+  cursor: default;
+}
+.bl-flame .tree-label {
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: 11.5px var(--font-log, ui-monospace, monospace);
+  text-align: left;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.bl-flame .tree-label.muted {
+  color: var(--text-muted);
+}
+.bl-flame .tree-name .error-count {
+  padding: 0 5px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--error) 18%, transparent);
+  color: var(--error);
+  font-size: 10.5px;
+  font-weight: 600;
+}
+
+@keyframes bl-flame-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bl-flame .flame-node,
+  .bl-flame .flame-tip,
+  .bl-flame .calltree td.num .bar {
+    animation: none;
+    transition: none;
+  }
+}

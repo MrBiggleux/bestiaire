@@ -74,6 +74,26 @@ export const SYSTEMES: Systeme[] = ['windows', 'macos', 'linux'];
 let chargement: Promise<Manifeste> | null = null;
 
 /**
+ * Retire des versions les signatures `<installateur>.sig` (nature `signature`) : le manifeste
+ * les liste pour le programme de mise à jour des applications, le site ne les propose pas.
+ */
+export function sansSignatures(manifeste: Manifeste): Manifeste {
+  const applications = Object.fromEntries(
+    Object.entries(manifeste.applications).map(([id, app]) => [
+      id,
+      app && {
+        ...app,
+        versions: (app.versions ?? []).map((v) => ({
+          ...v,
+          fichiers: (v.fichiers ?? []).filter((f) => (f.nature as string) !== 'signature'),
+        })),
+      },
+    ]),
+  );
+  return { ...manifeste, applications };
+}
+
+/**
  * Le manifeste, chargé une seule fois. Un manifeste absent (aucune version publiée) ou
  * illisible donne un manifeste vide : le site affiche alors « bientôt disponible ».
  *
@@ -84,7 +104,9 @@ let chargement: Promise<Manifeste> | null = null;
 export function chargerManifeste(): Promise<Manifeste> {
   chargement ??= fetch(`${DOSSIER_TELECHARGEMENTS}/manifeste.json`, { cache: 'no-cache' })
     .then((reponse) => (reponse.ok ? (reponse.json() as Promise<Manifeste>) : MANIFESTE_VIDE))
-    .then((manifeste) => (manifeste && manifeste.applications ? manifeste : MANIFESTE_VIDE))
+    .then((manifeste) =>
+      manifeste && manifeste.applications ? sansSignatures(manifeste) : MANIFESTE_VIDE,
+    )
     .catch(() => MANIFESTE_VIDE);
   return chargement;
 }

@@ -1,0 +1,23 @@
+{
+  "self": "{base}/rest/api/3/issue/10421/comment/10902",
+  "id": "10902",
+  "author": { "accountId": "712020:5b10a2844c20165700ede21g", "displayName": "Camille Martin", "active": true },
+  "body": {
+    "type": "doc",
+    "version": 1,
+    "content": [
+      {
+        "type": "paragraph",
+        "content": [
+          { "type": "text", "text": "Corrigé dans " },
+          { "type": "text", "text": "la PR", "marks": [{ "type": "link", "attrs": { "href": "https://github.com/contoso/shop/pull/320" } }] },
+          { "type": "text", "text": "." }
+        ]
+      }
+    ]
+  },
+  "updateAuthor": { "accountId": "712020:5b10a2844c20165700ede21g", "displayName": "Camille Martin", "active": true },
+  "created": "2026-11-02T15:20:41.002+0100",
+  "updated": "2026-11-02T15:20:41.002+0100",
+  "jsdPublic": true
+}

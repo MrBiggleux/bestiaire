@@ -1,0 +1,10 @@
+{
+  "name": "@bestiaire/coverage",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Couverture de code de la suite Bestiaire côté interface : types du contrat de bestiaire-coverage, état des lignes, totaux, fusion, tri des fichiers",
+  "exports": {
+    ".": "./src/index.ts"
+  }
+}

@@ -1,0 +1,9 @@
+[96msrc/app/orders.ts[0m:[93m12[0m:[93m5[0m - [91merror[0m[90m TS2322: [0mType 'string' is not assignable to type 'number'.
+
+[7m12[0m     total = '42';
+[7m  [0m [91m    ~~~~~[0m
+
+
+Found 1 error in src/app/orders.ts[90m:12[0m
+
+[90m9:41:02 AM[0m - Found 0 errors. Watching for file changes.

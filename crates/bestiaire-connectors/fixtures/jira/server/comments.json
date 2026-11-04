@@ -1,0 +1,24 @@
+{
+  "startAt": 0,
+  "maxResults": 50,
+  "total": 1,
+  "comments": [
+    {
+      "self": "{base}/rest/api/2/issue/58211/comment/70011",
+      "id": "70011",
+      "author": {
+        "self": "{base}/rest/api/2/user?username=max",
+        "name": "max",
+        "key": "JIRAUSER10201",
+        "avatarUrls": { "48x48": "{base}/secure/useravatar?avatarId=10341" },
+        "displayName": "Max Laurent",
+        "active": true,
+        "timeZone": "Europe/Paris"
+      },
+      "body": "OK pour ce soir, *après 20 h*.\nVoir {{runbook-42}}.",
+      "updateAuthor": { "name": "max", "displayName": "Max Laurent", "active": true },
+      "created": "2026-10-31T16:20:00.000+0100",
+      "updated": "2026-10-31T16:20:00.000+0100"
+    }
+  ]
+}

@@ -10,10 +10,9 @@
 /** Dossier de version : `1.2.3`, `0.4.0-beta.1`. */
 export const MOTIF_VERSION = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/;
 
-/** Fichiers jamais proposés au téléchargement (signatures de mise à jour, notes…). */
+/** Fichiers jamais proposés au téléchargement (archives de mise à jour, notes…). */
 const IGNORES = [
   /^\./, // .DS_Store, .gitkeep…
-  /\.sig$/i, // signatures du programme de mise à jour de Tauri
   /\.app\.tar\.gz$/i, // archive du programme de mise à jour macOS
   /\.(md|txt|json|html)$/i, // notes de version, manifestes
   /^sha256sums/i,
@@ -63,15 +62,19 @@ function architecture(texte) {
   return null;
 }
 
+/** Signature minisign d'un fichier, faite par `tauri signer sign` (`<installateur>.sig`). */
+const MOTIF_SIGNATURE = /\.sig$/i;
+
 /**
  * Décrit un fichier d'une version, d'après son chemin relatif au dossier de la version
  * (`Gitsune_0.3.0_x64-setup.exe`, `windows/Galerisu-portable.zip`). Renvoie `null` pour un
- * fichier à ignorer (signature, notes, format inconnu).
+ * fichier à ignorer (notes, format inconnu) ou pour une signature, qui n'est décrite qu'avec
+ * son installateur (`decrireFichiers`).
  */
 export function decrireFichier(chemin) {
   const segments = chemin.split(/[\\/]/);
   const nom = segments[segments.length - 1];
-  if (IGNORES.some((motif) => motif.test(nom))) return null;
+  if (MOTIF_SIGNATURE.test(nom) || IGNORES.some((motif) => motif.test(nom))) return null;
 
   const minuscule = nom.toLowerCase();
   const connu = FORMATS.find((f) => minuscule.endsWith(f.ext));
@@ -106,6 +109,39 @@ export function decrireFichier(chemin) {
   };
 }
 
+/**
+ * Décrit tous les fichiers d'une version (chemins relatifs à son dossier) : ceux que
+ * `decrireFichier` reconnaît, puis la signature `<fichier>.sig` de chacun, quand elle est
+ * présente à côté de lui. Une signature reprend le système et l'architecture de son fichier,
+ * avec le format `sig` et la nature `signature` : c'est l'entrée que les programmes de mise à
+ * jour de la suite cherchent (nom `<installateur>.sig`, lu à son `chemin`). Une signature
+ * orpheline (fichier absent ou ignoré, comme `*.app.tar.gz.sig`) est ignorée.
+ *
+ * Renvoie des `{ chemin, description }`, dans l'ordre des chemins reçus.
+ */
+export function decrireFichiers(chemins) {
+  const decrits = new Map();
+  for (const chemin of chemins) {
+    const description = decrireFichier(chemin);
+    if (description) decrits.set(chemin, description);
+  }
+  const resultat = [];
+  for (const chemin of chemins) {
+    const description = decrits.get(chemin);
+    if (description) {
+      resultat.push({ chemin, description });
+      continue;
+    }
+    const signe = MOTIF_SIGNATURE.test(chemin) && decrits.get(chemin.slice(0, -'.sig'.length));
+    if (signe)
+      resultat.push({
+        chemin,
+        description: { os: signe.os, arch: signe.arch, format: 'sig', nature: 'signature' },
+      });
+  }
+  return resultat;
+}
+
 /** Compare deux versions semver (`0.10.0` > `0.9.2`, `1.0.0` > `1.0.0-beta.2`). */
 export function comparerVersions(a, b) {
   const [noyauA, preA] = a.split('-', 2);
@@ -132,6 +168,7 @@ const ORDRE_NATURE = {
   executable: 3,
   archive: 4,
   serveur: 5,
+  signature: 6,
 };
 
 /** À nature égale : setup.exe avant .msi, .deb avant .rpm. */

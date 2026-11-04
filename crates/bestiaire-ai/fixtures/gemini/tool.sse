@@ -1,0 +1,4 @@
+data: {"candidates": [{"content": {"parts": [{"text": "Je regarde le projet. "}],"role": "model"},"index": 0}],"usageMetadata": {"promptTokenCount": 210,"totalTokenCount": 214},"modelVersion": "gemini-4-argon","responseId": "fN2"}
+
+data: {"candidates": [{"content": {"parts": [{"functionCall": {"name": "list_steps","args": {"project": "build.mkn"}},"thoughtSignature": "CiQB0e2Kb3Z"}],"role": "model"},"finishReason": "STOP","index": 0}],"usageMetadata": {"promptTokenCount": 210,"candidatesTokenCount": 21,"totalTokenCount": 231},"modelVersion": "gemini-4-argon","responseId": "fN2"}
+

@@ -1,0 +1,3 @@
+{"level":"info","message":"Serveur prêt sur le port 3000","service":"commandes","timestamp":"2026-11-03T09:41:00.012Z"}
+{"level":"warn","message":"Requête lente","service":"commandes","route":"/api/commandes","ms":2840,"timestamp":"2026-11-03T09:41:02.118Z"}
+{"level":"error","message":"Commande introuvable","service":"commandes","stack":"Error: Commande introuvable\n    at getCommande (/srv/app/commandes.js:42:11)\n    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)","timestamp":"2026-11-03T09:41:03.502Z"}

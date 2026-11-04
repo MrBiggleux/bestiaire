@@ -31,18 +31,21 @@ describe('versionDepuisTag', () => {
 });
 
 describe('fichiersUtiles', () => {
-  it('ne garde que les installateurs', () => {
+  it('garde les installateurs et leurs signatures', () => {
     const r = {
       assets: [
         asset('Gitsune_0.3.0_x64-setup.exe'),
         asset('Gitsune_0.3.0_x64-setup.exe.sig'),
         asset('Gitsune.app.tar.gz'),
+        asset('Gitsune.app.tar.gz.sig'),
         asset('latest.json'),
         asset('Gitsune_0.3.0_aarch64.dmg'),
+        asset('Gitsune_0.3.0_x64_fr-FR.msi.sig'),
       ],
     };
     expect(fichiersUtiles(r).map((a) => a.name)).toEqual([
       'Gitsune_0.3.0_x64-setup.exe',
+      'Gitsune_0.3.0_x64-setup.exe.sig',
       'Gitsune_0.3.0_aarch64.dmg',
     ]);
   });
@@ -54,7 +57,7 @@ describe('choisirReleases', () => {
       [
         release('v0.4.0', { draft: true }),
         release('nightly'),
-        release('v0.3.1', { assets: [asset('latest.json')] }),
+        release('v0.3.1', { assets: [asset('latest.json'), asset('App_0.3.1_x64-setup.exe.sig')] }),
         release('v0.3.0'),
         release('loggy-v0.1.0'),
       ],

@@ -1,0 +1,8 @@
+# Sources copiées de dotnet-gcdump (dotnet/diagnostics, MIT) : gardées au plus près de
+# l'original, donc hors des analyseurs et du style du kit.
+[*.cs]
+generated_code = true
+dotnet_analyzer_diagnostic.severity = none
+# Commentaires XML incomplets de l'original.
+dotnet_diagnostic.CS1573.severity = none
+dotnet_diagnostic.CS1591.severity = none

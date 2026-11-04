@@ -1,0 +1,10 @@
+{
+  "name": "@bestiaire/connectors",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Connecteurs de la suite Bestiaire côté interface : types du contrat, clés et adresses Jira / Confluence, références GitHub, liens vers les tickets",
+  "exports": {
+    ".": "./src/index.ts"
+  }
+}

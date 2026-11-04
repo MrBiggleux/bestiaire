@@ -1,0 +1,58 @@
+{
+  "startAt": 0,
+  "maxResults": 2,
+  "total": 3,
+  "comments": [
+    {
+      "self": "{base}/rest/api/3/issue/10421/comment/10811",
+      "id": "10811",
+      "author": {
+        "accountId": "712020:5b10a2844c20165700ede21g",
+        "avatarUrls": { "48x48": "https://avatar-management.example/avatars/camille/48.png" },
+        "displayName": "Camille Martin",
+        "active": true,
+        "accountType": "atlassian"
+      },
+      "body": {
+        "type": "doc",
+        "version": 1,
+        "content": [
+          {
+            "type": "paragraph",
+            "content": [
+              { "type": "text", "text": "Reproduit en recette, " },
+              { "type": "text", "text": "OrderQuery.Skip", "marks": [{ "type": "code" }] },
+              { "type": "text", "text": " est faux." }
+            ]
+          }
+        ]
+      },
+      "updateAuthor": { "accountId": "712020:5b10a2844c20165700ede21g", "displayName": "Camille Martin", "active": true },
+      "created": "2026-10-21T10:02:11.551+0200",
+      "updated": "2026-10-21T10:02:11.551+0200",
+      "jsdPublic": true
+    },
+    {
+      "self": "{base}/rest/api/3/issue/10421/comment/10840",
+      "id": "10840",
+      "author": { "accountId": "712020:8a77c3d2e1f0", "displayName": "Léa Dubois", "active": true },
+      "body": {
+        "type": "doc",
+        "version": 1,
+        "content": [
+          {
+            "type": "taskList",
+            "attrs": { "localId": "c5b1" },
+            "content": [
+              { "type": "taskItem", "attrs": { "localId": "1", "state": "DONE" }, "content": [{ "type": "text", "text": "test unitaire" }] },
+              { "type": "taskItem", "attrs": { "localId": "2", "state": "TODO" }, "content": [{ "type": "text", "text": "correctif" }] }
+            ]
+          }
+        ]
+      },
+      "created": "2026-10-22T08:30:00.000+0200",
+      "updated": "2026-10-22T09:00:00.000+0200",
+      "jsdPublic": true
+    }
+  ]
+}

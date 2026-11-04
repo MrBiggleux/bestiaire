@@ -1,0 +1,8 @@
+organization=acme
+projectKey=acme-api
+serverUrl=https://sonar.acme.fr
+serverVersion=10.7.0.96327
+branch=main
+dashboardUrl=https://sonar.acme.fr/dashboard?id=acme-api&branch=main
+ceTaskId=AZJ8a9KQ3w2eF1gH4iJk
+ceTaskUrl=https://sonar.acme.fr/api/ce/task?id=AZJ8a9KQ3w2eF1gH4iJk
