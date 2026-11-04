@@ -2,7 +2,7 @@
 //! - [`builtin_profiles`] : journaux (formats de Loginu), dans l'ordre de détection (à score
 //!   égal, le premier l'emporte) ;
 //! - [`build_profiles`] : sorties d'outils de build (`dotnet build` / MSBuild, `tsc`, npm et
-//!   Angular CLI), une ligne par évènement comme dans un terminal, emplacements
+//!   Angular CLI, gcc tel que le lance arduino-cli), une ligne par évènement comme dans un terminal, emplacements
 //!   `fichier`, `line`, `column` et niveaux repérés. Choisis selon la tâche lancée (elles se
 //!   ressemblent trop pour être détectées), et lus avec [`crate::LineDecoder::with_ansi`].
 //!
@@ -257,6 +257,28 @@ pub fn build_profiles() -> Vec<BuiltinProfile> {
             false,
         )
         .sample("✘ [ERROR] TS2322: Type 'string' is not assignable to type 'number'. [plugin angular-compiler]"),
+        // gcc / g++ (et clang) tels que les lance arduino-cli, make ou CMake :
+        // `fichier:ligne:colonne: error|warning|note|fatal error: message [-Wflag]` (`fatal error`
+        // est une erreur), chemins Unix
+        // ou Windows (`C:\…`), erreurs d'un outil sans fichier (`collect2: error: …`), fin de
+        // compilation d'arduino-cli (`Compilation error: …`), erreurs de téléversement
+        // (`Error during Upload: …`). Les lignes de contexte (`In function`, `In file included
+        // from`, l'extrait de code et son `^~~`), les tailles (`Sketch uses …`) et le nouveau
+        // port (`New upload port: …`) restent du texte.
+        regex(
+            "gcc",
+            concat!(
+                r"^(?<file>(?:[A-Za-z]:)?[^\s:][^:\r\n]*?):(?<line>\d+):(?:(?<column>\d+):)?\s*",
+                r"(?:fatal )?(?<level>error|warning|note):\s*(?<message>.*?)(?:\s+\[(?<code>-W[\w=+.-]+)\])?\s*$",
+                r"|^(?<tool>[A-Za-z][\w.+-]*):\s*(?:fatal )?(?<level__2>error|warning|note):\s*(?<message__2>.*?)\s*$",
+                r"|^\s*(?<message__3>Compilation (?<level__3>error)\b.*?)\s*$",
+                r"|^\s*(?<message__4>(?<level__4>Error) during (?:Upload|Build|Compile)\b.*?)\s*$",
+                r"|^\s*(?<level__5>error|warning|Error|Warning):\s+(?<message__5>.*?)\s*$",
+                r"|^\s*(?<message__6>.*?)\s*$",
+            ),
+            false,
+        )
+        .sample("/home/dev/Arduino/Blink/Blink.ino:7:3: error: 'blinkTwice' was not declared in this scope"),
     ]
 }
 
@@ -471,6 +493,66 @@ mod tests {
         );
         assert_eq!(npm[6], "level=ERROR | message=code 1");
         assert_eq!(npm[9], "level=ERROR | message=code ELIFECYCLE");
+    }
+
+    #[test]
+    fn reads_gcc_output_of_arduino_cli() {
+        let compile = build_output("gcc", "arduino-compile.log");
+        assert_eq!(compile[1], "message=Detecting libraries used...");
+        assert_eq!(
+            compile[3],
+            "message=/home/dev/Arduino/Blink/Blink.ino: In function 'void loop()':"
+        );
+        assert_eq!(
+            compile[4],
+            "file=/home/dev/Arduino/Blink/Blink.ino | line=7 | column=3 | level=ERROR \
+             | message='blinkTwice' was not declared in this scope"
+        );
+        assert_eq!(compile[5], "message=7 |   blinkTwice();");
+        assert_eq!(
+            compile[7],
+            "file=/home/dev/Arduino/Blink/Blink.ino | line=5 | column=7 | level=WARN \
+             | message=unused variable 'count' | code=-Wunused-variable"
+        );
+        assert_eq!(
+            compile[10],
+            "message=In file included from /home/dev/Arduino/Blink/Blink.ino:2:"
+        );
+        assert_eq!(
+            compile[11],
+            "file=/home/dev/Arduino/libraries/Blinker/src/Blinker.h | line=10 | column=3 | level=INFO \
+             | message=declared here"
+        );
+        assert_eq!(
+            compile[14],
+            "file=C:\\Users\\dev\\Documents\\Arduino\\Blink\\src\\Sensors.cpp | line=3 | column=10 | level=ERROR \
+             | message=Wire2.h: No such file or directory"
+        );
+        assert_eq!(
+            compile[18],
+            "message=/tmp/arduino/sketches/ABC/sketch/Blink.ino.cpp.o: in function 'loop':"
+        );
+        assert_eq!(
+            compile[20],
+            "level=ERROR | message=ld returned 1 exit status | tool=collect2"
+        );
+        assert_eq!(compile[21], "message=exit status 1");
+        assert_eq!(
+            compile[23],
+            "level=ERROR | message=Compilation error: 'blinkTwice' was not declared in this scope"
+        );
+
+        let upload = build_output("gcc", "arduino-upload.log");
+        assert!(upload[0].starts_with("message=Sketch uses 924 bytes"), "{}", upload[0]);
+        assert_eq!(upload[4], "message=New upload port: /dev/ttyACM1 (serial)");
+        assert_eq!(
+            upload[7],
+            "message=Writing | ################################################## | 100% 0.15s"
+        );
+        assert_eq!(
+            upload[10],
+            "level=ERROR | message=Error during Upload: uploading error: uploading error: exit status 1"
+        );
     }
 
     /// Évènements d'un exemple de `fixtures/` lu avec un profil intégré : (colonnes non vides

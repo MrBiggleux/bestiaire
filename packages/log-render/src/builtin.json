@@ -443,6 +443,15 @@
       "customColumns": [],
       "defaultLevel": "",
       "sample": "✘ [ERROR] TS2322: Type 'string' is not assignable to type 'number'. [plugin angular-compiler]"
+    },
+    {
+      "id": "gcc",
+      "format": "regex",
+      "pattern": "^(?<file>(?:[A-Za-z]:)?[^\\s:][^:\\r\\n]*?):(?<line>\\d+):(?:(?<column>\\d+):)?\\s*(?:fatal )?(?<level>error|warning|note):\\s*(?<message>.*?)(?:\\s+\\[(?<code>-W[\\w=+.-]+)\\])?\\s*$|^(?<tool>[A-Za-z][\\w.+-]*):\\s*(?:fatal )?(?<level__2>error|warning|note):\\s*(?<message__2>.*?)\\s*$|^\\s*(?<message__3>Compilation (?<level__3>error)\\b.*?)\\s*$|^\\s*(?<message__4>(?<level__4>Error) during (?:Upload|Build|Compile)\\b.*?)\\s*$|^\\s*(?<level__5>error|warning|Error|Warning):\\s+(?<message__5>.*?)\\s*$|^\\s*(?<message__6>.*?)\\s*$",
+      "multiline": false,
+      "customColumns": [],
+      "defaultLevel": "",
+      "sample": "/home/dev/Arduino/Blink/Blink.ino:7:3: error: 'blinkTwice' was not declared in this scope"
     }
   ]
 }

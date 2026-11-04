@@ -41,7 +41,7 @@ const typed = (profiles: typeof builtin.profiles): BuiltinProfile[] =>
 /** Profils des journaux (formats de Loginu), dans l'ordre de détection. */
 export const BUILTIN_PROFILES = typed(builtin.profiles);
 
-/** Profils des sorties d'outils de build : `dotnet-build`, `tsc`, `npm` (et Angular CLI). */
+/** Profils des sorties d'outils de build : `dotnet-build`, `tsc`, `npm` (et Angular CLI), `gcc`. */
 export const BUILD_PROFILES = typed(builtin.buildProfiles);
 
 /** Profil « texte brut » : repli quand aucun format ne convient. */

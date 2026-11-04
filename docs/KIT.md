@@ -123,7 +123,8 @@ l'interface de chaque application traduit.
   évènement, `FieldAccess` implémenté par `Entry`). Profils : `builtin_profiles()` (journaux,
   ceux de Loginu) et `build_profiles()` (`dotnet-build` : MSBuild / `dotnet build`, journal
   en terminal de .NET 8 compris ; `tsc` ; `npm` : npm et Angular CLI, `ng build` et
-  `ng serve`) : une ligne par évènement, colonnes `file`, `line`, `column`, `level`, `code`,
+  `ng serve` ; `gcc` : gcc / g++ tels que les lance arduino-cli, make ou CMake, avec la fin de
+  compilation et les erreurs de téléversement d'arduino-cli) : une ligne par évènement, colonnes `file`, `line`, `column`, `level`, `code`,
   `message`, `project`… Choisis selon la tâche (ils se ressemblent trop pour être détectés).
   Erreurs codées `{ code, subject?, detail? }` (mêmes codes que Loginu). Exemples fictifs dans
   `fixtures/` (jamais de vrais logs).

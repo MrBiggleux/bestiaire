@@ -75,6 +75,6 @@ describe('composants', () => {
 
   it('exposent les profils du moteur', () => {
     expect(BUILTIN_PROFILES.at(-1)?.id).toBe('raw');
-    expect(BUILD_PROFILES.map((p) => p.id)).toEqual(['dotnet-build', 'tsc', 'npm']);
+    expect(BUILD_PROFILES.map((p) => p.id)).toEqual(['dotnet-build', 'tsc', 'npm', 'gcc']);
   });
 });
