@@ -8,8 +8,9 @@
 //! auto-hébergé (jeton d'accès personnel, identifiant + mot de passe, ou lecture anonyme).
 //! L'API REST v2, commune aux deux, sert pour les tickets ; la recherche passe par
 //! `/rest/api/3/search/jql` sur Cloud (l'ancienne recherche y est retirée) et
-//! `/rest/api/2/search` en auto-hébergé. Les tickets d'un écran partent en une requête
-//! (`key in (…)`), jamais un par un. Le détail et les écritures passent par la v3 sur Cloud
+//! `/rest/api/2/search` en auto-hébergé ; un site déclaré auto-hébergé qui répond 410 à
+//! l'ancienne recherche est traité comme Cloud ([`JiraConnector::search_page`]). Les tickets
+//! d'un écran partent en une requête (`key in (…)`), jamais un par un. Le détail et les écritures passent par la v3 sur Cloud
 //! (ADF) et la v2 en auto-hébergé (balisage wiki), convertis depuis et vers Markdown
 //! ([`crate::markup`]).
 //!
@@ -27,7 +28,7 @@ mod refs;
 mod search;
 mod workflow;
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::RwLock;
 
 use async_trait::async_trait;
@@ -50,6 +51,7 @@ pub use workflow::JiraUser;
 use crate::atlassian::{Clients, Deployment, Reply, endpoint, http_error, url_belongs_to};
 use crate::error::err;
 use crate::{ActionSpec, Connector, ConnectorManifest, Error, ErrorCode, Permission, Result};
+use search::Paging;
 
 const MAX_RESULTS: u64 = 20;
 /// Clés par requête groupée : bien au-delà des tickets d'une page, sous la limite de Jira Cloud.
@@ -65,6 +67,9 @@ pub struct JiraConnector {
     config: RwLock<JiraConfig>,
     /// Utilisateur connecté de chaque site (mentions), lu une fois.
     me: RwLock<HashMap<String, mentions::Me>>,
+    /// Sites déclarés auto-hébergés dont l'ancienne recherche a répondu 410 : Jira Cloud en
+    /// réalité, cherchés par l'API de Cloud ([`Self::search_page`]).
+    cloud_detected: RwLock<HashSet<String>>,
 }
 
 impl JiraConnector {
@@ -220,6 +225,7 @@ impl JiraConnector {
             clients: Clients::new(client),
             config: RwLock::new(JiraConfig::default()),
             me: RwLock::default(),
+            cloud_detected: RwLock::default(),
         }
     }
 
@@ -310,21 +316,10 @@ impl JiraConnector {
                 return Ok(Vec::new());
             }
             let jql = format!("key in ({}) ORDER BY key", keys.join(", "));
-            let limit = keys.len().to_string();
-            let mut params = vec![
-                ("jql", jql.as_str()),
-                ("maxResults", limit.as_str()),
-                ("fields", issue::ISSUE_FIELDS),
-            ];
-            let path = match site.deployment {
-                Deployment::Cloud => "/rest/api/3/search/jql",
-                Deployment::Server => {
-                    // Auto-hébergé : une clé inconnue devient un simple avertissement.
-                    params.push(("validateQuery", "warn"));
-                    "/rest/api/2/search"
-                }
-            };
-            let reply = self.send(site, path, &params).await?;
+            // Auto-hébergé : une clé inconnue devient un simple avertissement (`lenient`).
+            let (reply, _) = self
+                .search_page(site, &jql, issue::ISSUE_FIELDS, keys.len(), Paging::default(), true)
+                .await?;
             if reply.is_success() {
                 return Ok(issues_of(&reply.body, site));
             }
@@ -348,14 +343,14 @@ impl JiraConnector {
             return Ok(self.issue(&site, &key).await.map(|i| vec![i]).unwrap_or_default());
         }
         let jql = search_jql(query, &site);
-        let limit = limit.clamp(1, MAX_RESULTS).to_string();
-        let params = [
-            ("jql", jql.as_str()),
-            ("maxResults", limit.as_str()),
-            ("fields", issue::SEARCH_FIELDS),
-        ];
-        let json = self.get(&site, search_path(&site), &params).await?;
-        Ok(issues_of(&json, &site))
+        let limit = limit.clamp(1, MAX_RESULTS) as usize;
+        let (reply, _) = self
+            .search_page(&site, &jql, issue::SEARCH_FIELDS, limit, Paging::default(), false)
+            .await?;
+        if !reply.is_success() {
+            return Err(http_error(&site, &reply));
+        }
+        Ok(issues_of(&reply.body, &site))
     }
 
     /// Tickets assignés à l'utilisateur et pas encore terminés, du plus récemment modifié au
@@ -391,15 +386,6 @@ impl JiraConnector {
             "deploymentType": info["deploymentType"],
             "user": user,
         }))
-    }
-}
-
-/// Recherche JQL selon l'hébergement : `/rest/api/3/search/jql` sur Cloud, `/rest/api/2/search`
-/// en auto-hébergé.
-fn search_path(site: &JiraSite) -> &'static str {
-    match site.deployment {
-        Deployment::Cloud => "/rest/api/3/search/jql",
-        Deployment::Server => "/rest/api/2/search",
     }
 }
 
@@ -456,6 +442,14 @@ impl Connector for JiraConnector {
         let mut current = self.config.write().unwrap_or_else(|poisoned| poisoned.into_inner());
         let next = JiraConfig::from_input(input, &current)?;
         let stored = serde_json::to_value(&next).map_err(|e| Error::invalid_input("sites").detail(e))?;
+        // Un site dont l'adresse change est à redécouvrir ([`Self::search_page`]).
+        if let Ok(mut ids) = self.cloud_detected.write() {
+            ids.retain(|id| {
+                let old = current.sites.iter().find(|s| s.id == *id);
+                let new = next.sites.iter().find(|s| s.id == *id);
+                matches!((old, new), (Some(old), Some(new)) if old.base_url == new.base_url)
+            });
+        }
         *current = next;
         Ok(stored)
     }

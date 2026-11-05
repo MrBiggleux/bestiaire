@@ -198,8 +198,12 @@ génération, position)`), chacun borné (`set_max_bytes`, 32 Mio par défaut : 
     seulement, sauf un site déclaré `localNetwork: true` (Data Center interne).
   - `jira` : tickets par clé ou adresse, lots `key in (…)` (100 clés, clés inconnues retirées
     puis requête relancée une fois), recherche (`/rest/api/3/search/jql` + `nextPageToken`
-    sur Cloud, `/rest/api/2/search` + `startAt` en auto-hébergé), filtres, tableaux Agile,
-    mentions, « mes tickets ouverts » (`my_issues`), catégorie de statut pour la couleur.
+    sur Cloud, `/rest/api/2/search` + `startAt` en auto-hébergé ; un site déclaré
+    auto-hébergé qui répond 410 à l'ancienne recherche, retirée de Jira Cloud, est retenu
+    comme Cloud jusqu'à sa prochaine configuration et la requête repart sur l'API de Cloud :
+    adresse personnalisée, ou type choisi pour l'option « réseau local » derrière un proxy
+    d'entreprise), filtres, tableaux Agile, mentions, « mes tickets ouverts » (`my_issues`),
+    catégorie de statut pour la couleur.
     Détail et écritures (API v3 en ADF sur Cloud, v2 en balisage wiki en auto-hébergé,
     convertis par `markup`) :
     - `issue_detail` → `JiraIssueDetail` (`issue`, `description` entière en Markdown,
