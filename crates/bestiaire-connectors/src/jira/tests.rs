@@ -281,6 +281,76 @@ async fn missing_keys_are_dropped_and_the_batch_retried() {
     assert_eq!(error.code, ErrorCode::TokenRejected, "{error}");
 }
 
+#[tokio::test]
+async fn a_cloud_site_declared_as_server_is_searched_the_cloud_way() {
+    // Jira Cloud derrière un proxy d'entreprise : site déclaré « Server » pour l'option
+    // « réseau local ». L'ancienne recherche y est retirée (410).
+    let gone = json!({ "errorMessages": ["The requested API has been removed. Please migrate to the /rest/api/3/search/jql API."] });
+    let (base, seen) = serve(vec![
+        ("/rest/api/2/search", 410, gone),
+        (
+            "/rest/api/3/search/jql",
+            200,
+            json!({ "issues": [issue_json("PAY-1")], "isLast": true }),
+        ),
+    ])
+    .await;
+    let jira = connector(json!([{
+        "id": "acme", "baseUrl": base, "deployment": "server", "localNetwork": true,
+        "auth": { "type": "basic", "username": "moi@acme.fr", "token": "jeton" }
+    }]));
+    let found = jira.invoke("get_issues", json!({ "keys": ["PAY-1"] })).await.unwrap();
+    assert_eq!(found.as_array().unwrap().len(), 1);
+    let requests = seen.lock().unwrap().clone();
+    assert_eq!(requests.len(), 2, "{requests:?}");
+    assert!(requests[0].starts_with("GET /rest/api/2/search?"), "{}", requests[0]);
+    assert!(
+        requests[1].starts_with("GET /rest/api/3/search/jql?"),
+        "{}",
+        requests[1]
+    );
+    // Pas de paramètre de l'auto-hébergé sur l'API de Cloud.
+    assert!(
+        !requests[1].contains("validateQuery") && !requests[1].contains("startAt"),
+        "{}",
+        requests[1]
+    );
+
+    // Le site est retenu comme Cloud : « mes tickets » partent directement sur la bonne API.
+    let mine = jira.invoke("my_issues", json!({})).await.unwrap();
+    assert_eq!(mine["issues"].as_array().unwrap().len(), 1);
+    let requests = seen.lock().unwrap().clone();
+    assert_eq!(requests.len(), 3, "{requests:?}");
+    assert!(
+        requests[2].starts_with("GET /rest/api/3/search/jql?"),
+        "{}",
+        requests[2]
+    );
+
+    // Même site reconfiguré (jeton remplacé) : retenu ; adresse changée : à redécouvrir.
+    jira.configure(json!({ "sites": [{
+        "id": "acme", "baseUrl": base, "deployment": "server", "auth": { "type": "bearer", "token": "pat" }
+    }]}))
+    .unwrap();
+    assert_eq!(jira.search_deployment(&jira.site(None).unwrap()), Deployment::Cloud);
+    jira.configure(json!({ "sites": [{
+        "id": "acme", "baseUrl": format!("{base}/jira"), "deployment": "server", "auth": { "type": "none" }
+    }]}))
+    .unwrap();
+    assert_eq!(jira.search_deployment(&jira.site(None).unwrap()), Deployment::Server);
+
+    // Un vrai serveur auto-hébergé n'est pas concerné : une autre erreur reste une erreur.
+    let (server, server_seen) = serve(vec![("/rest/api/2/search", 403, json!({}))]).await;
+    let jira =
+        connector(json!([{ "id": "srv", "baseUrl": server, "deployment": "server", "auth": { "type": "none" } }]));
+    let error = jira
+        .invoke("get_issues", json!({ "keys": ["PAY-1"] }))
+        .await
+        .unwrap_err();
+    assert_eq!(error.code, ErrorCode::Forbidden, "{error}");
+    assert_eq!(server_seen.lock().unwrap().len(), 1);
+}
+
 /// Ticket tel que le renvoie une recherche, avec l'identifiant de son statut.
 fn listed(key: &str, status_id: &str) -> Value {
     json!({
