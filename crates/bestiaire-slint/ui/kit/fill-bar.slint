@@ -1,0 +1,24 @@
+// Une fine barre horizontale remplie à `fill` (0–1), animée seulement au changement.
+//
+// Astuce Slint : la partie remplie est placée à la main (hors mise en page) ;
+// animer sa largeur ne redessine que la barre, jamais la page autour.
+import { Theme } from "../theme.slint";
+
+export component FillBar inherits Rectangle {
+    in property <float> fill;
+    in property <brush> tint: Theme.accent;
+    in property <brush> track: Theme.border;
+    in property <float> min-fill: 0;
+    height: 6px;
+    border-radius: self.height / 2;
+    background: track;
+    clip: true;
+    Rectangle {
+        x: 0;
+        width: parent.width * clamp(max(root.fill, root.min-fill), 0, 1);
+        height: parent.height;
+        border-radius: parent.border-radius;
+        background: root.tint;
+        animate width { duration: 280ms; easing: ease-out; }
+    }
+}

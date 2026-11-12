@@ -56,7 +56,10 @@ aussi le code partagé des applications (le « kit », voir la dernière section
   Cobertura, OpenCover, LCOV et Istanbul, modèle commun par fichier et ligne avec les branches,
   fusion, couverture d'un diff, export Cobertura ; rapports réels dans `fixtures/`), `bestiaire-ai` (couche IA reprise de Gitsune, Loginu,
   Makeneko et Inkoi : fournisseurs, flux, outils, Copilot par sa CLI, politique du poste, masquage ;
-  comparaison dans `docs/ai-comparaison.md`). Paquets TypeScript `packages/*` (`@bestiaire/*`,
+  comparaison dans `docs/ai-comparaison.md`). `bestiaire-slint` (kit d'interface Slint repris de Vigil natif : composants, thème `Theme` avec
+  accent et dégradé réglables par application, icônes `Icons`, tracés des graphiques ; bibliothèque
+  `@bestiaire/kit.slint` déclarée dans le `build.rs` de l'application ; pièges du rendu logiciel dans
+  docs/KIT.md). Paquets TypeScript `packages/*` (`@bestiaire/*`,
   sources seulement, `packages/tsconfig.json`, `packages/vitest.config.ts`) :
   `@bestiaire/log-render` (rendu des logs),
   `@bestiaire/connectors` (types du contrat, clés et adresses, références GitHub, liens vers

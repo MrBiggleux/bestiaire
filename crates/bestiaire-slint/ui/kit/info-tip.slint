@@ -1,0 +1,90 @@
+// Le ⓘ à côté d'un titre : le survol affiche une courte explication.
+//
+// La bulle est dessinée par la couche des infobulles de la fenêtre (`TipLayer`,
+// en dernier dans la fenêtre), pas ici : dessinée dans une carte, elle était coupée
+// par la carte et masquée par ses voisines. Le ⓘ dit seulement à la couche quoi montrer et où.
+import { Theme } from "../theme.slint";
+import { Icons } from "../icons.slint";
+import { Icon } from "icon.slint";
+
+// Ce que montre la couche : le texte et la boîte du ⓘ, en coordonnées de la fenêtre.
+export global Tip {
+    in-out property <string> text;
+    in-out property <bool> shown;
+    in-out property <length> ax;
+    in-out property <length> ay;
+    in-out property <length> aw;
+    in-out property <length> ah;
+    // Le ⓘ qui possède la bulle : quitter un ancien ⓘ ne cache pas la nouvelle.
+    in-out property <int> owner;
+    in-out property <int> next-id;
+}
+
+export component InfoTip inherits Rectangle {
+    in property <string> text;
+    width: 16px;
+    height: 16px;
+    property <int> id;
+    init => {
+        Tip.next-id += 1;
+        self.id = Tip.next-id;
+    }
+    Icon {
+        width: 14px;
+        height: 14px;
+        x: 1px;
+        y: 1px;
+        source: Icons.info;
+        tint: ta.has-hover ? Theme.accent : Theme.text-3;
+    }
+    ta := TouchArea {
+        mouse-cursor: help;
+        changed has-hover => {
+            if self.has-hover {
+                Tip.text = root.text;
+                Tip.ax = root.absolute-position.x;
+                Tip.ay = root.absolute-position.y;
+                Tip.aw = root.width;
+                Tip.ah = root.height;
+                Tip.owner = root.id;
+                Tip.shown = true;
+            } else if Tip.owner == root.id {
+                Tip.shown = false;
+            }
+        }
+    }
+}
+
+// La couche, à l'échelle de la fenêtre, qui dessine la bulle au-dessus de tout, sous le ⓘ
+// ou au-dessus s'il n'y a pas la place en dessous, toujours dans la fenêtre.
+export component TipLayer inherits Rectangle {
+    property <length> w: min(260px, root.width - 16px);
+    property <length> h: lay.preferred-height;
+    property <bool> below: Tip.ay + Tip.ah + 8px + self.h <= root.height - 8px;
+    if Tip.shown && Tip.text != "": Rectangle {
+        x: clamp(Tip.ax + Tip.aw / 2 - root.w / 2, 8px, root.width - root.w - 8px);
+        y: root.below ? Tip.ay + Tip.ah + 8px : max(8px, Tip.ay - 8px - root.h);
+        width: root.w;
+        height: root.h;
+        background: Theme.bg-elev;
+        border-radius: 10px;
+        border-width: 1px;
+        border-color: Theme.border-strong;
+        drop-shadow-blur: Theme.shadow-blur;
+        drop-shadow-offset-y: Theme.shadow-y;
+        drop-shadow-color: Theme.shadow;
+    }
+    // Mesurée même cachée : la bulle connaît sa hauteur à l'avance.
+    lay := VerticalLayout {
+        x: clamp(Tip.ax + Tip.aw / 2 - root.w / 2, 8px, root.width - root.w - 8px);
+        y: root.below ? Tip.ay + Tip.ah + 8px : max(8px, Tip.ay - 8px - root.h);
+        width: root.w;
+        height: self.preferred-height;
+        visible: Tip.shown && Tip.text != "";
+        padding-left: 12px;
+        padding-right: 12px;
+        padding-top: 10px;
+        padding-bottom: 10px;
+        Text { text: Tip.text; color: Theme.text; font-size: 12.5px; wrap: word-wrap; }
+    }
+}

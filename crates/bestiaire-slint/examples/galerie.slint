@@ -1,0 +1,246 @@
+// Galerie du kit : chaque composant, dans le thème sombre ou clair (bouton en haut).
+// `cargo run -p bestiaire-slint --example galerie` (option `--clair`).
+import { ScrollView } from "std-widgets.slint";
+import {
+    Theme, Icons, Banner, Notice, Spinner, ButtonKind, Button, IconButton, Card, SectionTitle, CardTitle,
+    CheckBox, StatusChip, Pill, Count, Badge, FilterChip, Tag, Fact, KeyValue, FactItem, FactGrid, FillBar,
+    Icon, Kbd, InfoTip, TipLayer, ChartSeries, LineChart, Modal, Dialog, StatusOrb, SearchBox, TextField,
+    Segmented, Select, CornerMask, RoundedFill, AccentCallout, BarSeg, SegmentBar, Toggle, ToggleRow
+} from "@bestiaire/kit.slint";
+// Réexporté pour que Rust (galerie.rs) puisse choisir le thème.
+export { Theme } from "@bestiaire/kit.slint";
+
+component Section inherits VerticalLayout {
+    in property <string> title;
+    spacing: 10px;
+    SectionTitle { text: root.title; top: 4px; }
+    @children
+}
+
+export component Galerie inherits Window {
+    title: "Bestiaire — kit Slint";
+    preferred-width: 1180px;
+    preferred-height: 1500px;
+    background: Theme.bg;
+    default-font-size: Theme.font-size;
+    property <bool> modal-open;
+    property <bool> dialog-open;
+
+    ScrollView {
+        VerticalLayout {
+            padding: 28px;
+            spacing: 18px;
+
+            HorizontalLayout {
+                spacing: 14px;
+                alignment: start;
+                Rectangle {
+                    width: 30px;
+                    height: 30px;
+                    RoundedFill { from: Theme.app-1; to: Theme.app-2; radius: 9px; }
+                }
+                Text { text: "Kit Slint du Bestiaire"; font-size: 22px; font-weight: 700; color: Theme.text; vertical-alignment: center; }
+                Segmented {
+                    width: 220px;
+                    items: ["Sombre", "Clair"];
+                    current: Theme.dark ? 0 : 1;
+                    selected(i) => { Theme.dark = i == 0; }
+                }
+            }
+
+            HorizontalLayout {
+                spacing: 18px;
+                // Colonne de gauche.
+                VerticalLayout {
+                    spacing: 18px;
+                    alignment: start;
+                    Section {
+                        title: "BOUTONS";
+                        HorizontalLayout {
+                            spacing: 8px;
+                            alignment: start;
+                            Button { text: "Principal"; kind: ButtonKind.primary; }
+                            Button { text: "Simple"; }
+                            Button { text: "Discret"; kind: ButtonKind.ghost; }
+                            Button { text: "Supprimer"; kind: ButtonKind.danger; }
+                            Button { text: "Lien"; kind: ButtonKind.link; }
+                        }
+                        HorizontalLayout {
+                            spacing: 8px;
+                            alignment: start;
+                            Button { text: "Demander à l'IA"; kind: ButtonKind.ai; icon: Icons.sparkle; has-icon: true; }
+                            Button { text: "Mini"; kind: ButtonKind.mini; }
+                            Button { text: "Mini danger"; kind: ButtonKind.mini-danger; }
+                            Button { text: "Désactivé"; enabled: false; }
+                            IconButton { icon: Icons.settings; }
+                            IconButton { glyph: "✕"; }
+                        }
+                    }
+                    Section {
+                        title: "PASTILLES ET ÉTIQUETTES";
+                        HorizontalLayout {
+                            spacing: 8px;
+                            alignment: start;
+                            StatusChip { text: "Calme"; tone: Theme.calm; }
+                            StatusChip { text: "Chargé"; tone: Theme.busy; }
+                            StatusChip { text: "Tendu"; tone: Theme.hot; }
+                            Pill { text: "Arrière-plan"; tone: Theme.accent; }
+                            Count { value: 34; }
+                            Badge { value: 12; }
+                            Tag { text: "Sans risque"; tone: Theme.calm; }
+                            Tag { text: "Tiers"; quiet: true; }
+                        }
+                        HorizontalLayout {
+                            spacing: 8px;
+                            alignment: start;
+                            FilterChip { text: "Tout"; selected: true; }
+                            FilterChip { text: "Les miennes"; }
+                            FilterChip { text: "Arrière-plan"; }
+                            Kbd { text: "Ctrl ,"; }
+                            Icon { width: 18px; height: 18px; source: Icons.shield; tint: Theme.accent; }
+                            Icon { width: 18px; height: 18px; source: Icons.calendar; tint: Theme.text-2; }
+                            Icon { width: 18px; height: 18px; source: Icons.bulb; tint: Theme.busy; }
+                        }
+                    }
+                    Section {
+                        title: "MESSAGES";
+                        Banner { title: "Votre bilan de la semaine est prêt"; text: "Une semaine correcte, avec quelques points à regarder."; tone: Theme.busy; }
+                        Notice { text: "Impossible d'arrêter le service : droits insuffisants."; error: true; dismissable: true; }
+                        AccentCallout {
+                            tone: Theme.accent;
+                            Text { text: "Un encadré dont l'accent suit les coins arrondis."; color: Theme.text; wrap: word-wrap; }
+                        }
+                        HorizontalLayout {
+                            spacing: 12px;
+                            alignment: start;
+                            Spinner { tone: Theme.accent; }
+                            Text { text: "Analyse en cours…"; color: Theme.text-2; vertical-alignment: center; }
+                        }
+                    }
+                    Section {
+                        title: "SAISIE";
+                        SearchBox { placeholder: "Rechercher une application"; }
+                        TextField { placeholder: "Tapez le nom pour confirmer"; mono: true; }
+                        Select { items: ["Français", "English", "Srpski"]; current: 0; }
+                        Segmented { items: ["1 h", "6 h", "24 h", "7 jours"]; current: 2; }
+                        CheckBox { text: "Démarrer avec le système"; hint: "Dans la zone de notification."; checked: true; }
+                        ToggleRow { title: "Mode Live"; hint: "Libère la mémoire au-delà du seuil."; checked: true; }
+                    }
+                    Section {
+                        title: "DIALOGUES";
+                        HorizontalLayout {
+                            spacing: 8px;
+                            alignment: start;
+                            Button { text: "Ouvrir une confirmation"; clicked => { root.modal-open = true; } }
+                            Button { text: "Ouvrir un dialogue"; clicked => { root.dialog-open = true; } }
+                        }
+                    }
+                }
+
+                // Colonne de droite.
+                VerticalLayout {
+                    spacing: 18px;
+                    alignment: start;
+                    Section {
+                        title: "CARTES";
+                        HorizontalLayout {
+                            spacing: 14px;
+                            Card {
+                                masked: true;
+                                height: 170px;
+                                HorizontalLayout {
+                                    spacing: 6px;
+                                    CardTitle { text: "Processeur"; }
+                                    InfoTip { text: "La part de travail du processeur, tous cœurs confondus."; }
+                                }
+                                Text { text: "74 %"; font-size: 28px; color: Theme.text; }
+                                LineChart {
+                                    height: 50px;
+                                    points: 6;
+                                    series: [{ path: "M0 700 L200 600 L400 650 L600 400 L800 450 L1000 300", color: Theme.series-1, label: "", last-y: 0.3 }];
+                                }
+                            }
+                            Card {
+                                height: 170px;
+                                CardTitle { text: "À regarder"; }
+                                StatusChip { text: "Chargé"; tone: Theme.busy; }
+                                Text { text: "La mémoire commence à manquer."; color: Theme.text-2; wrap: word-wrap; }
+                            }
+                        }
+                    }
+                    Section {
+                        title: "ÉTAT";
+                        HorizontalLayout {
+                            spacing: 24px;
+                            alignment: start;
+                            StatusOrb { tone: Theme.calm; glyph: "✓"; }
+                            StatusOrb { tone: Theme.busy; glyph: "!"; }
+                            StatusOrb { tone: Theme.hot; glyph: "✕"; ripples: false; }
+                        }
+                    }
+                    Section {
+                        title: "BARRES";
+                        FillBar { fill: 0.62; }
+                        FillBar { fill: 0.9; tint: Theme.hot; }
+                        SegmentBar {
+                            height: 18px;
+                            segments: [
+                                { start: 0, size: 0.38, color: Theme.series-1 },
+                                { start: 0.38, size: 0.22, color: Theme.series-2 },
+                                { start: 0.6, size: 0.18, color: Theme.series-3 },
+                            ];
+                        }
+                        Rectangle {
+                            height: 34px;
+                            RoundedFill { from: Theme.accent; to: Theme.accent-2; radius: 10px; }
+                        }
+                    }
+                    Section {
+                        title: "FAITS";
+                        FactGrid {
+                            columns: 2;
+                            items: [
+                                { label: "Installée", value: "2.4.0" },
+                                { label: "Disponible", value: "2.6.5", mono: true },
+                                { label: "Source", value: "winget" },
+                                { label: "Taille", value: "48 Mo", has-dot: true, dot: Theme.series-1 },
+                            ];
+                        }
+                        KeyValue { label: "Système"; value: "Windows 11 Entreprise 24H2"; }
+                        KeyValue { label: "Numéro de série"; value: "PF3X9K2Q"; blurred: true; }
+                    }
+                    Section {
+                        title: "GRAPHIQUE";
+                        Card {
+                            height: 220px;
+                            LineChart {
+                                points: 6;
+                                legend: true;
+                                ticks: ["100 %", "75 %", "50 %", "25 %", "0 %"];
+                                left-label: "il y a 1 h";
+                                right-label: "maintenant";
+                                series: [
+                                    { path: "M0 500 L200 450 L400 600 L600 300 L800 350 L1000 200", color: Theme.series-1, label: "Processeur", last-y: 0.2 },
+                                    { path: "M0 300 L200 320 L400 310 L600 330 L800 300 L1000 280", color: Theme.series-3, label: "Mémoire", last-y: 0.28 },
+                                ];
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    Modal {
+        open <=> root.modal-open;
+        title: "Supprimer le service ?";
+        Text { text: "Une sauvegarde du registre est faite avant."; color: Theme.text-2; wrap: word-wrap; }
+    }
+    Dialog {
+        open <=> root.dialog-open;
+        title: "Réglages";
+        icon: Icons.sliders;
+        Text { text: "Un dialogue redimensionnable par son coin."; color: Theme.text-2; }
+    }
+    TipLayer { }
+}

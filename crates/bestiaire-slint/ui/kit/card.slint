@@ -1,0 +1,59 @@
+// Une surface à l'allure de la suite : arrondie, bordée, une ombre douce.
+//
+// Astuce Slint : un texte qui passe à la ligne dans une mise en page `if` ou `for`
+// en ligne (`if x: VerticalLayout { Text { wrap: word-wrap; } }`) ne fait pas grandir
+// la carte avec ses lignes en plus, et le contenu déborde. En faire un composant
+// (un Rectangle autour de sa mise en page) : sa hauteur suit alors le texte.
+import { Theme } from "../theme.slint";
+import { CornerMask } from "shape.slint";
+
+export component Card inherits Rectangle {
+    in property <length> inset: 18px;
+    in property <length> inset-x: 20px;
+    in property <length> gap: 12px;
+    // `stretch` laisse un enfant remplir la carte (une liste qui défile dedans).
+    in property <LayoutAlignment> align: LayoutAlignment.start;
+    // Le contenu qui touche les bords (un graphique, une barre d'accent) suit les
+    // coins arrondis. `under` est ce qui entoure la carte.
+    in property <bool> masked: false;
+    in property <color> under: Theme.bg;
+    background: Theme.surface;
+    border-radius: Theme.radius;
+    border-width: 1px;
+    border-color: Theme.border;
+    drop-shadow-blur: Theme.shadow-blur;
+    drop-shadow-offset-y: Theme.shadow-y;
+    drop-shadow-color: Theme.shadow;
+    VerticalLayout {
+        padding-top: root.inset;
+        padding-bottom: root.inset;
+        padding-left: root.inset-x;
+        padding-right: root.inset-x;
+        spacing: root.gap;
+        alignment: root.align;
+        @children
+    }
+    if root.masked: CornerMask { under: root.under; }
+}
+
+// Un petit titre de section en capitales (réglages, cartes), avec de l'air au-dessus.
+export component SectionTitle inherits VerticalLayout {
+    in property <string> text;
+    in property <length> top: 0;
+    padding-top: root.top;
+    Text {
+        text: root.text;
+        color: Theme.text-3;
+        font-size: 12px;
+        font-weight: 600;
+        letter-spacing: 0.8px;
+    }
+}
+
+// Le titre d'une carte : 14 px, demi-gras.
+export component CardTitle inherits Text {
+    color: Theme.text;
+    font-size: 14px;
+    font-weight: 600;
+    vertical-alignment: center;
+}
