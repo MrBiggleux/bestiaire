@@ -868,21 +868,21 @@ Le kit suit la version de Slint de l'application (1.18 ici) : il ne la fixe pas.
 
 **Composants** (`ui/kit/`, tous réexportés par `ui/kit.slint`) :
 
-| Fichier                                           | Composants                                                                                                       |
-| ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `button.slint`                                    | `Button` (`ButtonKind` : plain, primary, danger, danger-ghost, ghost, link, mini, mini-danger, ai), `IconButton` |
-| `card.slint`                                      | `Card` (`masked` : le contenu qui touche les bords suit l'arrondi), `SectionTitle`, `CardTitle`                  |
-| `chip.slint`                                      | `StatusChip`, `Pill`, `Count`, `Badge`, `FilterChip`, `Tag`                                                      |
-| `banner.slint`                                    | `Banner`, `Notice`, `Spinner`                                                                                    |
-| `facts.slint`                                     | `Fact`, `KeyValue`, `FactGrid` (`FactItem`)                                                                      |
-| `shape.slint`                                     | `CornerMask`, `RoundedFill`, `AccentBar`, `AccentCallout`, `BarPiece`, `SegmentBar` (`BarSeg`)                   |
-| `fill-bar.slint`, `orb.slint`                     | `FillBar`, `StatusOrb`                                                                                           |
-| `line-chart.slint`                                | `LineChart` (`ChartSeries`, `ChartBand`, `XTick`), tracés calculés par `bestiaire_slint::chart`                  |
-| `info-tip.slint`                                  | `InfoTip`, `Tip` (global), `TipLayer`                                                                            |
-| `modal.slint`                                     | `Modal` (confirmation), `Dialog` (fenêtre redimensionnable, agrandir, fermer)                                    |
-| `search.slint`, `select.slint`, `segmented.slint` | `SearchBox`, `TextField`, `Select`, `Segmented`                                                                  |
-| `toggle.slint`, `checkbox.slint`                  | `Toggle`, `ToggleRow`, `CheckBox`                                                                                |
-| `icon.slint`, `focus.slint`                       | `Icon` (teinte), `Kbd`, `FocusRing`                                                                              |
+| Fichier                                           | Composants                                                                                                                                                     |
+| ------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `button.slint`                                    | `Button` (`ButtonKind` : plain, primary, danger, danger-ghost, ghost, link, mini, mini-danger, ai), `IconButton`                                               |
+| `card.slint`                                      | `Card` (`masked` : le contenu qui touche les bords suit l'arrondi ; `surface` : le fond), `Panel` (fond arrondi de toute hauteur), `SectionTitle`, `CardTitle` |
+| `chip.slint`                                      | `StatusChip`, `Pill`, `Count`, `Badge`, `FilterChip`, `Tag`                                                                                                    |
+| `banner.slint`                                    | `Banner`, `Notice`, `Spinner`                                                                                                                                  |
+| `facts.slint`                                     | `Fact`, `KeyValue`, `FactGrid` (`FactItem`)                                                                                                                    |
+| `shape.slint`                                     | `CornerMask`, `RoundedFill`, `AccentBar`, `AccentCallout`, `BarPiece`, `SegmentBar` (`BarSeg`)                                                                 |
+| `fill-bar.slint`, `orb.slint`                     | `FillBar`, `StatusOrb`                                                                                                                                         |
+| `line-chart.slint`                                | `LineChart` (`ChartSeries`, `ChartBand`, `XTick`), tracés calculés par `bestiaire_slint::chart`                                                                |
+| `info-tip.slint`                                  | `InfoTip`, `Tip` (global), `TipLayer`                                                                                                                          |
+| `modal.slint`                                     | `Modal` (confirmation), `Dialog` (fenêtre redimensionnable, agrandir, fermer)                                                                                  |
+| `search.slint`, `select.slint`, `segmented.slint` | `SearchBox`, `TextField`, `Select`, `Segmented`                                                                                                                |
+| `toggle.slint`, `checkbox.slint`                  | `Toggle`, `ToggleRow`, `CheckBox`                                                                                                                              |
+| `icon.slint`, `focus.slint`                       | `Icon` (teinte), `Kbd`, `FocusRing`                                                                                                                            |
 
 **Textes.** Le kit n'en contient aucun : libellés, aides et infobulles arrivent par les
 propriétés, traduits par l'application (`@tr`). Seuls des symboles sont écrits en dur (✓, ✕, ●).
@@ -943,6 +943,13 @@ virtuelles, bureau à distance) a des limites qui ont produit des défauts réel
 9. _Coût des animations._ Sans GPU, chaque image redessine la zone touchée : animer seulement
    au changement (barres), placer à la main ce qui s'anime (hors mise en page), et pas
    d'animation infinie au repos.
+10. _Pas de grand rectangle arrondi._ Un rectangle avec `border-radius` plus haut qu'environ
+    32 000 pixels physiques fait paniquer Slint (`Overflow` dans
+    `draw_rounded_rectangle_line`) dès qu'il est en partie visible : 16 000 px sur un écran
+    Retina, moins de 11 000 à 300 %. Une carte qui contient une longue liste y arrive vite
+    (plantage de Vigil sur macOS). `Card` et `Panel` arrondissent seulement deux petites
+    bandes et dessinent un milieu droit : tout fond arrondi qui peut grandir avec une liste
+    est un `Panel` (ou une `Card`), jamais un `Rectangle` arrondi.
 
 **Vérifications.** `cargo test -p bestiaire-slint` compile la galerie, donc chaque
 composant, avec l'interpréteur de Slint (aucune erreur ni avertissement admis), et teste les

@@ -7,6 +7,55 @@
 import { Theme } from "../theme.slint";
 import { CornerMask } from "shape.slint";
 
+// Un fond arrondi et bordé, de n'importe quelle hauteur, posé sous le contenu de son
+// parent (il en prend la taille). À utiliser pour tout conteneur arrondi qui peut
+// grandir avec une liste.
+//
+// Piège du rendu logiciel : un rectangle arrondi plus haut qu'environ 32 000 pixels
+// physiques (16 000 px sur un écran Retina, moins de 11 000 à 300 %) fait paniquer Slint
+// (« Overflow » dans draw_rounded_rectangle_line) dès qu'il est en partie visible : une
+// longue liste dans une carte suffit. Ici, seules deux petites bandes sont arrondies,
+// le milieu est un rectangle droit.
+export component Panel inherits Rectangle {
+    in property <length> radius: Theme.radius;
+    in property <brush> surface: Theme.surface;
+    in property <brush> stroke: Theme.border;
+    in property <length> stroke-width: 1px;
+    property <length> cap: min(root.radius, root.height / 2);
+    Rectangle {
+        height: root.cap;
+        clip: true;
+        Rectangle {
+            y: 0;
+            height: root.cap * 2 + 2px;
+            border-radius: root.cap;
+            background: root.surface;
+            border-width: root.stroke-width;
+            border-color: root.stroke;
+        }
+    }
+    if root.height > root.cap * 2: Rectangle {
+        y: root.cap;
+        height: root.height - root.cap * 2;
+        background: root.surface;
+        Rectangle { x: 0; width: root.stroke-width; background: root.stroke; }
+        Rectangle { x: parent.width - root.stroke-width; width: root.stroke-width; background: root.stroke; }
+    }
+    Rectangle {
+        y: root.height - root.cap;
+        height: root.cap;
+        clip: true;
+        Rectangle {
+            y: parent.height - self.height;
+            height: root.cap * 2 + 2px;
+            border-radius: root.cap;
+            background: root.surface;
+            border-width: root.stroke-width;
+            border-color: root.stroke;
+        }
+    }
+}
+
 export component Card inherits Rectangle {
     in property <length> inset: 18px;
     in property <length> inset-x: 20px;
@@ -17,13 +66,18 @@ export component Card inherits Rectangle {
     // coins arrondis. `under` est ce qui entoure la carte.
     in property <bool> masked: false;
     in property <color> under: Theme.bg;
-    background: Theme.surface;
-    border-radius: Theme.radius;
-    border-width: 1px;
+    // Le fond de la carte (et non `background`, voir plus bas).
+    in property <brush> surface: Theme.surface;
+    // Lu par les morceaux du fond : une carte peut changer sa bordure (`border-color: …`).
     border-color: Theme.border;
+    border-width: 0;
+    // Pour l'ombre du rendu OpenGL, qui suit cet arrondi ; le rendu logiciel ne dessine
+    // pas d'ombre, et rien n'est dessiné ici (fond transparent, bordure nulle).
+    border-radius: Theme.radius;
     drop-shadow-blur: Theme.shadow-blur;
     drop-shadow-offset-y: Theme.shadow-y;
     drop-shadow-color: Theme.shadow;
+    Panel { radius: Theme.radius; surface: root.surface; stroke: root.border-color; }
     VerticalLayout {
         padding-top: root.inset;
         padding-bottom: root.inset;
