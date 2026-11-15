@@ -92,6 +92,6 @@ aussi le code partagé des applications (le « kit », voir la dernière section
 - Vérifications : `cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace`
   (Linux : `libdbus-1-dev`), `npm run kit:typecheck && npm run kit:test` et
   `dotnet test dotnet/Bestiaire.Diagnostics.sln`. CI :
-  `.github/workflows/kit.yml` (PR prêtes pour revue, filtrée par chemins, Linux seulement).
+  `.github/workflows/kit.yml` (pour le moment : tags `kit-v*` et à la demande seulement, plus sur les PR ; Linux seulement).
 - Dépôt privé, minutes Actions comptées : tout vérifier en local, un seul push, jamais de
   commit vide.

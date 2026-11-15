@@ -1098,8 +1098,10 @@ sous-module, puis ouvrir la PR ici ; l'application ne pointe que sur des commits
 
 ## CI du kit
 
-`.github/workflows/kit.yml`, Linux seulement : sur une PR prête pour revue (les brouillons sont
-ignorés) ou à la demande, et seulement si les fichiers concernés ont changé :
+`.github/workflows/kit.yml`, Linux seulement. Pour le moment, elle ne part que pour une release
+du kit (tag `kit-v*`) ou à la demande depuis l'onglet Actions, et vérifie alors tout. Sur les PR
+(bloc `pull_request` commenté dans le workflow), elle ne partait que pour une PR prête pour revue
+(les brouillons sont ignorés), et seulement si les fichiers concernés avaient changé :
 
 - **Crates Rust** (`crates/**`, `Cargo.*`, `rust-toolchain.toml`, `rustfmt.toml`) : fmt,
   clippy `-D warnings`, tests ;
