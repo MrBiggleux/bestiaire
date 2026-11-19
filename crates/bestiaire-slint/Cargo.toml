@@ -1,0 +1,20 @@
+[package]
+name = "bestiaire-slint"
+description = "Kit Slint de la suite Bestiaire : composants, thème, icônes et aides des graphiques"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+# Les fichiers .slint sont compilés par l'application (bibliothèque « bestiaire »).
+include = ["src/**", "ui/**", "examples/**", "tests/**"]
+
+[dev-dependencies]
+# Galerie et test de compilation du kit : l'interpréteur lit les .slint à l'exécution,
+# sans build.rs ni dépendance pour les applications.
+slint-interpreter = { version = "1.18", default-features = false, features = [
+  "std",
+  "compat-1-2",
+  "backend-winit",
+  "renderer-software",
+] }

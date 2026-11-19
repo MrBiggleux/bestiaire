@@ -1,0 +1,30 @@
+// Une icône au trait (voir icons.slint), teintée comme du texte.
+//
+// Astuce Slint : `colorize` peint chaque pixel opaque de l'image d'une seule
+// couleur ; un seul SVG noir sert pour tous les thèmes et états.
+import { Theme } from "../theme.slint";
+
+export component Icon inherits Image {
+    in property <color> tint: Theme.text-2;
+    width: 18px;
+    height: 18px;
+    colorize: tint;
+}
+
+// Une aide de raccourci clavier : « Ctrl , ».
+export component Kbd inherits Rectangle {
+    in property <string> text;
+    height: max(18px, label.preferred-height + 4px);
+    width: label.preferred-width + 10px;
+    border-radius: 5px;
+    border-width: 1px;
+    border-color: Theme.border-strong;
+    label := Text {
+        text: root.text;
+        color: Theme.text-3;
+        font-size: 10.5px;
+        // « Ctrl\nJ » empile les touches quand la place manque.
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+}

@@ -1,0 +1,79 @@
+// Jetons de conception du kit Slint du Bestiaire, repris de Vigil (miroir des
+// variables CSS des applications web). Thème sombre et clair sous les mêmes noms ;
+// aucune couleur n'est écrite ailleurs dans le kit.
+//
+// Personnalisation par application, sans copier le kit : les propriétés `in-out`
+// (accent, dégradé de l'application) se règlent depuis l'application, dans un
+// `init` de sa fenêtre ou depuis Rust (`app.global::<Theme>().set_accent_dark(…)`).
+import { Palette } from "std-widgets.slint";
+
+export global Theme {
+    // Suit le système, comme les widgets standard (LineEdit, CheckBox), pour que
+    // tout reste d'accord. Une application peut le forcer.
+    in-out property <bool> dark: Palette.color-scheme == ColorScheme.dark;
+
+    // Accent de l'application, par thème. Valeurs par défaut : le bleu de Vigil.
+    in-out property <color> accent-dark: #7c9cff;
+    in-out property <color> accent-light: #4f6ef7;
+    in-out property <color> accent-2-dark: #5eead4;
+    in-out property <color> accent-2-light: #0d9488;
+    // Dégradé de l'application (logo, en-têtes), comme `--app-1` / `--app-2` du
+    // site (`[data-app]` de src/styles/themes.css). Par défaut : l'accent.
+    in-out property <color> app-1: accent-dark;
+    in-out property <color> app-2: accent-light;
+
+    out property <color> bg: dark ? #0b0d12 : #f4f5f8;
+    out property <color> bg-elev: dark ? #12151c : #ffffff;
+    // La barre latérale est sur le fond surélevé, bordée à droite.
+    out property <color> sidebar: dark ? #12151c : #ffffff;
+    out property <color> surface: dark ? #ffffff09 : #ffffff;
+    // Surface d'une carte aplatie sur la page (voiles dessinés par-dessus une carte).
+    out property <color> card: dark ? #13161a : #ffffff;
+    out property <color> surface-hover: dark ? #ffffff0f : #f7f8fb;
+    out property <color> surface-2: dark ? #ffffff06 : #f4f6fa;
+    out property <color> border: dark ? #ffffff13 : #0f172a14;
+    out property <color> border-strong: dark ? #ffffff24 : #0f172a29;
+    out property <color> text: dark ? #e8eaf0 : #141824;
+    out property <color> text-2: dark ? #a3a9b8 : #4b5365;
+    out property <color> text-3: dark ? #6d7384 : #8a91a2;
+    out property <color> accent: dark ? accent-dark : accent-light;
+    out property <color> accent-2: dark ? accent-2-dark : accent-2-light;
+    // États : calme, chargé, tendu, information.
+    out property <color> calm: dark ? #5eead4 : #0d9488;
+    out property <color> busy: dark ? #fbbf24 : #d97706;
+    out property <color> hot: dark ? #fb7185 : #e11d48;
+    out property <color> info: dark ? #7c9cff : #4f6ef7;
+    out property <color> on-accent: #ffffff;
+    // var(--shadow) : ombre douce sous les cartes.
+    out property <color> shadow: dark ? #00000066 : #0f172a1a;
+    out property <length> shadow-blur: dark ? 26px : 20px;
+    out property <length> shadow-y: dark ? 10px : 6px;
+    out property <color> scrim: #00000073;
+
+    // Séries des graphiques (palette validée) : 1 à 4, puis le total en gris.
+    out property <color> series-1: dark ? #3987e5 : #2a78d6;
+    out property <color> series-2: dark ? #d95926 : #eb6834;
+    out property <color> series-3: dark ? #199e70 : #1baf7a;
+    out property <color> series-4: dark ? #c98500 : #eda100;
+    out property <color> series-total: dark ? #a3a9b8 : #6b7280;
+
+    out property <length> radius: 14px;
+    out property <length> radius-small: 9px;
+    out property <length> font-size: 14px;
+    out property <string> mono: "Cascadia Code";
+
+    // 0 = calme, 1 = chargé, 2 = tendu.
+    public pure function tone(level: int) -> color {
+        if level >= 2 { return hot; }
+        if level == 1 { return busy; }
+        return calm;
+    }
+
+    public pure function series(slot: int) -> color {
+        if slot == 1 { return series-1; }
+        if slot == 2 { return series-2; }
+        if slot == 3 { return series-3; }
+        if slot == 4 { return series-4; }
+        return series-total;
+    }
+}

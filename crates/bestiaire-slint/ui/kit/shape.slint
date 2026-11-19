@@ -1,0 +1,245 @@
+// Formes arrondies que le rendu logiciel ne sait pas dessiner seul.
+//
+// Astuce Slint : le rendu logiciel (celui par défaut, fait pour les machines
+// sans GPU) ne découpe pas les enfants selon un rectangle arrondi (`clip: true`
+// découpe selon la boîte carrée) et n'arrondit pas les coins d'un dégradé. Donc :
+// - `CornerMask` repeint les quatre coins hors de la courbe dans la couleur de
+//   dessous, puis redessine la bordure : ce qui touche les bords d'une carte (un
+//   mini-graphique, une barre d'accent) suit alors sa courbe, comme le CSS
+//   `overflow: hidden` sur une boîte arrondie. À placer en dernier dans la carte.
+// - `RoundedFill` dessine un dégradé dans un rectangle arrondi : le dégradé
+//   au milieu, les extrémités arrondies dans les couleurs de ses bouts.
+import { Theme } from "../theme.slint";
+
+export component CornerMask inherits Rectangle {
+    in property <length> radius: Theme.radius;
+    // Ce qui entoure la carte : la page par défaut.
+    in property <color> under: Theme.bg;
+    in property <brush> border: Theme.border;
+    in property <length> border-size: 1px;
+    // Seulement les coins du bas (contenu qui ne déborde qu'en bas).
+    in property <bool> bottom-only: false;
+    // Un nombre entier (voir AccentBar).
+    property <int> r: Math.round(root.radius / 1px);
+    if !root.bottom-only: Path {
+        x: 0;
+        y: 0;
+        width: root.radius;
+        height: root.radius;
+        viewbox-width: root.r;
+        viewbox-height: root.r;
+        fill: root.under;
+        commands: "M 0 0 L \{root.r} 0 A \{root.r} \{root.r} 0 0 0 0 \{root.r} Z";
+    }
+    if !root.bottom-only: Path {
+        x: parent.width - root.radius;
+        y: 0;
+        width: root.radius;
+        height: root.radius;
+        viewbox-width: root.r;
+        viewbox-height: root.r;
+        fill: root.under;
+        commands: "M 0 0 L \{root.r} 0 L \{root.r} \{root.r} A \{root.r} \{root.r} 0 0 0 0 0 Z";
+    }
+    Path {
+        x: 0;
+        y: parent.height - root.radius;
+        width: root.radius;
+        height: root.radius;
+        viewbox-width: root.r;
+        viewbox-height: root.r;
+        fill: root.under;
+        commands: "M 0 0 A \{root.r} \{root.r} 0 0 0 \{root.r} \{root.r} L 0 \{root.r} Z";
+    }
+    Path {
+        x: parent.width - root.radius;
+        y: parent.height - root.radius;
+        width: root.radius;
+        height: root.radius;
+        viewbox-width: root.r;
+        viewbox-height: root.r;
+        fill: root.under;
+        commands: "M \{root.r} 0 L \{root.r} \{root.r} L 0 \{root.r} A \{root.r} \{root.r} 0 0 0 \{root.r} 0 Z";
+    }
+    // La bordure de nouveau, par-dessus les coins masqués.
+    Rectangle {
+        border-radius: root.radius;
+        border-width: root.border-size;
+        border-color: root.border;
+    }
+}
+
+export component RoundedFill inherits Rectangle {
+    in property <color> from;
+    in property <color> to;
+    in property <length> radius: 9px;
+    property <length> r: min(root.radius, root.height / 2, root.width / 2);
+    // Centièmes de pixel entiers (voir AccentBar).
+    property <int> rv: Math.round(root.r / 1px * 100);
+    property <int> hv: Math.round(root.height / 1px * 100);
+    // Les extrémités arrondies, dans les couleurs des bouts (des tracés, pour que les
+    // couleurs translucides ne chevauchent pas le milieu)…
+    Path {
+        x: 0;
+        width: root.r;
+        height: root.height;
+        viewbox-width: root.rv;
+        viewbox-height: root.hv;
+        fill: root.from;
+        commands: "M \{root.rv} 0 A \{root.rv} \{root.rv} 0 0 0 0 \{root.rv} L 0 \{root.hv - root.rv} A \{root.rv} \{root.rv} 0 0 0 \{root.rv} \{root.hv} Z";
+    }
+    Path {
+        x: parent.width - root.r;
+        width: root.r;
+        height: root.height;
+        viewbox-width: root.rv;
+        viewbox-height: root.hv;
+        fill: root.to;
+        commands: "M 0 0 A \{root.rv} \{root.rv} 0 0 1 \{root.rv} \{root.rv} L \{root.rv} \{root.hv - root.rv} A \{root.rv} \{root.rv} 0 0 1 0 \{root.hv} Z";
+    }
+    // …et le dégradé entre elles (ses coins sont dans la forme). Couleurs opaques : il
+    // recouvre d'un pixel le bord droit des tracés, sinon leur anticrénelage laisse un
+    // trait clair à la jonction. Translucides : pas de recouvrement (il ferait un trait
+    // plus sombre), le trait clair y est invisible.
+    property <length> seam: root.from.to-hsv().alpha > 0.99 && root.to.to-hsv().alpha > 0.99 ? 1px : 0px;
+    Rectangle {
+        x: root.r - root.seam;
+        width: parent.width - 2 * root.r + 2 * root.seam;
+        background: @linear-gradient(90deg, root.from 0%, root.to 100%);
+    }
+}
+
+// Un accent à gauche qui suit les coins arrondis de sa boîte (CSS `border-left` sur une
+// boîte arrondie) : la partie du rectangle arrondi à gauche de `bar`, en un seul
+// tracé. À placer en premier enfant de toute boîte arrondie, en x: 0.
+export component AccentBar inherits Rectangle {
+    in property <color> tone;
+    // Le rayon des coins de la boîte.
+    in property <length> radius: 10px;
+    in property <length> bar: 3px;
+    x: 0;
+    y: 0;
+    width: self.bar;
+    // Les deux bouts sont des tracés dont la forme ne dépend que du rayon et de la
+    // barre (géométrie fixe : le rendu les garde tels quels) ; le milieu
+    // est un simple rectangle qui suit la hauteur de la boîte.
+    property <length> rr: min(root.radius, root.height / 2);
+    // Coordonnées des tracés en centièmes de pixel, en nombres entiers : un nombre
+    // décimal s'écrirait « 4,06 » en français et casserait le tracé.
+    property <int> r: Math.round(root.radius / 1px * 100);
+    property <int> b: Math.round(root.bar / 1px * 100);
+    // Là où la courbe croise le bord intérieur de la barre.
+    property <int> y0: Math.round(self.r - sqrt(max(0, self.r * self.r - (self.r - self.b) * (self.r - self.b))));
+    Path {
+        y: 0;
+        width: root.bar;
+        height: root.radius;
+        viewbox-width: root.b;
+        viewbox-height: root.r;
+        fill: root.tone;
+        commands: "M \{root.b} \{root.y0} A \{root.r} \{root.r} 0 0 0 0 \{root.r} L \{root.b} \{root.r} Z";
+    }
+    Rectangle {
+        y: root.radius;
+        height: max(0, parent.height - 2 * root.radius);
+        background: root.tone;
+    }
+    Path {
+        y: parent.height - root.radius;
+        width: root.bar;
+        height: root.radius;
+        viewbox-width: root.b;
+        viewbox-height: root.r;
+        fill: root.tone;
+        commands: "M 0 0 A \{root.r} \{root.r} 0 0 0 \{root.b} \{root.r - root.y0} L \{root.b} 0 Z";
+    }
+}
+
+// Un encadré : une boîte arrondie teintée avec un accent à gauche, le contenu
+// disposé dedans (`@children`).
+export component AccentCallout inherits Rectangle {
+    in property <color> tone: Theme.accent;
+    in property <length> radius: 10px;
+    in property <float> tint: 0.08;
+    in property <length> pad: 12px;
+    border-radius: root.radius;
+    background: root.tone.with-alpha(root.tint);
+    min-height: lay.preferred-height;
+    AccentBar { tone: root.tone; radius: root.radius; height: root.height; }
+    lay := VerticalLayout {
+        padding: root.pad;
+        padding-left: root.pad + 3px;
+        spacing: 3px;
+        @children
+    }
+}
+
+export struct BarSeg {
+    // Fractions de la barre (0–1).
+    start: float,
+    size: float,
+    color: color,
+}
+
+// Un segment : un rectangle, aux bouts arrondis là où il termine la barre.
+// Pour les barres dont les couleurs sont choisies en Slint ; `SegmentBar` les dispose.
+export component BarPiece inherits Rectangle {
+    in property <color> tone;
+    in property <bool> round-left;
+    in property <bool> round-right;
+    in property <length> radius;
+    property <length> rr: min(root.radius, root.width / 2, root.height / 2);
+    // Centièmes de pixel entiers (voir AccentBar).
+    property <int> rv: max(1, Math.round(self.rr / 1px * 100));
+    property <int> hv: Math.round(root.height / 1px * 100);
+    if root.round-left: Path {
+        x: 0;
+        width: root.rr;
+        height: root.height;
+        viewbox-width: root.rv;
+        viewbox-height: root.hv;
+        fill: root.tone;
+        commands: "M \{root.rv} 0 A \{root.rv} \{root.rv} 0 0 0 0 \{root.rv} L 0 \{root.hv - root.rv} A \{root.rv} \{root.rv} 0 0 0 \{root.rv} \{root.hv} Z";
+    }
+    if root.round-right: Path {
+        x: parent.width - root.rr;
+        width: root.rr;
+        height: root.height;
+        viewbox-width: root.rv;
+        viewbox-height: root.hv;
+        fill: root.tone;
+        commands: "M 0 0 A \{root.rv} \{root.rv} 0 0 1 \{root.rv} \{root.rv} L \{root.rv} \{root.hv - root.rv} A \{root.rv} \{root.rv} 0 0 1 0 \{root.hv} Z";
+    }
+    // Recouvre d'un pixel les tracés si la couleur est opaque (voir RoundedFill).
+    property <length> seam: root.tone.to-hsv().alpha > 0.99 ? 1px : 0px;
+    property <length> left: root.round-left ? root.rr - root.seam : 0;
+    property <length> right: root.round-right ? root.rr - root.seam : 0;
+    Rectangle {
+        x: root.left;
+        width: max(0, parent.width - root.left - root.right);
+        background: root.tone;
+    }
+}
+
+// Une barre empilée : segments côte à côte séparés d'un petit écart, les deux bouts
+// extérieurs arrondis (le fond aussi). Segments placés à la main : leur
+// largeur s'anime sans recalculer la page.
+export component SegmentBar inherits Rectangle {
+    in property <[BarSeg]> segments;
+    in property <length> radius: 10px;
+    in property <length> gap: 2px;
+    in property <color> track: Theme.border;
+    height: 34px;
+    border-radius: root.radius;
+    background: root.track;
+    for seg[i] in root.segments: BarPiece {
+        x: parent.width * seg.start + (i > 0 ? root.gap / 2 : 0);
+        width: max(0, parent.width * seg.size - (i > 0 ? root.gap / 2 : 0) - (i < root.segments.length - 1 ? root.gap / 2 : 0));
+        height: parent.height;
+        tone: seg.color;
+        radius: root.radius;
+        round-left: seg.start <= 0.001;
+        round-right: seg.start + seg.size >= 0.999;
+        animate x, width { duration: 350ms; easing: ease-out; }
+    }
+}

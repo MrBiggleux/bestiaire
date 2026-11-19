@@ -2,6 +2,9 @@
 # et bibliothèque .NET `dotnet/` (Bestiaire.Diagnostics). Le site a son propre workflow (publication.yml), qui ne part que sur un tag `v*`.
 #
 # Économie des minutes Actions (dépôt privé), comme la CI de Gitsune :
+# - pour le moment, ne part que pour une release du kit (tag `kit-v*`) ou à la main depuis
+#   l'onglet Actions ; plus sur les PR (pour les reprendre : remettre le bloc `pull_request`
+#   commenté ci-dessous) ;
 # - PR en brouillon ignorées (le job part au passage « Prête pour revue ») ; à la demande
 #   depuis l'onglet Actions (tout est alors vérifié) ;
 # - chaque job ne tourne que si les fichiers qui le concernent ont changé (job `changes`) ;
@@ -10,8 +13,10 @@
 name: Kit
 
 on:
-  pull_request:
-    types: [opened, synchronize, reopened, ready_for_review]
+  # pull_request:
+  #   types: [opened, synchronize, reopened, ready_for_review]
+  push:
+    tags: ['kit-v*']
   workflow_dispatch:
 
 concurrency:
@@ -25,13 +30,13 @@ permissions:
 jobs:
   changes:
     name: Fichiers modifiés
-    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.draft == false
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
-      rust: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.rust == 'true' }}
-      packages: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.packages == 'true' }}
-      dotnet: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.dotnet == 'true' }}
+      rust: ${{ github.event_name != 'pull_request' || steps.filter.outputs.rust == 'true' }}
+      packages: ${{ github.event_name != 'pull_request' || steps.filter.outputs.packages == 'true' }}
+      dotnet: ${{ github.event_name != 'pull_request' || steps.filter.outputs.dotnet == 'true' }}
     steps:
       - uses: dorny/paths-filter@0e4a8c6effa4802afeda77dc8d303f8176d7dfad # v3.0.4
         id: filter

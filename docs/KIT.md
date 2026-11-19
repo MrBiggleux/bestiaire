@@ -22,6 +22,7 @@ crates/
   bestiaire-analysis/ analyses de code : SARIF, CLI CodeQL, scanners et API Web de SonarQube
   bestiaire-coverage/ couverture de code : Cobertura, OpenCover, LCOV, Istanbul, fusion, diff
   bestiaire-ai/       couche IA : fournisseurs et modèles, flux SSE, outils, Copilot CLI, masquage
+  bestiaire-slint/    kit Slint : composants, thème, icônes (.slint) et tracés des graphiques
 packages/
   tsconfig.json       vérification des types des paquets (npm run kit:typecheck)
   vitest.config.ts    tests des paquets (npm run kit:test)
@@ -484,6 +485,12 @@ on_text)` → `AiText` ; `check_key` (Claude, OpenAI, Gemini : liste des modèle
     complet (trousseau en mémoire, règle du poste) ; Copilot CLI simulée par un script
     (Linux, macOS) : flux, modèle, annulation, CLI non connectée, connexion par code.
 
+- **`bestiaire-slint`** (repris de Vigil natif) : le kit d'interface des applications
+  natives en Slint, détaillé plus bas (« Kit Slint »). Le crate ne dépend pas de Slint : il
+  fournit le dossier `ui/` (`library_path()`, `library_paths()`), compilé par le `build.rs` de
+  l'application, et les tracés des graphiques (`chart`). Galerie :
+  `cargo run -p bestiaire-slint --example galerie` (`-- --clair` pour le thème clair).
+
 Vérifications (Linux : `sudo apt-get install libdbus-1-dev pkg-config`) :
 
 ```sh
@@ -830,6 +837,125 @@ bestiaire-secrets.workspace = true
 kit : ne les reformater qu'ici. `cargo clippy --workspace` ne les analyse pas (ils ne sont pas
 membres) : c'est le rôle de la CI du kit.
 
+### Kit Slint (`bestiaire-slint`)
+
+Pour les applications natives (Rust + Slint, sans webview, comme Vigil) : les mêmes
+composants, le même thème et les mêmes icônes, sans recopier de `.slint`.
+
+**Brancher la bibliothèque.** Dépendance `path` (de build et normale), puis dans le
+`build.rs` :
+
+```toml
+# Cargo.toml de l'application
+[dependencies]
+bestiaire-slint = { path = "vendor/bestiaire/crates/bestiaire-slint" }
+[build-dependencies]
+bestiaire-slint = { path = "vendor/bestiaire/crates/bestiaire-slint" }
+slint-build = "1.18"
+```
+
+```rust
+// build.rs
+let config = slint_build::CompilerConfiguration::new().with_library_paths(bestiaire_slint::library_paths());
+slint_build::compile_with_config("ui/app.slint", config).unwrap();
+```
+
+```slint
+import { Theme, Icons, Card, Button, ButtonKind } from "@bestiaire/kit.slint";
+```
+
+Le kit suit la version de Slint de l'application (1.18 ici) : il ne la fixe pas.
+
+**Composants** (`ui/kit/`, tous réexportés par `ui/kit.slint`) :
+
+| Fichier                                           | Composants                                                                                                                                                     |
+| ------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `button.slint`                                    | `Button` (`ButtonKind` : plain, primary, danger, danger-ghost, ghost, link, mini, mini-danger, ai), `IconButton`                                               |
+| `card.slint`                                      | `Card` (`masked` : le contenu qui touche les bords suit l'arrondi ; `surface` : le fond), `Panel` (fond arrondi de toute hauteur), `SectionTitle`, `CardTitle` |
+| `chip.slint`                                      | `StatusChip`, `Pill`, `Count`, `Badge`, `FilterChip`, `Tag`                                                                                                    |
+| `banner.slint`                                    | `Banner`, `Notice`, `Spinner`                                                                                                                                  |
+| `facts.slint`                                     | `Fact`, `KeyValue`, `FactGrid` (`FactItem`)                                                                                                                    |
+| `shape.slint`                                     | `CornerMask`, `RoundedFill`, `AccentBar`, `AccentCallout`, `BarPiece`, `SegmentBar` (`BarSeg`)                                                                 |
+| `fill-bar.slint`, `orb.slint`                     | `FillBar`, `StatusOrb`                                                                                                                                         |
+| `line-chart.slint`                                | `LineChart` (`ChartSeries`, `ChartBand`, `XTick`), tracés calculés par `bestiaire_slint::chart`                                                                |
+| `info-tip.slint`                                  | `InfoTip`, `Tip` (global), `TipLayer`                                                                                                                          |
+| `modal.slint`                                     | `Modal` (confirmation), `Dialog` (fenêtre redimensionnable, agrandir, fermer)                                                                                  |
+| `search.slint`, `select.slint`, `segmented.slint` | `SearchBox`, `TextField`, `Select`, `Segmented`                                                                                                                |
+| `toggle.slint`, `checkbox.slint`                  | `Toggle`, `ToggleRow`, `CheckBox`                                                                                                                              |
+| `icon.slint`, `focus.slint`                       | `Icon` (teinte), `Kbd`, `FocusRing`                                                                                                                            |
+
+**Textes.** Le kit n'en contient aucun : libellés, aides et infobulles arrivent par les
+propriétés, traduits par l'application (`@tr`). Seuls des symboles sont écrits en dur (✓, ✕, ●).
+
+**Thème.** `Theme` (global) porte les jetons sombres et clairs sous les mêmes noms (fonds,
+surfaces, bordures, textes, états `calm` / `busy` / `hot` / `info`, séries des graphiques,
+rayons). `Theme.dark` suit le système ; l'application peut le forcer. Chaque application
+règle son accent et son dégradé sans copier le kit, comme `[data-app]` du site
+(`--app-1` / `--app-2`) :
+
+```slint
+export component AppWindow inherits Window {
+    init => {
+        Theme.accent-dark = #f0663b;   // accent en thème sombre
+        Theme.accent-light = #9e2416;  // accent en thème clair
+        Theme.app-1 = #f0663b;         // dégradé de l'application (logo, en-têtes)
+        Theme.app-2 = #9e2416;
+    }
+}
+```
+
+Les couleurs propres à une application (mesures, catégories) restent chez elle, dans son
+propre global (Vigil : `VigilTheme`).
+
+**Icônes.** `Icons` (global) : icônes au trait 24 × 24 d'une couleur, reprises de Vigil
+(`check`, `chevron`, `chevron-down`, `chevron-up`, `close`, `external`, `info`, `plus`,
+`search`, `settings`, `sliders`, `sparkle`, `shield`, `calendar`, `bulb`), teintées par
+`Icon { source: Icons.search; tint: Theme.text-3; }`. Les icônes propres à une application
+(navigation, catégories) restent chez elle.
+
+**Pièges du rendu logiciel.** Le rendu logiciel de Slint (celui par défaut, sans GPU : machines
+virtuelles, bureau à distance) a des limites qui ont produit des défauts réels. Règles :
+
+1. _Coordonnées des tracés en nombres entiers._ Slint écrit les nombres décimaux d'un
+   `Path { commands: "…" }` composé en Slint dans la langue d'affichage : en français
+   « 4.06 » devient « 4,06 », le tracé est invalide et rien ne s'affiche (accents
+   invisibles, roue de chargement absente, en français seulement). Calculer en centièmes de
+   pixel arrondis (`Math.round(x / 1px * 100)`) avec un `viewbox` à la même échelle. Les
+   tracés écrits par Rust (`bestiaire_slint::chart`) utilisent toujours le point.
+2. _Pas de `clip: true` pour arrondir._ Il découpe selon la boîte carrée, pas selon
+   `border-radius` : ce qui touche le bord d'une carte arrondie (mini-graphique, barre)
+   dépasse aux coins. Utiliser `Card { masked: true; }` ou `CornerMask` en dernier enfant.
+3. _Pas de dégradé arrondi._ Un `background: @linear-gradient(…)` avec `border-radius` reste
+   carré. Utiliser `RoundedFill` (dégradé au milieu, extrémités en tracés). Un dégradé radial
+   transparent au cercle inscrit dessine un disque net (voir `StatusOrb`).
+4. _Pas de dégradé sur un tracé._ Teinte unie, éventuellement un voile par-dessus.
+5. _Pas de rotation d'image._ Deux images (chevrons) ou un arc tracé par crans (`Spinner`).
+6. _Infobulles par `TipLayer`._ Dessinée dans une carte, une bulle est coupée par la carte et
+   masquée par ses voisines : `InfoTip` confie le texte au global `Tip`, et un seul
+   `TipLayer`, en dernier dans la fenêtre, la dessine au-dessus de tout, dans la fenêtre.
+7. _Un composant par motif._ Accent à gauche d'une boîte arrondie : `AccentBar` /
+   `AccentCallout` (jamais un `Rectangle` étroit) ; tuiles de faits : `FactGrid` (colonnes et
+   hauteurs égales) ; barre empilée ou de progression : `SegmentBar` / `BarPiece` / `FillBar`
+   (extrémités arrondies, écarts). Les jonctions entre tracés et rectangle se recouvrent d'un
+   pixel pour les couleurs opaques (sinon l'anticrénelage laisse un trait clair).
+8. _Texte qui passe à la ligne dans un `if` ou un `for` en ligne :_ il ne fait pas grandir
+   son conteneur ; en faire un composant (voir `card.slint`).
+9. _Coût des animations._ Sans GPU, chaque image redessine la zone touchée : animer seulement
+   au changement (barres), placer à la main ce qui s'anime (hors mise en page), et pas
+   d'animation infinie au repos.
+10. _Pas de grand rectangle arrondi._ Un rectangle avec `border-radius` plus haut qu'environ
+    32 000 pixels physiques fait paniquer Slint (`Overflow` dans
+    `draw_rounded_rectangle_line`) dès qu'il est en partie visible : 16 000 px sur un écran
+    Retina, moins de 11 000 à 300 %. Une carte qui contient une longue liste y arrive vite
+    (plantage de Vigil sur macOS). `Card` et `Panel` arrondissent seulement deux petites
+    bandes et dessinent un milieu droit : tout fond arrondi qui peut grandir avec une liste
+    est un `Panel` (ou une `Card`), jamais un `Rectangle` arrondi.
+
+**Vérifications.** `cargo test -p bestiaire-slint` compile la galerie, donc chaque
+composant, avec l'interpréteur de Slint (aucune erreur ni avertissement admis), et teste les
+tracés. Capture : `cargo run -p bestiaire-slint --example galerie` (sous Linux sans écran :
+Xvfb).
+
 ### TypeScript (Vite, Vitest)
 
 ```ts
@@ -972,8 +1098,10 @@ sous-module, puis ouvrir la PR ici ; l'application ne pointe que sur des commits
 
 ## CI du kit
 
-`.github/workflows/kit.yml`, Linux seulement : sur une PR prête pour revue (les brouillons sont
-ignorés) ou à la demande, et seulement si les fichiers concernés ont changé :
+`.github/workflows/kit.yml`, Linux seulement. Pour le moment, elle ne part que pour une release
+du kit (tag `kit-v*`) ou à la demande depuis l'onglet Actions, et vérifie alors tout. Sur les PR
+(bloc `pull_request` commenté dans le workflow), elle ne partait que pour une PR prête pour revue
+(les brouillons sont ignorés), et seulement si les fichiers concernés avaient changé :
 
 - **Crates Rust** (`crates/**`, `Cargo.*`, `rust-toolchain.toml`, `rustfmt.toml`) : fmt,
   clippy `-D warnings`, tests ;
