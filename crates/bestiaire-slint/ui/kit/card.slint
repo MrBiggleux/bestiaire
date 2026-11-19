@@ -22,7 +22,11 @@ export component Panel inherits Rectangle {
     in property <brush> stroke: Theme.border;
     in property <length> stroke-width: 1px;
     property <length> cap: min(root.radius, root.height / 2);
+    // Astuce Slint : sans `y`, un élément est centré dans son parent. La bande du
+    // haut doit donc dire `y: 0`, sinon elle se dessine au milieu de la carte (et
+    // le haut de la carte manque).
     Rectangle {
+        y: 0;
         height: root.cap;
         clip: true;
         Rectangle {
