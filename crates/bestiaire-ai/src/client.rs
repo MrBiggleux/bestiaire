@@ -214,6 +214,39 @@ impl AiClient {
         }
     }
 
+    /// Adresse, client et clé de l'API de transcription d'un fournisseur.
+    pub(crate) fn transcription_endpoint(
+        &self,
+        target: &Target,
+        key: Option<&str>,
+    ) -> Result<(String, &HttpClient, Option<String>)> {
+        let provider = target.provider;
+        let key = key.filter(|k| !k.is_empty()).map(str::to_string);
+        match provider {
+            Provider::Local | Provider::Compatible => {
+                let endpoint = local_endpoint(target.endpoint.as_deref())?;
+                let url = format!("{endpoint}/audio/transcriptions");
+                if provider == Provider::Compatible && key.is_none() {
+                    return Err(err!(AiKeyMissing, host_of(&url)));
+                }
+                Ok((url, self.server(provider), key))
+            }
+            _ => {
+                let key = key.ok_or_else(|| err!(AiKeyMissing, provider.label()))?;
+                let (base, client) = self.base(provider);
+                Ok((format!("{base}/audio/transcriptions"), client, Some(key)))
+            }
+        }
+    }
+
+    /// Contexte des erreurs d'une transcription (modèle de transcription, pas de discussion).
+    pub(crate) fn context(&self, target: &Target, url: &str, model: &str) -> Ctx {
+        Ctx {
+            model: model.to_string(),
+            ..self.ctx(target, url)
+        }
+    }
+
     /// Envoie `request` (corps JSON) : reprises sur 429 / 502 / 503 / 504 / 529 selon la
     /// [`RetryPolicy`], annulable à tout moment, attente bornée par `wait`.
     async fn send(
@@ -632,6 +665,14 @@ pub fn local_endpoint(endpoint: Option<&str>) -> Result<String> {
 fn host_of(url: &str) -> String {
     let rest = url.split_once("://").map(|(_, r)| r).unwrap_or(url);
     rest.split(['/', '?']).next().unwrap_or(rest).to_string()
+}
+
+pub(crate) fn timeout_error(ctx: &Ctx) -> Error {
+    timeout(ctx)
+}
+
+pub(crate) fn network_error(ctx: &Ctx, e: bestiaire_net::Error) -> Error {
+    net_error(ctx, e)
 }
 
 fn timeout(ctx: &Ctx) -> Error {

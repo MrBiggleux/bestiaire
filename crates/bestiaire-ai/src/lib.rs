@@ -51,6 +51,7 @@ mod provider;
 mod redact;
 mod service;
 pub mod sse;
+mod transcribe;
 mod wire;
 
 pub use cancel::{AiJobs, Cancel};
@@ -67,6 +68,7 @@ pub use provider::{
 };
 pub use redact::{MASK, MIN_LENGTH, Redactor, redact, url_credentials};
 pub use service::{Ai, KeyStatus, Policy};
+pub use transcribe::{Audio, MAX_AUDIO, Segment, TRANSCRIPTION_MODEL, Transcription};
 
 /// Réexportés : les applications construisent leur client et leur trousseau avec les mêmes
 /// versions.

@@ -8,6 +8,7 @@ import {
   knownModels,
   localServerOf,
   providerInfo,
+  transcribes,
 } from './catalog';
 import {
   applyEvent,
@@ -104,5 +105,11 @@ describe('conversation', () => {
       role: 'user',
       content: [{ type: 'text', text: 'Bonjour' }],
     });
+  });
+});
+
+describe('transcription', () => {
+  it('seuls OpenAI et les serveurs compatibles transcrivent', () => {
+    expect(AI_PROVIDERS.filter(transcribes)).toEqual(['openai', 'local', 'compatible']);
   });
 });
