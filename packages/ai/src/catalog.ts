@@ -27,6 +27,19 @@ const data = catalog as unknown as Catalog;
 /** Fournisseurs, dans l'ordre des réglages. */
 export const AI_PROVIDERS: readonly AiProvider[] = data.providers.map((p) => p.provider);
 
+/** Fournisseurs qui savent transcrire un son (`Provider::transcribes`). */
+export const TRANSCRIBING_PROVIDERS: readonly AiProvider[] = ['openai', 'local', 'compatible'];
+
+/** Taille maximale d'un son envoyé au fournisseur (`MAX_AUDIO`, limite d'OpenAI). */
+export const MAX_AUDIO = 25 * 1024 * 1024;
+
+/** Modèle de transcription par défaut (`TRANSCRIPTION_MODEL`). */
+export const TRANSCRIPTION_MODEL = 'whisper-1';
+
+export function transcribes(provider: AiProvider): boolean {
+  return TRANSCRIBING_PROVIDERS.includes(provider);
+}
+
 /** Fournisseurs à clé d'API dont on propose les modèles. */
 export const KEYED_PROVIDERS: readonly AiKeyedService[] = ['anthropic', 'openai', 'gemini'];
 

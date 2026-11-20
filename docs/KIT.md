@@ -1019,6 +1019,14 @@ let ai = bestiaire_ai::Ai::new(client, Arc::new(KeyringStore::new("loginu")))
 | `LOCAL_SERVERS`, `DEFAULT_MODELS`, `localServerOf`, `price` d'un modèle   | mêmes noms dans `@bestiaire/ai` ; prix : `formatPrice(modèle, langue)`    |
 | `withoutThinking`, `withoutFence`, `promptLanguage`                       | `@bestiaire/ai`                                                           |
 
+Transcription d'un son par le fournisseur (Inkoi, notes vocales) : `ai.transcribe(op_id, &target,
+&Audio { bytes, file_name, mime }, model, language)` → `Option<Transcription>` (`None` : annulée par
+`ai.cancel(op_id)`), phrases horodatées en millisecondes (`verbose_json` de l'API
+`audio/transcriptions`, langue rendue en code ISO). OpenAI, modèle local et point d'accès compatible
+seulement (`Provider::transcribes`, `transcribes()` en TS) ; ailleurs, `invalidInput` de sujet
+`audio`. Son vide ou de plus de 25 Mo (`MAX_AUDIO`) : `invalidInput` de sujet `audioSize`, avant
+tout envoi. Formulaire envoyé une fois, sans reprise. Aucun nouveau code d'erreur.
+
 Erreurs : l'application convertit `bestiaire_ai::Error` en la sienne (`code.as_str()` pour la
 clé de traduction) ou la renvoie telle quelle ; ajouter les codes absents de ses traductions
 (`AI_ERROR_CODES` permet de les vérifier). Codes renommés : `providerApi` → `aiProvider`,

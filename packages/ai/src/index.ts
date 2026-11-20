@@ -16,8 +16,12 @@ export {
   knownModels,
   LOCAL_SERVERS,
   localServerOf,
+  MAX_AUDIO,
   MODEL_TIERS,
   providerInfo,
+  TRANSCRIBING_PROVIDERS,
+  TRANSCRIPTION_MODEL,
+  transcribes,
 } from './catalog';
 export {
   applyEvent,
@@ -64,5 +68,7 @@ export {
   type Tool,
   type ToolCall,
   type ToolResult,
+  type Transcription,
+  type TranscriptionSegment,
   type Usage,
 } from './types';

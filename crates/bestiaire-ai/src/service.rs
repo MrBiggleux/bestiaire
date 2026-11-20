@@ -16,6 +16,7 @@ use crate::client::{AiClient, Target};
 use crate::error::{Error, Result, err};
 use crate::message::{AiText, Prompt, Reply, Request, StreamEvent};
 use crate::provider::Provider;
+use crate::transcribe::{Audio, Transcription};
 
 /// Règle du poste (`LOGINU_AI=off`, `local`…) : postes d'entreprise.
 #[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, PartialEq, Eq)]
@@ -231,6 +232,28 @@ impl Ai {
             })
             .await?;
         Ok(reply.into())
+    }
+
+    /// Transcrit `audio` chez `target` comme demande `op_id` (annulable par [`Self::cancel`]) :
+    /// règle du poste, clé du trousseau. `None` si annulée.
+    pub async fn transcribe(
+        &self,
+        op_id: &str,
+        target: &Target,
+        audio: &Audio,
+        model: Option<&str>,
+        language: Option<&str>,
+    ) -> Result<Option<Transcription>> {
+        let provider = target.provider;
+        self.policy.check(provider)?;
+        let key = self.key_or_stored(provider, None).await?;
+        self.jobs
+            .run(op_id, |cancel| async move {
+                self.client
+                    .transcribe(target, key.as_deref(), audio, model, language, &cancel)
+                    .await
+            })
+            .await
     }
 
     /// Interrompt la demande `op_id` (le texte déjà reçu est gardé).

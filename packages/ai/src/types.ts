@@ -251,3 +251,20 @@ export interface LocalServer {
   url: string;
   site: string;
 }
+
+/* --- Transcription ------------------------------------------------------------------- */
+
+/** Phrase transcrite (`Segment`) : début et fin en millisecondes. */
+export interface TranscriptionSegment {
+  start: number;
+  end: number;
+  text: string;
+}
+
+/** Transcription d'un son par le fournisseur (`Transcription`). */
+export interface Transcription {
+  /** Code ISO 639-1 quand le service le donne (`fr`). */
+  language: string;
+  text: string;
+  segments: TranscriptionSegment[];
+}
