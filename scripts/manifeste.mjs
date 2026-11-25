@@ -11,7 +11,7 @@
  * Arborescence attendue (voir public/telechargements/README.md) :
  *
  *   telechargements/
- *     <application>/          gitsune, datanuki, loginu, makeneko, snapitachi, galerisu
+ *     <application>/          gitsune, datanuki, loginu, makeneko, snapitachi, galerisu, kodama
  *       <version>/            0.3.0, 1.0.0-beta.1…
  *         notes.md            notes de version (facultatif)
  *       historique.json       notes de toutes les versions (recuperer-releases.mjs, ou
@@ -34,6 +34,7 @@ import {
   comparerVersions,
   decrireFichiers,
 } from './lib/fichiers.mjs';
+import { estPubliee, lirePublication } from './lib/publication.mjs';
 import { completerHistorique } from './lib/releases.mjs';
 
 const racineProjet = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -118,11 +119,18 @@ async function main() {
   }
 
   const connues = await empreintesConnues();
+  const publication = await lirePublication();
   let total = 0;
   let signatures = 0;
   let relus = 0;
 
   for (const app of (await sousDossiers(dossier)).sort()) {
+    // Application masquée (publication.json) : ni listée, ni copiée dans le site construit
+    // (vite.config.ts retire son dossier de dist/).
+    if (!estPubliee(publication, app)) {
+      console.log(`Non publiée (publication.json), ignorée : ${app}.`);
+      continue;
+    }
     const versions = [];
     for (const version of await sousDossiers(path.join(dossier, app))) {
       if (!MOTIF_VERSION.test(version)) {

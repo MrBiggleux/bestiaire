@@ -24,7 +24,9 @@ export function PiedDePage() {
             </Lien>
           ))}
         </nav>
-        <p className="pied-notes">{t('pied.notes')}</p>
+        <p className="pied-notes">
+          {t('pied.notes')} {t('pied.ia')}
+        </p>
       </div>
     </footer>
   );

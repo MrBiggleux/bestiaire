@@ -7,12 +7,20 @@
  * dans src/styles/themes.css (`[data-app='gitsune']`) : jamais de couleur en dur hors des
  * feuilles de thème.
  *
+ * Publier ou masquer une application : publication.json, à la racine du dépôt (`false` :
+ * elle disparaît de l'accueil, des pages, des téléchargements, du pied de page et du logo ; son
+ * adresse `#/<id>` mène à la page introuvable). Pour la voir quand même en local, voir
+ * `afficherMasquees` plus bas.
+ *
  * Nouvelle application : son entrée ici, ses textes dans les trois langues, son icône dans
- * public/apps/<id>.svg, ses couleurs dans themes.css, son dépôt dans scripts/depots.json.
+ * public/apps/<id>.svg, ses couleurs dans themes.css, son dépôt dans scripts/depots.json, sa
+ * ligne dans publication.json.
  */
+import publication from '../../publication.json';
 import type { Systeme } from '../lib/telechargements';
 
-export type AppId = 'gitsune' | 'datanuki' | 'loginu' | 'makeneko' | 'snapitachi' | 'galerisu';
+export type AppId =
+  'gitsune' | 'datanuki' | 'loginu' | 'makeneko' | 'snapitachi' | 'galerisu' | 'kodama';
 
 /** Nom d'une icône de src/components/IconePoint.tsx. */
 export type IconePoint =
@@ -51,7 +59,33 @@ export type IconePoint =
   | 'regles'
   | 'personnes'
   | 'chiffrement'
-  | 'portable';
+  | 'portable'
+  | 'requete'
+  | 'campagnes'
+  | 'sentiers'
+  | 'terminal'
+  | 'layout-dashboard'
+  | 'git-compare'
+  | 'git-merge'
+  | 'square-kanban'
+  | 'square-terminal'
+  | 'sheet'
+  | 'keyboard'
+  | 'images'
+  | 'bug'
+  | 'variable'
+  | 'shield-check'
+  | 'webhook'
+  | 'route'
+  | 'list-checks'
+  | 'chart-gantt'
+  | 'activity'
+  | 'radio-tower'
+  | 'bell-ring'
+  | 'columns-3'
+  | 'briefcase-business'
+  | 'message-square-code'
+  | 'file-clock';
 
 /** Ce qui ne dépend pas de la langue. */
 export interface DonneesApplication {
@@ -63,10 +97,17 @@ export interface DonneesApplication {
   kanji: string;
   /** Icônes des six points forts, dans l'ordre des textes. */
   icones: IconePoint[];
+  /**
+   * Rangs (0 à 5) des points forts qui ne sont pas encore dans une version publiée : badge
+   * « À venir ». À vider à la release suivante, comme les `aVenir` de `fonctions`.
+   */
+  pointsAVenir?: number[];
   plateformes: Systeme[];
   statut: 'disponible' | 'developpement';
   /** Fichiers de public/captures/, dans l'ordre des légendes. */
   captures: string[];
+  /** Fonctions clés, dans l'ordre des textes `fonctions` : icône et capture qui l'illustre. */
+  fonctions: { icone: IconePoint; capture: string | null; aVenir?: boolean }[];
 }
 
 /** Textes d'une application dans une langue. */
@@ -82,6 +123,10 @@ export interface TextesApplication {
   points: { titre: string; texte: string }[];
   /** Une par fichier de `captures`. */
   legendes: string[];
+  /** Quelques paragraphes qui étoffent la description. */
+  presentation: string[];
+  /** Une par entrée de `fonctions` des données ; `legende` décrit sa capture. */
+  fonctions: { titre: string; texte: string; puces: string[]; legende: string }[];
 }
 
 export type TextesApplications = Record<AppId, TextesApplication>;
@@ -90,6 +135,8 @@ export interface PointFort {
   icone: IconePoint;
   titre: string;
   texte: string;
+  /** Pas encore dans une version publiée. */
+  aVenir: boolean;
 }
 
 export interface Capture {
@@ -97,13 +144,25 @@ export interface Capture {
   legende: string;
 }
 
+export interface Fonction {
+  icone: IconePoint;
+  titre: string;
+  texte: string;
+  puces: string[];
+  /** `null` : pas encore de capture, une illustration la remplace. */
+  capture: Capture | null;
+  /** Pas encore dans une version publiée. */
+  aVenir: boolean;
+}
+
 /** Une application avec ses textes dans la langue courante. */
 export interface Application
   extends
-    Omit<DonneesApplication, 'icones' | 'captures'>,
-    Omit<TextesApplication, 'points' | 'legendes'> {
+    Omit<DonneesApplication, 'icones' | 'pointsAVenir' | 'captures' | 'fonctions'>,
+    Omit<TextesApplication, 'points' | 'legendes' | 'fonctions'> {
   points: PointFort[];
   captures: Capture[];
+  fonctions: Fonction[];
 }
 
 export const APPLICATIONS: DonneesApplication[] = [
@@ -113,10 +172,17 @@ export const APPLICATIONS: DonneesApplication[] = [
     mot: 'Git',
     animal: 'kitsune',
     kanji: '狐',
-    icones: ['branches', 'blocs', 'pull-request', 'cle', 'signature', 'ia'],
+    icones: ['branches', 'blocs', 'pull-request', 'cle', 'signature', 'webhook'],
     plateformes: ['windows', 'macos', 'linux'],
     statut: 'disponible',
     captures: ['gitsune-graphe.webp', 'gitsune-pull-requests.webp'],
+    fonctions: [
+      { icone: 'briefcase-business', capture: 'gitsune-mon-travail.webp', aVenir: true },
+      { icone: 'message-square-code', capture: 'gitsune-revue.webp', aVenir: true },
+      { icone: 'blocs', capture: 'gitsune-indexation.webp' },
+      { icone: 'file-clock', capture: 'gitsune-blame.webp', aVenir: true },
+      { icone: 'git-merge', capture: 'gitsune-conflits.webp' },
+    ],
   },
   {
     id: 'datanuki',
@@ -124,10 +190,17 @@ export const APPLICATIONS: DonneesApplication[] = [
     mot: 'data',
     animal: 'tanuki',
     kanji: '狸',
-    icones: ['base', 'feuille', 'plan', 'conception', 'diagramme', 'entites'],
+    icones: ['base', 'feuille', 'plan', 'conception', 'import', 'cle'],
     plateformes: ['windows', 'macos', 'linux'],
     statut: 'disponible',
     captures: ['datanuki-accueil.webp', 'datanuki-diagramme.webp', 'datanuki-plan.webp'],
+    fonctions: [
+      { icone: 'git-compare', capture: 'datanuki-comparaison.webp' },
+      { icone: 'sheet', capture: 'datanuki-grille.webp' },
+      { icone: 'square-terminal', capture: 'datanuki-sqlplus.webp' },
+      { icone: 'activity', capture: 'datanuki-activite.webp' },
+      { icone: 'entites', capture: 'datanuki-entity-framework.webp' },
+    ],
   },
   {
     id: 'loginu',
@@ -135,10 +208,17 @@ export const APPLICATIONS: DonneesApplication[] = [
     mot: 'log',
     animal: 'inu',
     kanji: '犬',
-    icones: ['rapide', 'direct', 'sources', 'formats', 'filtres', 'profil'],
+    icones: ['rapide', 'direct', 'sources', 'formats', 'radio-tower', 'filtres'],
     plateformes: ['windows', 'macos', 'linux'],
     statut: 'disponible',
     captures: ['loginu-vue-multi-sources.webp', 'loginu-detail.webp'],
+    fonctions: [
+      { icone: 'filtres', capture: 'loginu-regroupement-signets.webp' },
+      { icone: 'chart-gantt', capture: 'loginu-trace-requete.webp' },
+      { icone: 'profil', capture: 'loginu-flame-graph.webp' },
+      { icone: 'base', capture: 'loginu-plan-sql.webp' },
+      { icone: 'ia', capture: 'loginu-analyse-ia.webp' },
+    ],
   },
   {
     id: 'makeneko',
@@ -150,6 +230,13 @@ export const APPLICATIONS: DonneesApplication[] = [
     plateformes: ['windows', 'macos', 'linux'],
     statut: 'disponible',
     captures: ['makeneko-arbre.webp', 'makeneko-diagramme.webp', 'makeneko-parallele.webp'],
+    fonctions: [
+      { icone: 'bug', capture: 'makeneko-debogage.webp' },
+      { icone: 'square-terminal', capture: 'makeneko-application-console.webp' },
+      { icone: 'bell-ring', capture: 'makeneko-notifications.webp' },
+      { icone: 'import', capture: 'makeneko-import-vbp.webp' },
+      { icone: 'route', capture: 'makeneko-migration.webp' },
+    ],
   },
   {
     id: 'snapitachi',
@@ -157,10 +244,17 @@ export const APPLICATIONS: DonneesApplication[] = [
     mot: 'snap',
     animal: 'itachi',
     kanji: '鼬',
-    icones: ['capture', 'modes', 'loupe', 'editeur', 'bibliotheque', 'hors-ligne'],
+    icones: ['rapide', 'modes', 'loupe', 'editeur', 'bibliotheque', 'hors-ligne'],
     plateformes: ['windows', 'macos', 'linux'],
     statut: 'developpement',
     captures: [],
+    fonctions: [
+      { icone: 'rapide', capture: null },
+      { icone: 'loupe', capture: null },
+      { icone: 'editeur', capture: null },
+      { icone: 'bibliotheque', capture: null },
+      { icone: 'keyboard', capture: null },
+    ],
   },
   {
     id: 'galerisu',
@@ -168,16 +262,61 @@ export const APPLICATIONS: DonneesApplication[] = [
     mot: 'galerie',
     animal: 'risu',
     kanji: '栗鼠',
-    icones: ['import', 'doublons', 'regles', 'personnes', 'chiffrement', 'portable'],
+    icones: ['columns-3', 'doublons', 'regles', 'personnes', 'chiffrement', 'portable'],
+    pointsAVenir: [0],
     plateformes: ['windows', 'macos'],
     statut: 'disponible',
     captures: [],
+    fonctions: [
+      { icone: 'import', capture: null },
+      { icone: 'images', capture: null },
+      { icone: 'doublons', capture: null },
+      { icone: 'regles', capture: null },
+      { icone: 'chiffrement', capture: null },
+    ],
+  },
+  {
+    id: 'kodama',
+    nom: 'Kodama',
+    // Pas un animal mais l'esprit des arbres qui renvoie l'écho : `echo`, la commande.
+    mot: 'echo',
+    animal: 'kodama',
+    kanji: '木霊',
+    icones: ['hors-ligne', 'feuille', 'requete', 'rapide', 'sentiers', 'terminal'],
+    plateformes: ['windows', 'macos', 'linux'],
+    statut: 'developpement',
+    captures: [],
+    fonctions: [
+      { icone: 'sentiers', capture: 'kodama-sentier.webp' },
+      { icone: 'campagnes', capture: 'kodama-campagne.webp' },
+      { icone: 'list-checks', capture: 'kodama-assertions.webp' },
+      { icone: 'cle', capture: 'kodama-oauth2.webp' },
+      { icone: 'import', capture: 'kodama-import-postman.webp' },
+    ],
   },
 ];
 
+/**
+ * En développement seulement, `VITE_APPS_MASQUEES=1` dans `.env.development.local` (non suivi
+ * par Git) affiche aussi les applications masquées, sans modifier ce fichier. Le site construit
+ * (`npm run build`) et les tests ne lisent jamais ce réglage.
+ */
+const afficherMasquees = import.meta.env.DEV && import.meta.env.VITE_APPS_MASQUEES === '1';
+
+/**
+ * Publication de chaque application (publication.json). Le typage refuse un fichier où il
+ * manque une application du catalogue.
+ */
+export const PUBLICATION: Record<AppId, boolean> = publication.applications;
+
+/** Applications présentées sur le site, dans l'ordre d'affichage. */
+export const APPLICATIONS_VISIBLES = APPLICATIONS.filter(
+  (app) => PUBLICATION[app.id] || afficherMasquees,
+);
+
 /** Réunit les données d'une application et ses textes dans une langue. */
 export function avecTextes(donnees: DonneesApplication, textes: TextesApplication): Application {
-  const { icones, captures, ...reste } = donnees;
+  const { icones, pointsAVenir = [], captures, fonctions, ...reste } = donnees;
   return {
     ...reste,
     traduction: textes.traduction,
@@ -185,7 +324,23 @@ export function avecTextes(donnees: DonneesApplication, textes: TextesApplicatio
     categorie: textes.categorie,
     accroche: textes.accroche,
     description: textes.description,
-    points: icones.map((icone, i) => ({ icone, ...textes.points[i] })),
+    points: icones.map((icone, i) => ({
+      icone,
+      ...textes.points[i],
+      aVenir: pointsAVenir.includes(i),
+    })),
     captures: captures.map((fichier, i) => ({ fichier, legende: textes.legendes[i] ?? '' })),
+    presentation: textes.presentation,
+    fonctions: fonctions.map(({ icone, capture, aVenir = false }, i) => {
+      const { titre, texte, puces, legende } = textes.fonctions[i];
+      return {
+        icone,
+        titre,
+        texte,
+        puces,
+        capture: capture ? { fichier: capture, legende } : null,
+        aVenir,
+      };
+    }),
   };
 }

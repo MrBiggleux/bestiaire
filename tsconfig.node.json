@@ -12,6 +12,7 @@
     "moduleDetection": "force",
     "allowImportingTsExtensions": true,
     "noEmit": true,
+    "resolveJsonModule": true,
     "skipLibCheck": true
   },
   "include": ["vite.config.ts"]

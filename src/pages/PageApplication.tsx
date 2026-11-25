@@ -1,6 +1,8 @@
 import { ArrowLeft, ArrowRight, ScrollText } from 'lucide-react';
 import { Suspense, use } from 'react';
+import { BadgeAVenir } from '../components/BadgeAVenir';
 import { Captures } from '../components/Captures';
+import { FonctionsCles } from '../components/FonctionsCles';
 import { IconeApp } from '../components/IconeApp';
 import { IconePoint } from '../components/IconePoint';
 import { IconeSysteme } from '../components/IconeSysteme';
@@ -23,6 +25,7 @@ export function PageApplication({ app }: { app: Application }) {
   const rang = applications.findIndex((a) => a.id === app.id);
   const precedente = applications[(rang - 1 + applications.length) % applications.length];
   const suivante = applications[(rang + 1) % applications.length];
+  const presentation = useRevele<HTMLDivElement>();
   const points = useRevele<HTMLDivElement>();
   const nom = useRevele<HTMLDivElement>();
 
@@ -64,6 +67,19 @@ export function PageApplication({ app }: { app: Application }) {
         </div>
       </section>
 
+      {app.presentation.length > 0 && (
+        <section className="section">
+          <div ref={presentation} className="presentation a-reveler">
+            <h2>{t('application.presentation')}</h2>
+            <div className="presentation-texte">
+              {app.presentation.map((paragraphe) => (
+                <p key={paragraphe}>{paragraphe}</p>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
       <section className="section">
         <div ref={points} className="grille-points a-reveler">
           {app.points.map((point) => (
@@ -71,12 +87,17 @@ export function PageApplication({ app }: { app: Application }) {
               <span className="point-icone">
                 <IconePoint nom={point.icone} />
               </span>
-              <h3>{point.titre}</h3>
+              <h3>
+                {point.titre}
+                {point.aVenir && <BadgeAVenir />}
+              </h3>
               <p>{point.texte}</p>
             </div>
           ))}
         </div>
       </section>
+
+      <FonctionsCles app={app} />
 
       <Suspense fallback={null}>
         <Nouveautes app={app} />

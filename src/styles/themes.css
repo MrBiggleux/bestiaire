@@ -91,6 +91,10 @@
   --app-1: #2fbf71;
   --app-2: #11643f;
 }
+[data-app='kodama'] {
+  --app-1: #a3c23a;
+  --app-2: #3f6416;
+}
 
 /* Texte à la couleur de l'application : la teinte claire sur fond sombre, l'autre sur clair. */
 [data-app] {

@@ -1,4 +1,4 @@
-import { ArrowDown, Cpu, Download, HardDrive, Laptop, Palette } from 'lucide-react';
+import { ArrowDown, Bot, Cpu, Download, HardDrive, Laptop, Palette } from 'lucide-react';
 import type { CSSProperties, ReactNode } from 'react';
 import { CarteApp } from '../components/CarteApp';
 import { IconeApp } from '../components/IconeApp';
@@ -109,6 +109,30 @@ function Valeur({
   );
 }
 
+/** Transparence : les applications et le site sont faits avec l'aide de l'IA. */
+function TransparenceIA() {
+  const t = useT();
+  const ref = useRevele<HTMLDivElement>();
+  return (
+    <section className="section">
+      <div ref={ref} className="carte-ia a-reveler">
+        <span className="carte-ia-icone">
+          <Bot size={34} aria-hidden />
+        </span>
+        <div className="carte-ia-texte">
+          <p className="surtitre">{t('accueil.iaSurtitre')}</p>
+          <h2>{t('accueil.iaTitre')}</h2>
+          <p>{t('accueil.iaTexte1')}</p>
+          <p>{t('accueil.iaTexte2')}</p>
+          <p>{t('accueil.iaTexte3')}</p>
+          {/* Une précision à part : les fonctions IA des applications, autre sujet. */}
+          <p className="carte-ia-note">{t('accueil.iaTexte4')}</p>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export function Accueil() {
   const t = useT();
   const applications = useCatalogue();
@@ -152,7 +176,12 @@ export function Accueil() {
               data-app={app.id}
               aria-label={`${app.nom}, ${app.categorie}`}
               title={app.nom}
-              style={{ '--angle': `${i * 60 - 90}deg`, '--rang': i } as CSSProperties}
+              style={
+                {
+                  '--angle': `${(i * 360) / applications.length - 90}deg`,
+                  '--rang': i,
+                } as CSSProperties
+              }
             >
               <IconeApp app={app} taille={76} />
             </Lien>
@@ -193,6 +222,8 @@ export function Accueil() {
           ))}
         </div>
       </Section>
+
+      <TransparenceIA />
 
       <section className="appel">
         <LogoBestiaire taille={56} />

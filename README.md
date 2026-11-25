@@ -6,7 +6,7 @@
 
 <p align="center">
   Le site vitrine de la suite Bestiaire et la page de téléchargement de ses applications.<br />
-  Gitsune · Datanuki · Loginu · Makeneko · Snapitachi · Galerisu
+  Gitsune · Datanuki · Loginu · Makeneko · Snapitachi · Galerisu · Kodama
 </p>
 
 ---
@@ -45,11 +45,44 @@ npm run build      # site prêt à déployer dans dist/
 npm run preview    # sert dist/ pour vérifier la version construite
 ```
 
+Pour voir aussi les applications masquées (`false` dans `publication.json`) pendant le
+développement, sans modifier ce fichier : créer `.env.development.local` (non suivi par Git) avec
+la ligne `VITE_APPS_MASQUEES=1`, puis relancer `npm run dev`. Le site construit ne les montre
+jamais.
+
 Vérifications :
 
 ```sh
 npm run format:check && npm run lint && npm run typecheck && npm test
 ```
+
+## Publier ou masquer une application
+
+`publication.json`, à la racine du dépôt, dit pour chaque application si elle est publiée :
+
+```json
+{
+  "applications": {
+    "gitsune": true,
+    "galerisu": false
+  }
+}
+```
+
+- `true` : l'application est présentée sur le site, et ses installateurs sont récupérés
+  (`npm run releases`), listés et déployés.
+- `false` : elle disparaît de l'accueil, de sa page (son adresse mène à la page introuvable),
+  des téléchargements, du pied de page et du logo ; ses installateurs ne sont ni récupérés, ni
+  listés, ni copiés dans le site construit, même s'ils sont déjà dans
+  `public/telechargements/`. Ceux qu'un déploiement précédent a mis chez l'hébergeur y
+  restent jusqu'à un déploiement avec `--elaguer`.
+
+Chaque application du catalogue doit y figurer : un oubli ne compile pas
+(`npm run typecheck`), et les tests le vérifient aussi. Après un changement, republier le site
+(tag, lancement manuel du workflow, ou `npm run deployer`).
+
+Le dossier `public/skipped/` sert à garder en local des installateurs ou des paquets qu'on ne
+veut pas publier : il n'est ni suivi par Git, ni copié dans le site construit.
 
 ## Téléchargements
 
@@ -117,6 +150,79 @@ GH_TOKEN=… npm run releases -- --apps loginu --versions 2
 npm run dev
 ```
 
+Sous Windows (PowerShell), le jeton se donne à part : `$env:GH_TOKEN = '…'`, puis
+`npm run releases`. Sans jeton, les dépôts privés des applications sont introuvables.
+
+## Publication chez un hébergeur
+
+Le site est statique : il suffit de déposer le contenu de `dist/` à la racine du site chez
+l'hébergeur (`www`, `public_html`…), à la racine d'un domaine ou dans un sous-dossier.
+
+### Automatique, à chaque publication
+
+Le workflow de publication déploie aussi chez l'hébergeur, par SFTP (SSH, à préférer) ou par
+FTP chiffré (FTPS), dès que la variable `FTP_SERVEUR` existe (`scripts/deployer.mjs`). Dans
+**Settings → Secrets and variables → Actions** :
+
+| Nom                | Où       | Valeur                                                                                       |
+| ------------------ | -------- | -------------------------------------------------------------------------------------------- |
+| `FTP_SERVEUR`      | Variable | `sftp://ssh.exemple.fr` (SFTP, `:port` si besoin) ou `ftp.exemple.fr` (FTP)                  |
+| `FTP_DOSSIER`      | Variable | dossier du site, relatif au dossier de connexion : `www`, `public_html`…                     |
+| `FTP_UTILISATEUR`  | Secret   | identifiant                                                                                  |
+| `FTP_MOT_DE_PASSE` | Secret   | mot de passe (SFTP : ou bien une clé, ci-dessous)                                            |
+| `FTP_EMPREINTE`    | Variable | SFTP : empreinte de la clé du serveur, `SHA256:…` (voir plus bas), obligatoire               |
+| `FTP_CLE`          | Secret   | SFTP, facultatif : clé privée (contenu complet) à la place du mot de passe                   |
+| `FTP_CLE_PHRASE`   | Secret   | SFTP, facultatif : phrase de passe de cette clé                                              |
+| `FTP_TLS`          | Variable | FTP, facultative : `explicite` (défaut, port 21), `implicite` (port 990), `aucun` (en clair) |
+| `GITHUB_PAGES`     | Variable | `non` pour ne plus publier sur GitHub Pages (la limite de 1 Go ne s'applique alors plus)     |
+
+**Empreinte du serveur SFTP** : elle garantit que le mot de passe ou la clé ne partent que
+vers le vrai serveur. L'hébergeur la donne souvent dans son espace client ; sinon,
+`ssh-keyscan ssh.exemple.fr | ssh-keygen -lf -` l'affiche (à comparer avec celle de
+l'hébergeur), et `npm run deployer` en local la montre à la première connexion. Plusieurs
+empreintes peuvent être séparées par des virgules.
+
+**Clé SSH dédiée** (plutôt qu'un mot de passe) : `ssh-keygen -t ed25519 -f bestiaire-deploi`,
+déclarer `bestiaire-deploi.pub` chez l'hébergeur (clés SSH autorisées), copier le contenu de
+`bestiaire-deploi` dans le secret `FTP_CLE`, puis supprimer ce fichier du poste.
+
+L'envoi est incrémental : l'empreinte de chaque fichier envoyé est gardée chez l'hébergeur
+(`.deploiement-bestiaire.json`), et seuls les fichiers nouveaux ou modifiés repartent (les
+installateurs déjà en ligne ne sont pas renvoyés), les pages en dernier. Ne sont supprimés que
+les fichiers d'un déploiement précédent qui n'existent plus : un `.htaccess` ou tout autre
+fichier déposé à la main n'est jamais touché. Les **installateurs** absents du site construit
+ne sont jamais supprimés sans demande explicite : ils restent en ligne (sans être proposés par
+le site), pour qu'un déploiement fait depuis un poste n'efface pas ceux de la CI, et
+inversement. Pour faire le ménage, cocher « elaguer » en lançant le workflow à la main, ou
+`npm run deployer -- --elaguer` en local. En FTPS, le certificat du serveur est vérifié :
+utiliser le nom que l'hébergeur indique pour le FTP (celui de son certificat).
+
+### À la main
+
+```sh
+GH_TOKEN=… npm run releases             # installateurs (facultatif)
+npm run paquet                          # paquets/bestiaire-site-AAAA-MM-JJ.zip
+```
+
+L'archive est à décompresser à la racine du site (gestionnaire de fichiers de l'hébergeur).
+Ou, directement par FTP depuis son poste (le mot de passe est demandé au clavier s'il n'est
+pas dans `FTP_MOT_DE_PASSE`) :
+
+```sh
+GH_TOKEN=… npm run releases             # installateurs, avant le build
+FTP_SERVEUR=sftp://ssh.exemple.fr FTP_UTILISATEUR=… FTP_DOSSIER=www npm run deployer -- --essai
+FTP_SERVEUR=sftp://ssh.exemple.fr FTP_UTILISATEUR=… FTP_DOSSIER=www npm run deployer
+```
+
+`npm run deployer` construit le site, puis l'envoie : les installateurs récupérés juste avant
+en font partie. Sous Windows (PowerShell) : `$env:GH_TOKEN = '…'`,
+`$env:FTP_SERVEUR = 'sftp://ssh.exemple.fr'`, etc., puis `npm run releases` et
+`npm run deployer`. `--essai` affiche ce qui serait envoyé, supprimé et gardé sans rien
+changer ; `--elaguer` supprime aussi les installateurs qui ne sont plus dans le site ;
+`--tout` renvoie tous les fichiers ; `--cle <fichier>` se connecte en SFTP avec une clé
+privée. Sans `FTP_EMPREINTE`, l'empreinte du serveur SFTP est affichée et la connexion
+demande confirmation.
+
 ## Code partagé des applications (kit)
 
 Le dépôt porte aussi le code commun aux applications de la suite : crates Rust
@@ -129,7 +235,8 @@ n'en dépend pas. Organisation, utilisation et versions (tags `kit-vX.Y.Z`) :
 
 1. Son entrée dans `src/data/applications.ts` (icônes des points forts, systèmes,
    captures), ses textes dans les trois langues (`src/i18n/applications/fr.ts`, `en.ts`,
-   `sr.ts`) et son dépôt dans `scripts/depots.json`.
+   `sr.ts`), son dépôt dans `scripts/depots.json` et sa ligne dans `publication.json`
+   (`false` tant qu'elle ne doit pas paraître).
 2. Son icône : `public/apps/<id>.svg` (copie de `public/<id>.svg` de son dépôt).
 3. Ses couleurs : le dégradé de son icône dans `src/styles/themes.css` (`[data-app='<id>']`).
 4. Ses captures d'écran (WebP, 1440 × 900) dans `public/captures/`.

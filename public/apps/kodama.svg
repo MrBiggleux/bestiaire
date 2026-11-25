@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!--
+    Kodama (木霊, l'esprit des arbres qui renvoie l'écho) : une jeune pousse à deux feuilles
+    et deux arcs d'onde concentriques, le signal émis (plein) et l'écho qui revient (plus
+    pâle). Fond « mousse », propre à Kodama dans le Bestiaire ; même rayon, même dégradé
+    diagonal et mêmes aplats que les autres icônes de la suite.
+
+    Source unique : src-tauri/icons/icon.svg en est une copie. Après modification, régénérer
+    les icônes de l'application et ne garder que les fichiers déjà suivis :
+        npx tauri icon public/kodama.svg
+  -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#a3c23a"/>
+      <stop offset="1" stop-color="#3f6416"/>
+    </linearGradient>
+    <linearGradient id="leaf" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f4ffe4"/>
+      <stop offset="1" stop-color="#c9efa2"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <!-- Ondes : le signal émis (plein), puis l'écho qui revient (plus pâle) -->
+  <path d="M282 144 A178 178 0 0 1 381 323" fill="none" stroke="#f4ffe4" stroke-width="26" stroke-linecap="round"/>
+  <path d="M336 108 A236 236 0 0 1 440 296" fill="none" stroke="#f4ffe4" stroke-opacity="0.5" stroke-width="26" stroke-linecap="round"/>
+  <!-- Butte de mousse -->
+  <ellipse cx="204" cy="424" rx="104" ry="26" fill="#2c4a0c" opacity="0.5"/>
+  <!-- Tige -->
+  <path d="M204 422 C198 388 210 360 204 326" fill="none" stroke="#d9f5b8" stroke-width="24" stroke-linecap="round"/>
+  <!-- Les deux feuilles (cotylédons), la droite plus grande -->
+  <path fill="url(#leaf)" d="M200 320 C194 273 140 239 96 246 C98 298 148 338 200 320 Z"/>
+  <path fill="url(#leaf)" d="M208 320 C272 334 327 280 324 218 C271 216 210 263 208 320 Z"/>
+  <path d="M186 313 Q151 290 116 266" fill="none" stroke="#7fa52a" stroke-width="9" stroke-linecap="round"/>
+  <path d="M224 310 Q264 278 302 244" fill="none" stroke="#7fa52a" stroke-width="9" stroke-linecap="round"/>
+</svg>
