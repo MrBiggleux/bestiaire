@@ -102,6 +102,14 @@ Ajouter à la fin du workflow de release d'une application (avec, dans ce dépô
   run: gh api repos/MrBiggleux/bestiaire/dispatches -f event_type=release-publiee
 ```
 
+### Publier depuis une application, sans compiler sur Actions
+
+Chaque application de la suite a `npm run publication -- --release` : elle compile ses
+installateurs sur le poste, publie sa release GitHub avec eux (le workflow de release de
+l'application ne recompile pas une release déjà pourvue) et envoie `release-publiee` à ce
+dépôt, qui se republie ; seule la construction du site consomme des minutes. Détails :
+`public/telechargements/README.md` et le README de chaque application.
+
 ### En local
 
 ```sh

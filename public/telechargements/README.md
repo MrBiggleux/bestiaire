@@ -95,12 +95,27 @@ installateurs ne sont plus gardés), puis construit et déploie le site. Ces not
 sur la page de l'application (« Nouveautés ») et sur sa page « Notes de version »
 (`#/<application>/notes`).
 
+Depuis une application, sans compilation sur GitHub Actions : chaque application de la suite
+a `npm run publication` (son README, « Publier une version soi-même »), qui compile sur le
+poste et écrit `<version>/notes.md`, les installateurs et `historique.json` :
+
+- avec `--release`, il publie aussi la release GitHub de l'application (installateurs
+  compilés sur le poste) et prévient ce site, qui se republie : c'est la voie pour le site
+  déployé sur GitHub Pages ;
+- avec `--sortie ../bestiaire/public/telechargements/<application>`, il écrit directement
+  ici (site servi depuis ce poste ou copié sur un serveur).
+
+Une version déposée ainsi sans release n'est jamais retirée par `npm run releases`, et son
+entrée de `historique.json` est gardée à côté de celles des releases.
+
 À la main :
 
 1. Copier les installateurs dans `telechargements/<application>/<version>/`, avec leurs
    signatures `<installateur>.sig` (et, si l'on veut, un `notes.md`).
 2. Mettre à jour le manifeste : `npm run manifeste` (empreintes SHA-256 calculées pour les
-   nouveaux fichiers seulement). `npm run dev` et `npm run build` le font aussi.
+   nouveaux fichiers seulement). `npm run dev` et `npm run build` le font aussi. Les notes
+   de version viennent de `historique.json`, complété des `notes.md` des versions qui n'y
+   sont pas.
 
 Sur un site déjà déployé, inutile de reconstruire : copier les fichiers dans le dossier
 `telechargements/` du serveur, puis `node scripts/manifeste.mjs /chemin/vers/telechargements`.

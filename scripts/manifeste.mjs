@@ -14,7 +14,8 @@
  *     <application>/          gitsune, datanuki, loginu, makeneko, snapitachi, galerisu
  *       <version>/            0.3.0, 1.0.0-beta.1…
  *         notes.md            notes de version (facultatif)
- *       historique.json       notes de toutes les releases (recuperer-releases.mjs, facultatif)
+ *       historique.json       notes de toutes les versions (recuperer-releases.mjs, ou
+ *                             `npm run publication` d'une application ; facultatif)
  *         <installateurs>     noms produits par Tauri, ou rangés dans windows/, macos/, linux/
  *         <installateur>.sig  signature minisign (facultatif) : entrée `nature: "signature"`
  *     manifeste.json          produit par ce script
@@ -33,6 +34,7 @@ import {
   comparerVersions,
   decrireFichiers,
 } from './lib/fichiers.mjs';
+import { completerHistorique } from './lib/releases.mjs';
 
 const racineProjet = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const dossier = path.resolve(process.argv[2] ?? path.join(racineProjet, 'public/telechargements'));
@@ -174,10 +176,13 @@ async function main() {
     }
     versions.sort((a, b) => comparerVersions(b.version, a.version));
 
-    // Notes de version : l'historique des releases (recuperer-releases.mjs), sinon les
-    // notes.md des versions présentes. La date d'une release est plus juste que celle des
-    // fichiers, qui est celle de leur téléchargement.
-    const historique = (await historiqueDe(app)) ?? historiqueDesVersions(versions);
+    // Notes de version : l'historique (recuperer-releases.mjs, ou `npm run publication` d'une
+    // application), complété des notes.md des versions présentes qui n'y sont pas. La date
+    // d'une release est plus juste que celle des fichiers, qui est celle de leur téléchargement.
+    const historique = completerHistorique(
+      (await historiqueDe(app)) ?? [],
+      historiqueDesVersions(versions),
+    );
     const dates = new Map(historique.map((h) => [h.version, h.date]));
     for (const v of versions) v.date = dates.get(v.version) || v.date;
 

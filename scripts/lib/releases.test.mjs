@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   choisirReleases,
   fichiersUtiles,
+  completerHistorique,
   historiqueDepuisReleases,
   nettoyerNotes,
   versionDepuisTag,
@@ -168,5 +169,27 @@ describe('historiqueDepuisReleases', () => {
       { version: '0.2.0', date: '2026-10-20', prerelease: false, notes: '- deux' },
       { version: '0.1.0', date: '2026-10-19', prerelease: false, notes: '- une' },
     ]);
+  });
+});
+
+describe('completerHistorique', () => {
+  it('garde le principal et ajoute les versions absentes, triées', () => {
+    const releases = [
+      { version: '0.3.0', date: '2026-10-24', prerelease: false, notes: 'release' },
+      { version: '0.2.0', date: '2026-10-20', prerelease: false, notes: 'ancienne' },
+    ];
+    const locales = [
+      { version: '0.3.0', date: '2026-10-23', prerelease: false, notes: 'locale' },
+      { version: '0.4.0-beta.1', date: '2026-10-27', prerelease: true, notes: 'préversion' },
+      { version: '0.2.1', date: '2026-10-21', prerelease: false, notes: 'correctif' },
+    ];
+    expect(completerHistorique(releases, locales).map((h) => [h.version, h.notes])).toEqual([
+      ['0.4.0-beta.1', 'préversion'],
+      ['0.3.0', 'release'],
+      ['0.2.1', 'correctif'],
+      ['0.2.0', 'ancienne'],
+    ]);
+    expect(completerHistorique(null, locales.slice(1, 2))).toHaveLength(1);
+    expect(completerHistorique([], undefined)).toEqual([]);
   });
 });

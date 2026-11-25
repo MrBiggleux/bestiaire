@@ -122,3 +122,17 @@ export function historiqueDepuisReleases(releases, max = 100) {
     .sort((a, b) => comparerVersions(b.version, a.version))
     .slice(0, max);
 }
+
+/**
+ * Historique complété : les entrées de `principal`, puis celles de `complement` dont la
+ * version n'y figure pas, de la plus récente à la plus ancienne. Sert à garder les versions
+ * publiées depuis un poste (`npm run publication` des applications) à côté de celles des
+ * releases, et les `notes.md` des versions présentes à côté d'un `historique.json`.
+ */
+export function completerHistorique(principal, complement) {
+  const versions = new Set((principal ?? []).map((h) => h.version));
+  return [
+    ...(principal ?? []),
+    ...(complement ?? []).filter((h) => h?.version && !versions.has(h.version)),
+  ].sort((a, b) => comparerVersions(b.version, a.version));
+}
