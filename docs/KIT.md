@@ -22,6 +22,8 @@ crates/
   bestiaire-analysis/ analyses de code : SARIF, CLI CodeQL, scanners et API Web de SonarQube
   bestiaire-coverage/ couverture de code : Cobertura, OpenCover, LCOV, Istanbul, fusion, diff
   bestiaire-ai/       couche IA : fournisseurs et modèles, flux SSE, outils, Copilot CLI, masquage
+  bestiaire-agents/   agents de code locaux : Copilot CLI (ACP), Claude Code (flux JSON),
+                      événements communs, autorisations
   bestiaire-slint/    kit Slint : composants, thème, icônes (.slint) et tracés des graphiques
 packages/
   tsconfig.json       vérification des types des paquets (npm run kit:typecheck)
@@ -34,7 +36,8 @@ packages/
   coverage/           @bestiaire/coverage : types de bestiaire-coverage, état des lignes,
                       totaux, fusion, tri
   ai/                 @bestiaire/ai : types de bestiaire-ai, catalogue des modèles, masquage,
-                      lecture des réponses, conversation
+                      lecture des réponses, conversation ; types de bestiaire-agents et fil
+                      de discussion d'un agent (`threadItems`)
   ef/                 @bestiaire/ef : modèle neutre du schéma, EDMX d'EF 6, code EF Core
   diagram/            @bestiaire/diagram : diagrammes entité-relation (disposition,
                       alignement, SVG, écarts, tables d'un EDMX, annuler / rétablir)
@@ -420,6 +423,32 @@ génération, position)`), chacun borné (`set_max_bytes`, 32 Mio par défaut : 
     `@vitest/coverage-v8` 5.1.0 ; un test vérifie que les formats de coverlet donnent les mêmes
     totaux que l'en-tête de leur rapport.
 
+- **`bestiaire-agents`** : agents de code **locaux** pilotés par une application (panneau
+  Assistant de Gitsune), sans Tauri ni texte traduit.
+  - GitHub Copilot CLI par l'**Agent Client Protocol** (`copilot --acp --stdio`, JSON-RPC 2.0
+    en NDJSON, préversion publique de GitHub) : `initialize` (ni fichiers ni terminaux
+    proposés : l'agent travaille lui-même dans son dossier), `session/new`, reprise par
+    `session/resume` ou `session/load` (historique rejoué non relayé), `session/prompt`,
+    `session/update` (texte, réflexion, appels d'outils avec diffs, plan),
+    `session/request_permission`, `session/cancel` (autorisations en attente refusées) ; toute
+    autre requête de l'agent répond « Method not found ».
+  - Claude Code par son **flux JSON**, comme les Agent SDK : `claude --output-format
+stream-json --verbose --input-format stream-json --permission-prompt-tool stdio
+[--resume=<id>]`, stdin ouvert entre les tours, `control_request` `initialize` puis
+    `can_use_tool` → `control_response` (`allow` avec `updatedInput`, et `updatedPermissions`
+    pour « pour la session » ; `deny`), interruption par `control_request` `interrupt`.
+    `TodoWrite` devient le plan ; `Edit` / `MultiEdit` / `Write` donnent leurs diffs.
+  - Une seule forme d'événements (`AgentEvent`, camelCase, `type` en kebab-case) : `ready`,
+    `message`, `thought`, `tool` (mise à jour partielle : champs absents inchangés), `plan`,
+    `permission` (choix codés `allow_once`… que l'application traduit), `permission-cancelled`,
+    `turn-ended`, `error` (codes : `notInstalled`, `spawnFailed`, `authRequired`, `protocol`,
+    `agent`, `exited`), `exited`.
+  - Rien n'est autorisé d'office ; identifiants laissés aux CLI (`copilot login`, compte
+    Claude). `start` lance la CLI (PATH élargi des dossiers usuels, sans console sous Windows,
+    processus tué à la fermeture) ; `status` / `program` pour la détection.
+  - Tests : les deux pilotes face à de faux agents en mémoire (tour complet, autorisation,
+    reprise, interruption, connexion à faire). `@bestiaire/ai` : types et `threadItems` (fil
+    affichable depuis les entrées enregistrées).
 - **`bestiaire-ai`** (issue #10) : la couche IA des applications, reprise des quatre copies
   « corriger ensemble » (Gitsune `d1e8270` `src-tauri/src/ai.rs` et `copilot.rs`, Loginu
   `6e6cf01` et Makeneko `2d13ff7` `ai.rs`, `copilot.rs`, `assist.rs`, Inkoi `a7a2fc0`
