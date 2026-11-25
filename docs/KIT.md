@@ -306,7 +306,9 @@ génération, position)`), chacun borné (`set_max_bytes`, 32 Mio par défaut : 
       par lots à alias, « mes PR », PR d'un commit) ; revue (détail GraphQL + fichiers REST en
       parallèle, état « vu », revue d'un bloc, `ownPullRequest`, réponse et résolution d'un
       fil) ; Actions (exécutions filtrées, jobs, journal texte d'un job, fin gardée au-delà
-      de 32 Mo) ; Projects v2 (projets, tableau, déplacement, ajout, création) ; références
+      de 32 Mo ; artefacts du dépôt ou d'une exécution avec leur branche et leur commit,
+      `artifacts` / `run_artifacts`, archive zip lue par `download_artifact` sous une limite
+      d'octets fixée par l'appelant, `tooLarge` au-delà) ; Projects v2 (projets, tableau, déplacement, ajout, création) ; références
       (`#42`, `owner/repo#42`, adresses d'issue, de PR, de commit, de job : `resolve`) ;
       GitHub Advanced Security (repris de Makeneko `actions/ghas.rs`) : alertes code scanning
       typées (`code_scanning_alerts`, `code_scanning_alert` avec l'aide de la règle,
@@ -314,7 +316,9 @@ génération, position)`), chacun borné (`set_max_bytes`, 32 Mio par défaut : 
       rouvrir), résumés des alertes code scanning, secret scanning et Dependabot à sévérité
       normalisée (`security_alerts`, `SecurityAlert::from_api`, jamais la valeur d'un
       secret), envoi d'un SARIF (`upload_sarif` : gzip puis base64, `encode_sarif`) et suivi
-      de son traitement (`sarif_status`). Listes d'alertes par pages numérotées (`state`,
+      de son traitement (`sarif_status`), dependency review entre deux références
+      (`dependency_review` : dépendances ajoutées ou retirées, licences, vulnérabilités
+      connues, avertissement de snapshots manquants). Listes d'alertes par pages numérotées (`state`,
       `per_page`, `page`, puis `ref`, `tool_name`, `severity`), 50 pages au plus ; une fonction
       désactivée répond `notFound` (sujet : le dépôt) ;
     - adresse d'API saisie telle quelle (`GitHubAccount::from_api_url`) : `api.github.com`

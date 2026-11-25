@@ -51,6 +51,9 @@ pub enum ErrorCode {
     AccountRequired,
     /// Réponse illisible ou incomplète ; `subject` : le site.
     UnexpectedResponse,
+    /// Contenu plus gros que la limite de l'appelant (artefact de GitHub Actions…) ; `subject` :
+    /// ce qui était lu, `detail` : la limite en octets.
+    TooLarge,
     /// Jeton refusé par le trousseau du système (lecture ou écriture) ; `detail`.
     KeyringUnavailable,
     /* GitHub */
@@ -118,6 +121,7 @@ impl ErrorCode {
             Self::PageNotFound => "pageNotFound",
             Self::AccountRequired => "accountRequired",
             Self::UnexpectedResponse => "unexpectedResponse",
+            Self::TooLarge => "tooLarge",
             Self::KeyringUnavailable => "keyringUnavailable",
             Self::PullRequestNotFound => "pullRequestNotFound",
             Self::MissingScope => "missingScope",

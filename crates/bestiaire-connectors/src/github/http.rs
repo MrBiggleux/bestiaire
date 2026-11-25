@@ -225,6 +225,51 @@ impl GitHubApi {
         .await
     }
 
+    /// `GET` binaire d'un chemin de l'API REST (archive d'un artefact…), `max_bytes` octets au
+    /// plus : la lecture s'arrête dès que la limite est dépassée ([`ErrorCode::TooLarge`],
+    /// sujet `subject`). Une redirection vers le stockage de GitHub est suivie par
+    /// `bestiaire-net` (internet public seulement) et reqwest y retire l'en-tête
+    /// `Authorization` : le jeton ne sort jamais de GitHub.
+    pub(crate) async fn download(
+        &self,
+        account: &GitHubAccount,
+        path: &str,
+        max_bytes: usize,
+        subject: &str,
+    ) -> Result<Vec<u8>> {
+        let url = endpoint(&account.api_url(), path, &[])?;
+        let client = self.client(account)?;
+        let request = authorize(account, client.request(Method::GET, url))
+            .header(header::ACCEPT, "application/vnd.github+json")
+            .header("X-GitHub-Api-Version", API_VERSION);
+        let mut response = client
+            .send_unchecked(request)
+            .await
+            .map_err(|e| Error::from(e).subject(account.label()))?;
+        let status = response.status();
+        if !status.is_success() {
+            let headers = response.headers().clone();
+            let text = response.text().await.unwrap_or_default();
+            return Err(http_error(account, &Reply { status, headers, text }));
+        }
+        let too_large = || err!(TooLarge, subject).detail(max_bytes);
+        if response.content_length().is_some_and(|n| n > max_bytes as u64) {
+            return Err(too_large());
+        }
+        let mut bytes = Vec::new();
+        while let Some(chunk) = response
+            .chunk()
+            .await
+            .map_err(|e| err!(Network, account.label()).detail(e))?
+        {
+            if bytes.len() + chunk.len() > max_bytes {
+                return Err(too_large());
+            }
+            bytes.extend_from_slice(&chunk);
+        }
+        Ok(bytes)
+    }
+
     /// `GET` d'un chemin de l'API REST (`/repos/o/r`), corps JSON ou erreur codée.
     pub(crate) async fn get(&self, account: &GitHubAccount, path: &str, query: &[(&str, &str)]) -> Result<Value> {
         let url = endpoint(&account.api_url(), path, query)?;

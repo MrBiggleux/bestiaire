@@ -368,6 +368,123 @@ async fn jobs_and_their_log() {
 }
 
 #[tokio::test]
+async fn artifacts_of_a_branch_and_their_archive() {
+    let artifact = |id: u64, name: &str, branch: &str, expired: bool| {
+        json!({ "id": id, "name": name, "size_in_bytes": 1024, "expired": expired,
+                "created_at": "2026-10-01T10:00:00Z", "expires_at": "2026-12-30T10:00:00Z",
+                "workflow_run": { "id": 900 + id, "head_branch": branch, "head_sha": "acb5820" } })
+    };
+    let (base, seen) = serve_replies(vec![
+        (
+            "GET /api/v3/repos/acme/api/actions/artifacts?",
+            vec![Reply::value(
+                200,
+                json!({ "total_count": 2, "artifacts": [
+                    artifact(1, "codeql-sarif", "feature/x", false),
+                    artifact(2, "build", "main", true)
+                ] }),
+            )],
+        ),
+        (
+            "GET /api/v3/repos/acme/api/actions/runs/901/artifacts",
+            vec![Reply::value(
+                200,
+                json!({ "total_count": 1, "artifacts": [artifact(1, "codeql-sarif", "feature/x", false)] }),
+            )],
+        ),
+        (
+            "GET /api/v3/repos/acme/api/actions/artifacts/1/zip",
+            vec![Reply::json(302, "").header("Location", "{base}/blob/artifact-1.zip")],
+        ),
+        (
+            "GET /blob/artifact-1.zip",
+            vec![Reply::json(200, "PK-archive-du-sarif")],
+        ),
+        (
+            "GET /api/v3/repos/acme/api/actions/artifacts/3/zip",
+            vec![Reply::json(404, r#"{"message":"Not Found"}"#)],
+        ),
+    ])
+    .await;
+    let account = account(&base);
+    let list = api().artifacts(&account, &repo(), None, 2).await.unwrap();
+    assert!(!list.truncated);
+    let first = &list.items[0];
+    assert_eq!(first.name, "codeql-sarif");
+    assert_eq!(first.branch.as_deref(), Some("feature/x"));
+    assert_eq!(first.run_id, Some(901));
+    assert_eq!(first.created_at, Some(1_790_848_800));
+    assert!(list.items[1].expired);
+    assert_eq!(api().run_artifacts(&account, &repo(), 901).await.unwrap().len(), 1);
+
+    // Redirection vers le stockage suivie, octets rendus tels quels.
+    let zip = api().download_artifact(&account, &repo(), 1, 1024).await.unwrap();
+    assert_eq!(zip, b"PK-archive-du-sarif");
+    // Au-delà de la limite de l'appelant : `tooLarge`, sans tout lire.
+    let big = api().download_artifact(&account, &repo(), 1, 4).await.unwrap_err();
+    assert_eq!(big.code, ErrorCode::TooLarge);
+    assert_eq!(big.subject.as_deref(), Some("acme/api/actions/artifacts/1"));
+    let missing = api().download_artifact(&account, &repo(), 3, 1024).await.unwrap_err();
+    assert_eq!(missing.code, ErrorCode::NotFound);
+    assert!(
+        requests(&seen)
+            .iter()
+            .any(|r| r.starts_with("GET /blob/artifact-1.zip"))
+    );
+}
+
+#[tokio::test]
+async fn dependency_review_between_two_references() {
+    let (base, seen) = serve_replies(vec![
+        (
+            "GET /api/v3/repos/acme/api/dependency-graph/compare/main...feature/x",
+            vec![Reply::value(
+                200,
+                json!([
+                    { "change_type": "added", "manifest": "package-lock.json", "ecosystem": "npm",
+                      "name": "lodash", "version": "4.17.20", "package_url": "pkg:npm/lodash@4.17.20",
+                      "license": "MIT", "source_repository_url": "https://github.com/lodash/lodash", "scope": "runtime",
+                      "vulnerabilities": [{ "severity": "high", "advisory_ghsa_id": "GHSA-35jh-r3h4-6jhm",
+                                            "advisory_summary": "Command Injection in lodash",
+                                            "advisory_url": "https://github.com/advisories/GHSA-35jh-r3h4-6jhm" }] },
+                    { "change_type": "removed", "manifest": "package-lock.json", "ecosystem": "npm",
+                      "name": "lodash", "version": "4.17.21", "vulnerabilities": [] }
+                ]),
+            )
+            .header("X-GitHub-Dependency-Graph-Snapshot-Warnings", "Missing snapshot for head")],
+        ),
+        (
+            "GET /api/v3/repos/acme/api/dependency-graph/compare/main...autre",
+            vec![Reply::json(404, r#"{"message":"Not Found"}"#)],
+        ),
+    ])
+    .await;
+    let account = account(&base);
+    let review = api()
+        .dependency_review(&account, &repo(), "main", "feature/x")
+        .await
+        .unwrap();
+    assert_eq!(review.changes.len(), 2);
+    let vulnerable: Vec<_> = review.vulnerable().collect();
+    assert_eq!(vulnerable.len(), 1);
+    assert_eq!(vulnerable[0].vulnerabilities[0].severity, AlertSeverity::High);
+    assert_eq!(vulnerable[0].vulnerabilities[0].ghsa_id, "GHSA-35jh-r3h4-6jhm");
+    assert_eq!(review.changes[1].license, None);
+    assert_eq!(review.snapshot_warnings.as_deref(), Some("Missing snapshot for head"));
+    assert!(requests(&seen)[0].starts_with("GET /api/v3/repos/acme/api/dependency-graph/compare/main...feature/x "));
+
+    // Graphe des dépendances désactivé : `notFound` (sujet : le dépôt).
+    let disabled = api()
+        .dependency_review(&account, &repo(), "main", "autre")
+        .await
+        .unwrap_err();
+    assert_eq!(disabled.code, ErrorCode::NotFound);
+    assert_eq!(disabled.subject.as_deref(), Some("acme/api"));
+    let empty = api().dependency_review(&account, &repo(), "", "x").await.unwrap_err();
+    assert_eq!(empty.code, ErrorCode::InvalidInput);
+}
+
+#[tokio::test]
 async fn rate_limits_wait_for_retry_after_or_stop() {
     let ok = json!({ "full_name": "acme/api", "name": "api" });
     // 429 puis 403 de limite secondaire, chacun avec `Retry-After` : repris.
