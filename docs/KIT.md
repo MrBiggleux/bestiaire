@@ -950,6 +950,10 @@ virtuelles, bureau à distance) a des limites qui ont produit des défauts réel
     (plantage de Vigil sur macOS). `Card` et `Panel` arrondissent seulement deux petites
     bandes et dessinent un milieu droit : tout fond arrondi qui peut grandir avec une liste
     est un `Panel` (ou une `Card`), jamais un `Rectangle` arrondi.
+11. _Toujours un `y` (ou un `x`) aux éléments placés à la main._ Sans position, Slint centre
+    un élément dans son parent : une bande qui doit coller au haut (`height` seule) se dessine
+    au milieu. C'est arrivé à la bande du haut de `Panel` : le haut de chaque carte manquait
+    et une bande arrondie translucide apparaissait au milieu (Vigil). Écrire `y: 0;`.
 
 **Vérifications.** `cargo test -p bestiaire-slint` compile la galerie, donc chaque
 composant, avec l'interpréteur de Slint (aucune erreur ni avertissement admis), et teste les
