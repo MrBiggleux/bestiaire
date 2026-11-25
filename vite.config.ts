@@ -3,7 +3,7 @@ import path from 'node:path';
 import type { Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
-import publication from './publication.json';
+import publication from './publication.json' with { type: 'json' };
 
 /**
  * Retire du site construit ce qui ne doit pas être publié : Vite copie tout public/, y compris
