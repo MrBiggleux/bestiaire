@@ -1266,3 +1266,44 @@ export interface DependencyReview {
   /** Snapshots manquants d'un côté : comparaison incomplète (à relire plus tard). */
   snapshotWarnings: string | null;
 }
+
+/* État des hébergeurs (`bestiaire_connectors::status`) : pages de statut publiques. */
+
+/** Page de statut connue. */
+export type StatusSource = 'github' | 'bitbucket' | 'azure-devops' | 'gitlab';
+
+/** Santé d'un hébergeur, d'un service ou d'un incident, de la meilleure à la pire. */
+export type HostHealth =
+  'operational' | 'maintenance' | 'degraded' | 'partial-outage' | 'major-outage';
+
+/** Un service de l'hébergeur (Git Operations, API, Actions, Pipelines…). */
+export interface ServiceStatus {
+  name: string;
+  health: HostHealth;
+  /** Régions touchées (Azure DevOps : `EU`, `US`…), sinon vide. */
+  regions: string[];
+}
+
+/** Incident ou maintenance en cours, textes tels que publiés (en anglais). */
+export interface StatusIncident {
+  name: string;
+  impact: HostHealth;
+  /** Étape publiée (`investigating`, `identified`, `monitoring`, `in_progress`…). */
+  stage: string;
+  update: string | null;
+  updatedAt: UnixTime | null;
+  url: string | null;
+}
+
+/** État d'un hébergeur. */
+export interface HostStatus {
+  source: StatusSource;
+  /** La pire santé : indicateur global, services et incidents. */
+  health: HostHealth;
+  /** Résumé publié (« Partial System Outage »…). */
+  summary: string | null;
+  services: ServiceStatus[];
+  incidents: StatusIncident[];
+  pageUrl: string;
+  updatedAt: UnixTime | null;
+}

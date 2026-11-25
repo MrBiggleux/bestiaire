@@ -40,7 +40,7 @@ mod review;
 pub mod scopes;
 mod security;
 mod stats;
-mod util;
+pub(crate) mod util;
 
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicU64, Ordering};

@@ -321,6 +321,14 @@ génération, position)`), chacun borné (`set_max_bytes`, 32 Mio par défaut : 
       connues, avertissement de snapshots manquants). Listes d'alertes par pages numérotées (`state`,
       `per_page`, `page`, puis `ref`, `tool_name`, `severity`), 50 pages au plus ; une fonction
       désactivée répond `notFound` (sujet : le dépôt) ;
+    - état public des hébergeurs (`status`, `StatusClient`, sans compte ni jeton, internet
+      public seulement) : GitHub et Bitbucket (Statuspage), Azure DevOps (API de santé, par
+      région), GitLab.com (status.io), ramenés à une forme commune `HostStatus` (santé de
+      `operational` à `major-outage`, services, incidents et maintenances en cours, textes
+      tels que publiés) ; `StatusSource::of_host` (`statusSourceOf` côté TypeScript) donne la
+      page d'un hôte, aucune pour un serveur auto-hébergé. Une requête par lecture : à
+      l'application d'espacer et de mettre en cache. Réponses réelles dans
+      `fixtures/status/` (GitHub pendant un incident) ;
     - adresse d'API saisie telle quelle (`GitHubAccount::from_api_url`) : `api.github.com`
       donne github.com, `https://<hôte>/api/v3` un GHES, toute autre adresse est gardée comme
       racine de l'API (`apiRoot`).
