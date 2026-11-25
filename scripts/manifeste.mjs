@@ -11,21 +11,30 @@
  * Arborescence attendue (voir public/telechargements/README.md) :
  *
  *   telechargements/
- *     <application>/          gitsune, datanuki, loginu, makeneko, snapitachi, galerisu, kodama
+ *     <application>/          gitsune, datanuki, loginu, makeneko, snapitachi, galerisu, kodama,
+ *                             kagiryu
  *       <version>/            0.3.0, 1.0.0-beta.1…
  *         notes.md            notes de version (facultatif)
  *       historique.json       notes de toutes les versions (recuperer-releases.mjs, ou
  *                             `npm run publication` d'une application ; facultatif)
  *         <installateurs>     noms produits par Tauri, ou rangés dans windows/, macos/, linux/
  *         <installateur>.sig  signature minisign (facultatif) : entrée `nature: "signature"`
+ *       updates/stable.json   manifestes de mise à jour (applications de
+ *       updates/beta.json     scripts/mises-a-jour.json), produits par ce script
  *     manifeste.json          produit par ce script
  *
  * Les empreintes SHA-256 d'un fichier inchangé (même taille, même date) sont reprises du
  * manifeste précédent : seuls les nouveaux fichiers sont relus.
+ *
+ * Pour les applications qui se mettent à jour depuis le site (scripts/mises-a-jour.json), le
+ * script écrit aussi les manifestes de tauri-plugin-updater, `updates/stable.json` et
+ * `updates/beta.json`, d'après les artefacts signés des dossiers de version (logique dans
+ * scripts/lib/mises-a-jour.mjs). Les fichiers de fraîcheur (`freshness.json` et sa signature)
+ * ne sont jamais touchés.
  */
 import { createHash } from 'node:crypto';
 import { createReadStream } from 'node:fs';
-import { readdir, readFile, stat, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, rm, rmdir, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
@@ -34,6 +43,13 @@ import {
   comparerVersions,
   decrireFichiers,
 } from './lib/fichiers.mjs';
+import {
+  CANAUX,
+  DOSSIER_MISES_A_JOUR,
+  artefactsSignes,
+  lireMisesAJour,
+  manifestesDesCanaux,
+} from './lib/mises-a-jour.mjs';
 import { estPubliee, lirePublication } from './lib/publication.mjs';
 import { completerHistorique } from './lib/releases.mjs';
 
@@ -111,6 +127,61 @@ function historiqueDesVersions(versions) {
   }));
 }
 
+async function lireSiExiste(chemin) {
+  return readFile(chemin, 'utf8').catch(() => null);
+}
+
+/**
+ * Manifestes de mise à jour d'une application (`updates/<canal>.json`) : écrits d'après les
+ * artefacts signés de ses dossiers de version, retirés quand aucune version ne convient.
+ */
+async function ecrireMisesAJour(app, historiqueReleases, site) {
+  const dossierApp = path.join(dossier, app);
+  const releases = new Map(historiqueReleases.map((h) => [h.version, h]));
+  const versions = [];
+  for (const version of await sousDossiers(dossierApp)) {
+    if (!MOTIF_VERSION.test(version)) continue;
+    const dossierVersion = path.join(dossierApp, version);
+    const signes = artefactsSignes(await fichiersDe(dossierVersion));
+    if (signes.length === 0) continue;
+    const artefacts = await Promise.all(
+      signes.map(async (chemin) => ({
+        chemin,
+        signature: await readFile(path.join(dossierVersion, `${chemin}.sig`), 'utf8'),
+      })),
+    );
+    const release = releases.get(version);
+    const notes = await lireSiExiste(path.join(dossierVersion, 'notes.md'));
+    versions.push({
+      version,
+      prerelease: release?.prerelease,
+      date: release?.date,
+      modifie: (await stat(dossierVersion)).mtimeMs,
+      notes: notes?.trim() ?? release?.notes ?? '',
+      artefacts,
+    });
+  }
+
+  const manifestes = manifestesDesCanaux(site, app, versions);
+  const dossierCanaux = path.join(dossierApp, DOSSIER_MISES_A_JOUR);
+  const resume = [];
+  for (const canal of CANAUX) {
+    const fichier = path.join(dossierCanaux, `${canal}.json`);
+    const manifeste = manifestes[canal];
+    if (manifeste) {
+      const texte = `${JSON.stringify(manifeste, null, 2)}\n`;
+      await mkdir(dossierCanaux, { recursive: true });
+      if ((await lireSiExiste(fichier)) !== texte) await writeFile(fichier, texte);
+      resume.push(`${canal} ${manifeste.version}`);
+    } else {
+      await rm(fichier, { force: true });
+      resume.push(`${canal} aucune`);
+    }
+  }
+  await rmdir(dossierCanaux).catch(() => {}); // seulement s'il est vide
+  console.log(`Mises à jour de ${app} : ${resume.join(', ')}.`);
+}
+
 async function main() {
   const manifeste = { genere: new Date().toISOString(), applications: {} };
   if (!(await existe(dossier))) {
@@ -120,6 +191,7 @@ async function main() {
 
   const connues = await empreintesConnues();
   const publication = await lirePublication();
+  const misesAJour = await lireMisesAJour();
   let total = 0;
   let signatures = 0;
   let relus = 0;
@@ -133,6 +205,7 @@ async function main() {
     }
     const versions = [];
     for (const version of await sousDossiers(path.join(dossier, app))) {
+      if (version === DOSSIER_MISES_A_JOUR) continue;
       if (!MOTIF_VERSION.test(version)) {
         console.warn(
           `Ignoré : ${app}/${version} (nom de version attendu : 1.2.3 ou 1.2.3-beta.1).`,
@@ -187,12 +260,15 @@ async function main() {
     // Notes de version : l'historique (recuperer-releases.mjs, ou `npm run publication` d'une
     // application), complété des notes.md des versions présentes qui n'y sont pas. La date
     // d'une release est plus juste que celle des fichiers, qui est celle de leur téléchargement.
-    const historique = completerHistorique(
-      (await historiqueDe(app)) ?? [],
-      historiqueDesVersions(versions),
-    );
+    const releases = await historiqueDe(app);
+    const historique = completerHistorique(releases ?? [], historiqueDesVersions(versions));
     const dates = new Map(historique.map((h) => [h.version, h.date]));
     for (const v of versions) v.date = dates.get(v.version) || v.date;
+
+    // Dates et préversions des manifestes de mise à jour : celles des releases seulement
+    // (sinon, la date du dossier de la version).
+    if (misesAJour.applications.includes(app))
+      await ecrireMisesAJour(app, releases ?? [], misesAJour.site);
 
     if (versions.length === 0 && historique.length === 0) continue;
     manifeste.applications[app] = { versions, historique };

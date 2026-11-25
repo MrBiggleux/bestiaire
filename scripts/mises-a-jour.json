@@ -1,0 +1,5 @@
+{
+  "$commentaire": "Applications qui se mettent à jour depuis ce site (tauri-plugin-updater) : manifestes updates/stable.json et updates/beta.json produits par `npm run manifeste`, signatures (.sig), archives macOS (.app.tar.gz) et fichiers de fraîcheur recopiés par `npm run releases`. `site` : adresse publique du site (sous-dossier compris), pour les URL absolues des manifestes ; la variable d'environnement BESTIAIRE_URL la remplace. Voir public/telechargements/README.md, « Mises à jour automatiques ».",
+  "site": "https://bestiaire-apps.runasp.net",
+  "applications": ["kagiryu"]
+}

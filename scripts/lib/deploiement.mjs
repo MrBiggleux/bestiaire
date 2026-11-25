@@ -5,9 +5,11 @@
  * L'état du dernier déploiement (empreinte SHA-256 de chaque fichier envoyé) est gardé chez
  * l'hébergeur, dans `ETAT`. On n'envoie que les fichiers nouveaux ou modifiés, et on ne
  * supprime que des fichiers qu'un déploiement précédent a envoyés : rien d'autre du dossier
- * distant (`.htaccess`, autres sites…) n'est touché. Les installateurs (`telechargements/…`)
- * ne sont supprimés que sur demande (`elaguer`) : un déploiement fait depuis un poste qui ne
- * les a pas tous ne doit pas effacer ceux d'un autre déploiement.
+ * distant (`.htaccess`, autres sites…) n'est touché. Les fichiers à garder en ligne — les
+ * installateurs (`telechargements/…`) et les fichiers de mise à jour (manifestes `updates/`,
+ * signatures, archives .app, fichiers de fraîcheur, voir mises-a-jour.mjs) — ne sont supprimés
+ * que sur demande (`elaguer`) : un déploiement fait depuis un poste qui ne les a pas tous ne doit
+ * pas effacer ceux d'un autre déploiement.
  */
 import { createHash } from 'node:crypto';
 import { createReadStream } from 'node:fs';
@@ -15,6 +17,7 @@ import { readdir } from 'node:fs/promises';
 import path from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import { decrireFichier } from './fichiers.mjs';
+import { estFichierMiseAJour } from './mises-a-jour.mjs';
 
 /** Fichier d'état, à la racine du dossier distant. */
 export const ETAT = '.deploiement-bestiaire.json';
@@ -67,10 +70,13 @@ export function estInstallateur(nom) {
   return Boolean(m && decrireFichier(m[1]));
 }
 
+/** Fichier gardé en ligne sans `elaguer` : installateur ou fichier de mise à jour. */
+export const estAGarder = (nom) => estInstallateur(nom) || estFichierMiseAJour(nom);
+
 /**
  * Ce qu'il faut envoyer et supprimer pour passer de `distant` (état du dernier déploiement,
- * `null` : inconnu) à `local`. Sans `elaguer`, les installateurs absents de `local` sont
- * gardés sur le serveur (`gardes`) au lieu d'être supprimés.
+ * `null` : inconnu) à `local`. Sans `elaguer`, les installateurs et fichiers de mise à jour
+ * absents de `local` sont gardés sur le serveur (`gardes`) au lieu d'être supprimés.
  *
  * Ordre des envois : les pages HTML en dernier, pour qu'elles ne désignent jamais un script ou
  * une feuille de style pas encore arrivés ; les suppressions viennent après tous les envois.
@@ -85,12 +91,12 @@ export function planifier(local, distant, { elaguer = false } = {}) {
   const disparus = Object.keys(precedent)
     .filter((nom) => !(nom in local))
     .sort();
-  const gardes = elaguer ? [] : disparus.filter(estInstallateur);
+  const gardes = elaguer ? [] : disparus.filter(estAGarder);
   const suppressions = disparus.filter((nom) => !gardes.includes(nom));
   return { envois, suppressions, gardes };
 }
 
-/** État à enregistrer après le déploiement : le site envoyé, plus les installateurs gardés. */
+/** État à enregistrer après le déploiement : le site envoyé, plus les fichiers gardés. */
 export function etatApres(local, distant, gardes) {
   const etat = { ...local };
   for (const nom of gardes) etat[nom] = distant[nom];

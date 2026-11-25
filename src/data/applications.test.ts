@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import publication from '../../publication.json';
+import depots from '../../scripts/depots.json';
 import { APPLICATIONS, APPLICATIONS_VISIBLES, PUBLICATION } from './applications';
 
 describe('applications publiées', () => {
@@ -29,5 +30,22 @@ describe('captures', () => {
       ...app.fonctions.flatMap((f) => (f.capture ? [f.capture] : [])),
     ]);
     expect(fichiers.filter((fichier) => !presentes.has(fichier))).toEqual([]);
+  });
+});
+
+describe('chaque application du catalogue', () => {
+  const ids = APPLICATIONS.map((app) => app.id);
+
+  it('a son icône dans public/apps', () => {
+    const icones = new Set(
+      Object.keys(import.meta.glob('../../public/apps/*.svg')).map((chemin) =>
+        chemin.split('/').pop(),
+      ),
+    );
+    expect(ids.filter((id) => !icones.has(`${id}.svg`))).toEqual([]);
+  });
+
+  it('a son dépôt dans scripts/depots.json', () => {
+    expect(Object.keys(depots).sort()).toEqual([...ids].sort());
   });
 });

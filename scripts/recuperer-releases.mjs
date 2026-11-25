@@ -16,6 +16,10 @@
  *   scripts/lib/fichiers.mjs) ; un fichier déjà présent avec la même taille n'est pas
  *   retéléchargé. Le texte de la release, nettoyé
  *   (scripts/lib/releases.mjs, `nettoyerNotes`), devient `notes.md`.
+ * - Mises à jour (applications de scripts/mises-a-jour.json) : aussi les archives macOS
+ *   `.app.tar.gz` et les signatures `.sig` ; `freshness.json` et `freshness.json.sig`, s'ils
+ *   sont joints à une release (la plus récente qui en a), vont dans `<application>/`, tels
+ *   quels et toujours retéléchargés (petits, et signés de nouveau sans changer de taille).
  * - Notes de version : celles de toutes les releases publiées, dans `<application>/historique.json`.
  *
  * Seules les applications publiées (publication.json) sont récupérées.
@@ -31,11 +35,13 @@ import { pipeline } from 'node:stream/promises';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { MOTIF_VERSION } from './lib/fichiers.mjs';
+import { FICHIERS_FRAICHEUR, lireMisesAJour } from './lib/mises-a-jour.mjs';
 import { estPubliee, lirePublication } from './lib/publication.mjs';
 import {
   choisirReleases,
   completerHistorique,
   fichiersUtiles,
+  fraicheurDepuisReleases,
   historiqueDepuisReleases,
   nettoyerNotes,
   versionDepuisTag,
@@ -133,9 +139,9 @@ async function contenuDe(dossierParent) {
 }
 
 /** Met le dossier d'une version à l'image de sa release. Renvoie le nombre de téléchargements. */
-async function synchroniserVersion(depot, dossierVersion, release, version) {
+async function synchroniserVersion(depot, dossierVersion, release, version, miseAJour) {
   await mkdir(dossierVersion, { recursive: true });
-  const assets = fichiersUtiles(release);
+  const assets = fichiersUtiles(release, { miseAJour });
   const attendus = new Set(assets.map((a) => a.name));
   let telecharges = 0;
 
@@ -168,6 +174,28 @@ async function synchroniserVersion(depot, dossierVersion, release, version) {
   return telecharges;
 }
 
+/**
+ * Fichiers de fraîcheur de la release la plus récente qui en a, recopiés tels quels dans le
+ * dossier de l'application ; laissés en place si aucune release n'en a.
+ */
+async function synchroniserFraicheur(depot, dossierApp, releases) {
+  const fraicheur = fraicheurDepuisReleases(releases);
+  if (!fraicheur) return 0;
+  await mkdir(dossierApp, { recursive: true });
+  for (const asset of fraicheur.assets) {
+    console.log(`  ↓ ${asset.name} (release ${fraicheur.version})`);
+    await telecharger(depot, asset, path.join(dossierApp, asset.name));
+  }
+  // Une signature d'une autre release ne correspondrait pas : mieux vaut aucune.
+  for (const nom of FICHIERS_FRAICHEUR) {
+    if (!fraicheur.assets.some((asset) => asset.name === nom)) {
+      avertir(`${depot} : release ${fraicheur.version} sans ${nom}.`);
+      await rm(path.join(dossierApp, nom), { force: true });
+    }
+  }
+  return fraicheur.assets.length;
+}
+
 async function main() {
   if (!Number.isInteger(maxVersions) || maxVersions < 1)
     throw new Error(`--versions invalide : ${options.versions}`);
@@ -185,6 +213,7 @@ async function main() {
     console.log(`Non publiée(s) (publication.json), ignorée(s) : ${masquees.join(', ')}.`);
   }
   const aRecuperer = demandees.filter((app) => estPubliee(publication, app));
+  const misesAJour = await lireMisesAJour();
 
   let lues = 0;
   let telecharges = 0;
@@ -204,13 +233,16 @@ async function main() {
     );
 
     const dossierApp = path.join(dossier, app);
+    const miseAJour = misesAJour.applications.includes(app);
     for (const { version, release } of choisies)
       telecharges += await synchroniserVersion(
         depot,
         path.join(dossierApp, version),
         release,
         version,
+        miseAJour,
       );
+    if (miseAJour) telecharges += await synchroniserFraicheur(depot, dossierApp, releases);
 
     // Notes de toutes les releases, y compris celles dont les installateurs ne sont plus
     // gardés : la page « Notes de version » de l'application (lues par manifeste.mjs). Les

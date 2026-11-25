@@ -3,6 +3,7 @@ import {
   choisirReleases,
   fichiersUtiles,
   completerHistorique,
+  fraicheurDepuisReleases,
   historiqueDepuisReleases,
   nettoyerNotes,
   versionDepuisTag,
@@ -49,6 +50,50 @@ describe('fichiersUtiles', () => {
       'Gitsune_0.3.0_x64-setup.exe.sig',
       'Gitsune_0.3.0_aarch64.dmg',
     ]);
+  });
+});
+
+describe('fichiersUtiles, avec les mises à jour', () => {
+  it('ajoute les archives .app et les signatures des fichiers gardés', () => {
+    const r = {
+      assets: [
+        asset('Kagiryu_0.2.0_x64-setup.exe'),
+        asset('Kagiryu_0.2.0_x64-setup.exe.sig'),
+        asset('Kagiryu_0.2.0_universal.app.tar.gz'),
+        asset('Kagiryu_0.2.0_universal.app.tar.gz.sig'),
+        asset('freshness.json'),
+        asset('freshness.json.sig'),
+        asset('latest.json'),
+        asset('SHA256SUMS'),
+      ],
+    };
+    expect(fichiersUtiles(r, { miseAJour: true }).map((a) => a.name)).toEqual([
+      'Kagiryu_0.2.0_x64-setup.exe',
+      'Kagiryu_0.2.0_x64-setup.exe.sig',
+      'Kagiryu_0.2.0_universal.app.tar.gz',
+      'Kagiryu_0.2.0_universal.app.tar.gz.sig',
+    ]);
+  });
+});
+
+describe('fraicheurDepuisReleases', () => {
+  const fraiche = (tag_name, noms, options = {}) =>
+    release(tag_name, { assets: [asset('App_x64-setup.exe'), ...noms.map(asset)], ...options });
+
+  it('prend la release la plus récente qui a freshness.json, sans brouillon', () => {
+    const resultat = fraicheurDepuisReleases([
+      fraiche('v0.3.0', ['freshness.json', 'freshness.json.sig'], { draft: true }),
+      fraiche('v0.2.0', ['freshness.json', 'freshness.json.sig']),
+      fraiche('v0.2.1-beta.1', ['freshness.json']),
+      fraiche('v0.2.2', []),
+      fraiche('v0.1.0', ['freshness.json', 'freshness.json.sig']),
+    ]);
+    expect(resultat?.version).toBe('0.2.1-beta.1');
+    expect(resultat?.assets.map((a) => a.name)).toEqual(['freshness.json']);
+  });
+
+  it('null si aucune release n’en a', () => {
+    expect(fraicheurDepuisReleases([release('v0.2.0')])).toBeNull();
   });
 });
 

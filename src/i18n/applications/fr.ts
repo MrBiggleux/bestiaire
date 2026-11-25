@@ -764,4 +764,104 @@ export const applicationsFr: TextesApplications = {
       },
     ],
   },
+  kagiryu: {
+    traduction: 'le dragon',
+    embleme: 'Un petit dragon (ryū) couleur jade qui serre dans ses pattes une clé (kagi).',
+    categorie: 'Gestionnaire de mots de passe',
+    accroche:
+      'Vos secrets sous la garde du dragon. Le gestionnaire de mots de passe local-first, sans compte ni cloud.',
+    description:
+      'Kagiryu range mots de passe, secrets et notes sécurisées dans un coffre chiffré qui reste sur votre machine : ni compte, ni synchronisation dans le cloud, ni télémétrie. Le développement de la première version est en cours.',
+    points: [
+      {
+        titre: 'Ni compte ni cloud',
+        texte:
+          'Un fichier de coffre sur votre machine : aucune inscription, aucune synchronisation, aucune télémétrie.',
+      },
+      {
+        titre: 'Chiffrement authentifié',
+        texte:
+          'Clé tirée du mot de passe maître par Argon2id, coffre chiffré et authentifié par XChaCha20-Poly1305.',
+      },
+      {
+        titre: 'Verrouillage automatique',
+        texte:
+          'Le coffre se referme après un temps d’inactivité, au verrouillage de l’écran et à la mise en veille.',
+      },
+      {
+        titre: 'Sept types de fiches',
+        texte:
+          'Identifiants, notes sécurisées, cartes, identités, clés SSH, identifiants d’API et licences ; champs personnalisés, dossiers, étiquettes, favoris et corbeille.',
+      },
+      {
+        titre: 'Générateur',
+        texte:
+          'Mots de passe et phrases de passe générés à la demande ; la copie s’efface d’elle-même du presse-papiers.',
+      },
+      {
+        titre: 'Accessible',
+        texte:
+          'Thèmes à fort contraste, focus bien visible, mouvement réduit et taille du texte réglable ; en français, en anglais et en serbe.',
+      },
+    ],
+    legendes: [],
+    presentation: [
+      'Kagiryu s’adresse à ceux qui veulent garder leurs mots de passe chez eux, sans abonnement ni serveur à qui faire confiance. Le coffre est un simple fichier, chiffré et authentifié : le mot de passe maître ne quitte jamais votre machine, et sans lui le fichier reste illisible.',
+      'Au quotidien, tout passe par le clavier : une recherche instantanée, une palette de commandes, trois volets que l’on redimensionne ou replie. On copie un mot de passe ou un code à usage unique d’un geste, et le presse-papiers s’efface tout seul peu après.',
+      'Kagiryu est encore en développement : la version 0.2 réunira tout ce qu’il faut pour s’en servir chaque jour. Les secrets restent dans le moteur Rust, et l’interface ne reçoit une valeur que lorsque vous la révélez. La biométrie, l’analyse de la santé des mots de passe, les pièces jointes, les passkeys, l’extension de navigateur et la synchronisation viendront plus tard.',
+    ],
+    fonctions: [
+      {
+        titre: 'Tout au clavier',
+        texte:
+          'La recherche réagit dès la première lettre, et la palette de commandes lance n’importe quelle action sans lâcher le clavier. Dossiers et étiquettes dans un volet, la liste dans le deuxième, la fiche dans le troisième : chacun se redimensionne ou se replie.',
+        puces: ['Recherche instantanée', 'Palette de commandes', 'Navigation complète au clavier'],
+        legende: '',
+      },
+      {
+        titre: 'Codes à usage unique intégrés',
+        texte:
+          'Ajoutez un code TOTP à une fiche depuis son adresse otpauth:// ou depuis l’image de son QR code : Kagiryu affiche le code et le temps qu’il lui reste, et le copie d’un geste.',
+        puces: [
+          'Adresse otpauth:// ou image d’un QR code',
+          'Compte à rebours jusqu’au code suivant',
+          'Copie effacée automatiquement du presse-papiers',
+        ],
+        legende: '',
+      },
+      {
+        titre: 'Le presse-papiers sous contrôle',
+        texte:
+          'La copie se fait dans le moteur Rust : le secret ne passe pas par l’interface, et le presse-papiers s’efface après un délai. Un mot de passe ne s’affiche que si vous le demandez.',
+        puces: [
+          'Effacement automatique du presse-papiers',
+          'Secret affiché seulement à la demande',
+          'Générateur de mots de passe et de phrases de passe',
+        ],
+        legende: '',
+      },
+      {
+        titre: 'Quitter son ancien gestionnaire',
+        texte:
+          'Importez l’export JSON de Bitwarden ou le fichier CSV d’un navigateur, et retrouvez vos fiches. Pour sauvegarder ou changer de machine, l’export chiffré emporte tout le coffre.',
+        puces: [
+          'Bitwarden (JSON), navigateurs et CSV générique',
+          'Export chiffré, à réimporter',
+          'Export en clair, après avertissement',
+        ],
+        legende: '',
+      },
+      {
+        titre: 'Sauvegardes et rotation des clés',
+        texte:
+          'Kagiryu garde des sauvegardes chiffrées de votre coffre et sait renouveler ses clés de chiffrement. Le manifeste du coffre est authentifié : une altération du fichier est détectée.',
+        puces: [
+          'Sauvegardes chiffrées gérées par l’application',
+          'Rotation des clés du coffre',
+          'Manifeste authentifié',
+        ],
+        legende: '',
+      },
+    ],
+  },
 };

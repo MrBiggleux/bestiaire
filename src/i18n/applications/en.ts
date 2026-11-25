@@ -753,4 +753,103 @@ export const applicationsEn: TextesApplications = {
       },
     ],
   },
+  kagiryu: {
+    traduction: 'the dragon',
+    embleme: 'A small jade dragon (ryū) holding a key (kagi) in its paws.',
+    categorie: 'Password manager',
+    accroche:
+      'Your secrets, guarded by the dragon. The local-first password manager, with no account and no cloud.',
+    description:
+      'Kagiryu keeps passwords, secrets and secure notes in an encrypted vault that stays on your machine: no account, no cloud sync, no telemetry. Work on the first version is under way.',
+    points: [
+      {
+        titre: 'No account, no cloud',
+        texte: 'One vault file on your machine: no sign-up, no sync, no telemetry.',
+      },
+      {
+        titre: 'Authenticated encryption',
+        texte:
+          'Key derived from the master password with Argon2id; vault encrypted and authenticated with XChaCha20-Poly1305.',
+      },
+      {
+        titre: 'Auto-lock',
+        texte:
+          'The vault locks itself after a period of inactivity, when the screen locks and on sleep.',
+      },
+      {
+        titre: 'Seven item types',
+        texte:
+          'Logins, secure notes, cards, identities, SSH keys, API credentials and software licences; custom fields, folders, tags, favourites and trash.',
+      },
+      {
+        titre: 'Generator',
+        texte:
+          'Passwords and passphrases generated on demand; copies clear themselves from the clipboard.',
+      },
+      {
+        titre: 'Accessible',
+        texte:
+          'High-contrast themes, a clearly visible focus, reduced motion and adjustable text size; in French, English and Serbian.',
+      },
+    ],
+    legendes: [],
+    presentation: [
+      'Kagiryu is for people who want to keep their passwords at home, with no subscription and no server to trust. The vault is a single file, encrypted and authenticated: the master password never leaves your machine, and without it the file cannot be read.',
+      'Day to day, everything goes through the keyboard: instant search, a command palette, three panes you can resize or collapse. You copy a password or a one-time code in one move, and the clipboard clears itself shortly after.',
+      'Kagiryu is still in development: version 0.2 will bring together everything needed for daily use. Secrets stay in the Rust core, and the interface only receives a value when you reveal it. Biometrics, password health checks, attachments, passkeys, a browser extension and sync will come later.',
+    ],
+    fonctions: [
+      {
+        titre: 'Everything from the keyboard',
+        texte:
+          'Search reacts from the first letter, and the command palette runs any action without leaving the keyboard. Folders and tags in one pane, the list in the second, the item in the third: each one resizes or collapses.',
+        puces: ['Instant search', 'Command palette', 'Full keyboard navigation'],
+        legende: '',
+      },
+      {
+        titre: 'Built-in one-time codes',
+        texte:
+          'Add a TOTP code to an item from its otpauth:// URI or from the image of its QR code: Kagiryu shows the code and the time it has left, and copies it in one move.',
+        puces: [
+          'otpauth:// URI or QR code image',
+          'Countdown to the next code',
+          'Copy cleared from the clipboard automatically',
+        ],
+        legende: '',
+      },
+      {
+        titre: 'The clipboard under control',
+        texte:
+          'Copying happens in the Rust core: the secret does not go through the interface, and the clipboard is cleared after a delay. A password is only shown when you ask for it.',
+        puces: [
+          'Automatic clipboard clearing',
+          'Secrets shown only on demand',
+          'Password and passphrase generator',
+        ],
+        legende: '',
+      },
+      {
+        titre: 'Leave your old password manager',
+        texte:
+          'Import a Bitwarden JSON export or a browser’s CSV file and find your items again. To back up or move to another machine, the encrypted export takes the whole vault along.',
+        puces: [
+          'Bitwarden (JSON), browsers and generic CSV',
+          'Encrypted export, ready to import again',
+          'Plain export, after a warning',
+        ],
+        legende: '',
+      },
+      {
+        titre: 'Backups and key rotation',
+        texte:
+          'Kagiryu keeps encrypted backups of your vault and can renew its encryption keys. The vault manifest is authenticated: tampering with the file is detected.',
+        puces: [
+          'Encrypted backups managed by the app',
+          'Vault key rotation',
+          'Authenticated manifest',
+        ],
+        legende: '',
+      },
+    ],
+  },
 };

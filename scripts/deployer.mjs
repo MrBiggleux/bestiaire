@@ -22,8 +22,9 @@
  *
  * Options : `--essai` (affiche ce qui serait envoyé et supprimé, sans rien changer), `--tout`
  * (renvoie tous les fichiers, utile si le dossier distant a été modifié à la main),
- * `--elaguer` (supprime aussi les installateurs absents du site construit : sans elle, ils
- * restent sur le serveur, pour ne jamais effacer ceux d'un autre poste ou de la CI),
+ * `--elaguer` (supprime aussi les installateurs et fichiers de mise à jour absents du site
+ * construit : sans elle, ils restent sur le serveur, pour ne jamais effacer ceux d'un autre poste
+ * ou de la CI),
  * `--cle <fichier>`, `--dist <dossier>`.
  *
  * Envoi incrémental (voir scripts/lib/deploiement.mjs) : seuls les fichiers nouveaux ou
@@ -187,7 +188,8 @@ try {
   }
   if (gardes.length > 0) {
     console.log(
-      `${gardes.length} installateur(s) absent(s) du site construit, gardé(s) sur le serveur ` +
+      `${gardes.length} installateur(s) ou fichier(s) de mise à jour absent(s) du site construit, ` +
+        'gardé(s) sur le serveur ' +
         '(non proposés par le site ; `--elaguer` pour les supprimer) :',
     );
     for (const nom of gardes) console.log(`  = ${nom}`);

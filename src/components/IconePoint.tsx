@@ -58,6 +58,14 @@ import {
   BriefcaseBusiness,
   MessageSquareCode,
   FileClock,
+  TimerReset,
+  IdCard,
+  Dices,
+  Accessibility,
+  Command,
+  Timer,
+  ClipboardCheck,
+  ArchiveRestore,
   type LucideIcon,
 } from 'lucide-react';
 import type { IconePoint as Nom } from '../data/applications';
@@ -125,6 +133,14 @@ const ICONES: Record<Nom, LucideIcon> = {
   'briefcase-business': BriefcaseBusiness,
   'message-square-code': MessageSquareCode,
   'file-clock': FileClock,
+  verrouillage: TimerReset,
+  fiches: IdCard,
+  generateur: Dices,
+  accessibilite: Accessibility,
+  palette: Command,
+  totp: Timer,
+  copie: ClipboardCheck,
+  sauvegardes: ArchiveRestore,
 };
 
 export function IconePoint({ nom, taille = 20 }: { nom: Nom; taille?: number }) {

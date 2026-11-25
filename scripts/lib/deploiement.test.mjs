@@ -5,6 +5,7 @@ import { afterAll, describe, expect, it } from 'vitest';
 import {
   dossiersVides,
   ecrireEtat,
+  estAGarder,
   estInstallateur,
   etatApres,
   inventaire,
@@ -74,6 +75,27 @@ describe('estInstallateur', () => {
     expect(estInstallateur('telechargements/gitsune/0.3.0/notes.md')).toBe(false);
     expect(estInstallateur('telechargements/gitsune/historique.json')).toBe(false);
     expect(estInstallateur('assets/Gitsune_0.3.0_x64-setup.exe')).toBe(false);
+  });
+});
+
+describe('estAGarder', () => {
+  it('garde en ligne installateurs et fichiers de mise à jour, sans --elaguer', () => {
+    const distant = {
+      'index.html': 'a',
+      'telechargements/kagiryu/updates/stable.json': 'b',
+      'telechargements/kagiryu/freshness.json': 'c',
+      'telechargements/kagiryu/freshness.json.sig': 'd',
+      'telechargements/kagiryu/0.2.0/Kagiryu_0.2.0_x64-setup.exe': 'e',
+      'telechargements/kagiryu/0.2.0/Kagiryu_0.2.0_x64-setup.exe.sig': 'f',
+      'telechargements/kagiryu/0.2.0/Kagiryu_0.2.0_universal.app.tar.gz': 'g',
+      'telechargements/kagiryu/0.2.0/notes.md': 'h',
+    };
+    const local = { 'index.html': 'a' };
+    const { suppressions, gardes } = planifier(local, distant);
+    expect(suppressions).toEqual(['telechargements/kagiryu/0.2.0/notes.md']);
+    expect(gardes).toHaveLength(6);
+    expect(gardes.every(estAGarder)).toBe(true);
+    expect(planifier(local, distant, { elaguer: true }).suppressions).toHaveLength(7);
   });
 });
 
