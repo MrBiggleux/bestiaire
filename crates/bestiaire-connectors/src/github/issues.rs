@@ -20,8 +20,12 @@ use super::util::{UnixTime, array, nodes, parse_time, text};
 use crate::error::err;
 use crate::{Error, ErrorCode, Result};
 
-/// Résultats d'une recherche d'issues (les plus récemment modifiées).
-const SEARCH_LIMIT: u64 = 50;
+/// Résultats d'une recherche d'issues par défaut (les plus récemment modifiées).
+pub const SEARCH_LIMIT: u32 = 50;
+/// Plafond de la recherche de GitHub : au-delà, elle ne rend plus rien.
+pub const MAX_SEARCH: u32 = 1_000;
+/// Résultats par requête de la recherche (maximum de GitHub).
+const SEARCH_PAGE: u32 = 100;
 /// Numéros par requête de titres (un alias chacun).
 pub const MAX_TITLES: usize = 50;
 
@@ -121,6 +125,12 @@ pub struct IssueQuery {
     pub assigned_to_me: bool,
     pub created_by_me: bool,
     pub search: String,
+    /// Personne assignée (identifiant GitHub) ; ignoré s'il n'est pas valide.
+    pub assignee: Option<String>,
+    /// Jalon (titre).
+    pub milestone: Option<String>,
+    /// Résultats voulus : [`SEARCH_LIMIT`] par défaut, [`MAX_SEARCH`] au plus (pages de 100).
+    pub limit: Option<u32>,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
@@ -319,6 +329,20 @@ pub fn search_query(repo: &RepoRef, q: &IssueQuery) -> String {
     if q.created_by_me {
         parts.push("author:@me".into());
     }
+    // Identifiant GitHub : lettres, chiffres et tirets seulement (rien d'autre n'entre dans la requête).
+    if let Some(login) = q
+        .assignee
+        .as_deref()
+        .map(str::trim)
+        .filter(|l| !l.is_empty() && l.len() <= 39 && l.chars().all(|c| c.is_ascii_alphanumeric() || c == '-'))
+    {
+        parts.push(format!("assignee:{login}"));
+    }
+    if let Some(milestone) = q.milestone.as_deref().map(|m| m.replace('"', "")) {
+        if !milestone.trim().is_empty() {
+            parts.push(format!("milestone:\"{}\"", milestone.trim()));
+        }
+    }
     let search = q.search.trim();
     if !search.is_empty() {
         parts.push(search.to_owned());
@@ -395,29 +419,44 @@ fragment IssueFields on Issue {
 }"#;
 
 impl GitHubApi {
-    /// Issues d'un dépôt selon `q` (recherche GitHub, les 50 plus récemment modifiées), avec
-    /// le nombre total de résultats et le compte connecté.
+    /// Issues d'un dépôt selon `q` (recherche GitHub, les plus récemment modifiées d'abord), avec
+    /// le nombre total de résultats et le compte connecté. `q.limit` : [`SEARCH_LIMIT`] par
+    /// défaut, jusqu'à [`MAX_SEARCH`] par pages de 100 (curseur), jamais une requête par issue.
     pub async fn issues(&self, account: &GitHubAccount, repo: &RepoRef, q: &IssueQuery) -> Result<IssueList> {
-        let gql = format!(
-            "query($q: String!) {{
-              viewer {{ login }}
-              search(type: ISSUE, query: $q, first: {SEARCH_LIMIT}) {{
-                issueCount
-                nodes {{ ... on Issue {{ ...IssueFields }} }}
-              }}
-            }}{ISSUE_FIELDS}"
-        );
-        let data = self
-            .graphql_data(account, &gql, json!({ "q": search_query(repo, q) }), None)
-            .await?;
-        Ok(IssueList {
-            items: nodes(&data["search"])
-                .filter(|n| n["number"].is_u64())
-                .map(parse_issue)
-                .collect(),
-            total: data["search"]["issueCount"].as_u64().unwrap_or(0),
-            viewer: text(&data["viewer"]["login"]),
-        })
+        let limit = q.limit.unwrap_or(SEARCH_LIMIT).clamp(1, MAX_SEARCH) as usize;
+        let query = search_query(repo, q);
+        let mut list = IssueList::default();
+        let mut after: Option<String> = None;
+        loop {
+            let first = (limit - list.items.len()).min(SEARCH_PAGE as usize);
+            let gql = format!(
+                "query($q: String!, $after: String) {{
+                  viewer {{ login }}
+                  search(type: ISSUE, query: $q, first: {first}, after: $after) {{
+                    issueCount
+                    pageInfo {{ hasNextPage endCursor }}
+                    nodes {{ ... on Issue {{ ...IssueFields }} }}
+                  }}
+                }}{ISSUE_FIELDS}"
+            );
+            let data = self
+                .graphql_data(account, &gql, json!({ "q": query, "after": after }), None)
+                .await?;
+            let search = &data["search"];
+            list.total = search["issueCount"].as_u64().unwrap_or(0);
+            if list.viewer.is_none() {
+                list.viewer = text(&data["viewer"]["login"]);
+            }
+            list.items
+                .extend(nodes(search).filter(|n| n["number"].is_u64()).map(parse_issue));
+            after = text(&search["pageInfo"]["endCursor"]);
+            if search["pageInfo"]["hasNextPage"].as_bool() != Some(true) || after.is_none() || list.items.len() >= limit
+            {
+                break;
+            }
+        }
+        list.items.truncate(limit);
+        Ok(list)
     }
 
     /// Titres d'issues ou de pull requests : une seule requête, un alias par numéro (au plus
@@ -615,6 +654,22 @@ mod tests {
             search_query(&repo, &q),
             "repo:o/r is:issue is:open label:\"bug\" label:\"a b\" assignee:@me plantage sort:updated-desc"
         );
+        // Personne et jalon ; un identifiant invalide n'entre pas dans la requête.
+        let q = IssueQuery {
+            state: PrFilter::All,
+            assignee: Some("zoe-dev".into()),
+            milestone: Some("v1 \"bêta\"".into()),
+            ..Default::default()
+        };
+        assert_eq!(
+            search_query(&repo, &q),
+            "repo:o/r is:issue assignee:zoe-dev milestone:\"v1 bêta\" sort:updated-desc"
+        );
+        let q = IssueQuery {
+            assignee: Some("x repo:autre/depot".into()),
+            ..Default::default()
+        };
+        assert!(!search_query(&repo, &q).contains("autre"));
     }
 
     #[test]

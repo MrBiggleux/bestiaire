@@ -29,6 +29,7 @@ export {
   gitHubReferenceFromUrl,
   gitHubReferenceUrl,
   isCommitSha,
+  MAX_ISSUE_SEARCH,
   parseGitHubReference,
   parseGitRemote,
   parseRepoRef,
