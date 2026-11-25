@@ -65,7 +65,7 @@ pub use issues::{
 };
 pub use projects::{
     IssueProjectItem, ProjectBoard, ProjectField, ProjectFieldKind, ProjectItem, ProjectItemKind, ProjectItemMove,
-    ProjectOption, ProjectSummary, READ_PROJECT, WRITE_PROJECT,
+    ProjectLayout, ProjectOption, ProjectSummary, ProjectView, READ_PROJECT, WRITE_PROJECT,
 };
 pub use pulls::{
     CheckRun, CheckState, CommitPullRequest, MyPullRequests, PrFilter, PullRequest, RepoFailure, RepoPullRequest,
@@ -395,18 +395,25 @@ impl GitHubConnector {
                 json!({ "accountId": account, "repo": repo }),
             ),
             action(
+                "account_projects",
+                "Projets du compte",
+                "Projets (v2) du compte et de ses organisations",
+                &[],
+                json!({ "accountId": account }),
+            ),
+            action(
                 "project_board",
                 "Tableau",
-                "Champs, colonnes et éléments d'un projet",
+                "Champs, vues enregistrées, colonnes et éléments d'un projet",
                 &["projectId"],
                 json!({ "accountId": account, "projectId": text }),
             ),
             action(
                 "move_project_item",
                 "Déplacer",
-                "Change la colonne d'un élément de projet (écriture)",
+                "Change la colonne d'un élément de projet : option d'un champ à choix unique ou itération (écriture)",
                 &["projectId", "itemId", "fieldId"],
-                json!({ "accountId": account, "projectId": text, "itemId": text, "fieldId": text, "optionId": text }),
+                json!({ "accountId": account, "projectId": text, "itemId": text, "fieldId": text, "optionId": text, "iterationId": text }),
             ),
             action(
                 "add_to_project",
@@ -825,6 +832,7 @@ impl Connector for GitHubConnector {
             }
             "sarif_status" => to_json(api.sarif_status(&account, &repo()?, &string("sarifId")?).await?),
             "projects" => to_json(api.projects(&account, &repo()?).await?),
+            "account_projects" => to_json(api.account_projects(&account).await?),
             "project_board" => to_json(api.project_board(&account, &string("projectId")?).await?),
             "move_project_item" => {
                 api.move_project_item(&account, &whole::<ProjectItemMove>(&input, "move")?)

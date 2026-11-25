@@ -308,7 +308,7 @@ génération, position)`), chacun borné (`set_max_bytes`, 32 Mio par défaut : 
       fil) ; Actions (exécutions filtrées, jobs, journal texte d'un job, fin gardée au-delà
       de 32 Mo ; artefacts du dépôt ou d'une exécution avec leur branche et leur commit,
       `artifacts` / `run_artifacts`, archive zip lue par `download_artifact` sous une limite
-      d'octets fixée par l'appelant, `tooLarge` au-delà) ; Projects v2 (projets, tableau, déplacement, ajout, création) ; références
+      d'octets fixée par l'appelant, `tooLarge` au-delà) ; Projects v2 (projets d'un dépôt, `account_projects` : projets du compte et de ses organisations en une requête ; tableau avec ses vues enregistrées `ProjectView` et la valeur de chaque champ à choix unique ou itération `ProjectItem.values` ; déplacement par option ou `iterationId` ; ajout, création) ; références
       (`#42`, `owner/repo#42`, adresses d'issue, de PR, de commit, de job : `resolve`) ;
       GitHub Advanced Security (repris de Makeneko `actions/ghas.rs`) : alertes code scanning
       typées (`code_scanning_alerts`, `code_scanning_alert` avec l'aide de la règle,

@@ -158,6 +158,7 @@ export {
   type ProjectItemMove,
   type ProjectOption,
   type ProjectSummary,
+  type ProjectView,
   type PrThread,
   type PullRequest,
   type RateLimit,
