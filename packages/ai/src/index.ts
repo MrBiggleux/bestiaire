@@ -1,7 +1,28 @@
 // Couche IA de la suite Bestiaire côté interface (docs/KIT.md) : types du contrat du crate
 // `bestiaire-ai` (fournisseurs, messages, flux, outils, erreurs, Copilot CLI), catalogue des
 // modèles (copie générée de celui du crate), masquage des secrets avant l'envoi, lecture des
-// réponses et conversation. Fonctions pures, sans React ni texte.
+// réponses et conversation ; agents de code locaux (`bestiaire-agents` : Copilot CLI, Claude
+// Code) et leur fil de discussion. Fonctions pures, sans React ni texte.
+
+export {
+  mergeTool,
+  pendingPermissions,
+  threadItems,
+  type AgentErrorCode,
+  type AgentEvent,
+  type AgentKind,
+  type AgentStatus,
+  type FileDiff,
+  type PermissionKind,
+  type PermissionOption,
+  type PlanEntry,
+  type PlanStatus,
+  type ThreadEntry,
+  type ThreadItem,
+  type AgentToolCall,
+  type ToolKind,
+  type ToolStatus,
+} from './agents';
 
 export {
   AI_PROVIDERS,
