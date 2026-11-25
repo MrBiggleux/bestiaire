@@ -1216,3 +1216,66 @@ async fn sarif_upload_and_status() {
         .unwrap_err();
     assert_eq!(missing, Error::invalid_input("ref"));
 }
+
+#[tokio::test]
+async fn contributor_stats_counts_in_one_query_and_reports_computing() {
+    let counts = Reply::value(
+        200,
+        json!({ "data": {
+            "viewer": { "login": "camille" },
+            "opened": { "issueCount": 4 }, "merged": { "issueCount": 3 }, "reviewed": { "issueCount": 7 },
+            "issuesOpened": { "issueCount": 2 }, "issuesClosed": { "issueCount": 1 }
+        } }),
+    );
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_secs() as i64;
+    let recent = now - now.rem_euclid(7 * 86_400) - 7 * 86_400;
+    let (base, seen) = serve_replies(vec![
+        ("POST /api/graphql", vec![counts.clone(), counts]),
+        (
+            "GET /api/v3/repos/acme/api/stats/contributors",
+            vec![
+                Reply::json(202, "{}"),
+                Reply::value(
+                    200,
+                    json!([
+                        { "author": { "login": "camille", "avatar_url": "https://a/c" },
+                          "weeks": [ { "w": 0, "a": 999, "d": 999, "c": 99 },
+                                     { "w": recent, "a": 40, "d": 5, "c": 6 } ] },
+                        { "author": { "login": "zoe" }, "weeks": [ { "w": recent, "a": 1, "d": 1, "c": 1 } ] }
+                    ]),
+                ),
+            ],
+        ),
+    ])
+    .await;
+    let api = api();
+    let first = api
+        .contributor_stats(&account(&base), &repo(), None, Some(4))
+        .await
+        .unwrap();
+    assert!(first.computing);
+    assert!(first.weeks.is_empty());
+    assert_eq!(first.login, "camille");
+    assert_eq!(first.counts.pulls_reviewed, 7);
+
+    let ready = api
+        .contributor_stats(&account(&base), &repo(), None, Some(4))
+        .await
+        .unwrap();
+    assert!(!ready.computing);
+    // La semaine d'il y a des années est hors période.
+    assert_eq!((ready.commits, ready.additions, ready.deletions), (6, 40, 5));
+    assert_eq!(ready.contributors.len(), 2);
+    assert_eq!(ready.weeks_count, 4);
+    let graphql = requests(&seen).into_iter().find(|r| r.contains("graphql")).unwrap();
+    assert!(graphql.contains("author:@me"), "{graphql}");
+
+    let bad = api
+        .contributor_stats(&account(&base), &repo(), Some("a b"), None)
+        .await
+        .unwrap_err();
+    assert_eq!(bad.code, ErrorCode::InvalidInput);
+}

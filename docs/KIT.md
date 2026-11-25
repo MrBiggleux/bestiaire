@@ -303,7 +303,7 @@ génération, position)`), chacun borné (`set_max_bytes`, 32 Mio par défaut : 
       texte : 50 par défaut, 1 000 au plus par pages de 100 à curseur, `limit` ; détail avec PR liées et projets, titres de
       plusieurs numéros en une requête à alias, création, modification, commentaire) ; PR
       (liste avec revues et vérifications en une requête, PR ouvertes de plusieurs dépôts
-      par lots à alias, « mes PR », listes de PR ouvertes `pull_request_lists` : les miennes, à relire, assignées et celles des dépôts des propriétaires suivis, une recherche par liste dans une seule requête ; étiquettes et conflits de chaque PR, PR d'un commit) ; revue (détail GraphQL + fichiers REST en
+      par lots à alias, « mes PR », listes de PR ouvertes `pull_request_lists` : les miennes, à relire, assignées et celles des dépôts des propriétaires suivis, une recherche par liste dans une seule requête ; étiquettes et conflits de chaque PR, PR d'un commit) ; statistiques d'une personne sur un dépôt `contributor_stats` (commits, lignes ajoutées et supprimées par semaine de `/stats/contributors`, PR ouvertes, fusionnées et relues, issues ouvertes et fermées en une requête GraphQL de compteurs ; réponse 202 rendue en `computing: true`, l'application refait l'essai) ; revue (détail GraphQL + fichiers REST en
       parallèle, état « vu », revue d'un bloc, `ownPullRequest`, réponse et résolution d'un
       fil) ; Actions (exécutions filtrées, jobs, journal texte d'un job, fin gardée au-delà
       de 32 Mo ; artefacts du dépôt ou d'une exécution avec leur branche et leur commit,
