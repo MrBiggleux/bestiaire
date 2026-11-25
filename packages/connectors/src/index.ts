@@ -61,6 +61,7 @@ export {
   type RuleMatch,
   type Segment,
 } from './links';
+export { affectedServices, HEALTH_ORDER, statusSourceOf, worstHealth } from './status';
 export {
   CONNECTOR_ERROR_CODES,
   WEBHOOK_RETIRED_TEAMS_CONNECTOR,
@@ -109,6 +110,8 @@ export {
   type GitHubConfig,
   type GitHubRef,
   type GitRemote,
+  type HostHealth,
+  type HostStatus,
   type Issue,
   type IssueComment,
   type IssueDetail,
@@ -184,7 +187,10 @@ export {
   type SarifStatus,
   type SecurityAlert,
   type SecurityAlertList,
+  type ServiceStatus,
   type StatusCategory,
+  type StatusIncident,
+  type StatusSource,
   type TokenKind,
   type UnixTime,
   type WebhookLevel,

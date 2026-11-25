@@ -13,6 +13,8 @@
 //! - [`github`] : github.com et GitHub Enterprise Server (jeton personnel ou connexion par
 //!   code), issues, pull requests et revue, GitHub Actions et journaux, Projects v2 ; API
 //!   typée ([`github::GitHubApi`]) ou connecteur du registre ([`GitHubConnector`]) ;
+//! - [`status`] : état public des hébergeurs (GitHub, Bitbucket, Azure DevOps, GitLab.com),
+//!   sans compte ni jeton ;
 //! - [`credentials`] : secrets des réglages au trousseau (`bestiaire-secrets`) et reprise d'un
 //!   jeton entre connecteurs d'un même compte (`ConnectorManifest::credentials_from`) ;
 //! - [`Error`] : erreurs codées `{ code, subject?, detail? }` ([`ErrorCode`]).
@@ -34,6 +36,7 @@ mod error;
 pub mod github;
 pub mod jira;
 pub mod markup;
+pub mod status;
 #[cfg(test)]
 mod testing;
 pub mod webhook;
