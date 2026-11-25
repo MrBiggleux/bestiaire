@@ -68,8 +68,8 @@ pub use projects::{
     ProjectLayout, ProjectOption, ProjectSummary, ProjectView, READ_PROJECT, WRITE_PROJECT,
 };
 pub use pulls::{
-    CheckRun, CheckState, CommitPullRequest, MyPullRequests, PrFilter, PullRequest, RepoFailure, RepoPullRequest,
-    RepoPullRequests, ReviewState, Reviewer, is_sha,
+    CheckRun, CheckState, CommitPullRequest, MAX_PR_OWNERS, MyPullRequests, PrFilter, PullRequest, PullRequestLists,
+    PullRequestTotals, RepoFailure, RepoPullRequest, RepoPullRequests, ReviewState, Reviewer, is_sha,
 };
 pub use refs::{GitHubRef, parse_reference, reference_from_url};
 pub use repos::{
@@ -263,6 +263,13 @@ impl GitHubConnector {
                 "PR ouvertes de plusieurs dépôts en requêtes groupées",
                 &["repos"],
                 json!({ "accountId": account, "repos": strings }),
+            ),
+            action(
+                "pull_request_lists",
+                "Listes de PR",
+                "PR ouvertes : les vôtres, à relire, assignées et celles des dépôts des propriétaires suivis (une recherche par liste, une requête)",
+                &[],
+                json!({ "accountId": account, "owners": { "type": "array", "items": text, "maxItems": MAX_PR_OWNERS } }),
             ),
             action(
                 "my_pull_requests",
@@ -776,6 +783,14 @@ impl Connector for GitHubConnector {
                 to_json(api.open_pull_requests(&account, &repos).await?)
             }
             "my_pull_requests" => to_json(api.my_pull_requests(&account).await?),
+            "pull_request_lists" => {
+                let owners: Vec<String> = input
+                    .get("owners")
+                    .and_then(Value::as_array)
+                    .map(|o| o.iter().filter_map(|v| v.as_str().map(str::to_owned)).collect())
+                    .unwrap_or_default();
+                to_json(api.pull_request_lists(&account, &owners).await?)
+            }
             "commit_pull_request" => to_json(api.commit_pull_request(&account, &repo()?, &string("sha")?).await?),
             "pull_request" => to_json(api.pull_request(&account, &repo()?, number("number")?).await?),
             "set_file_viewed" => {

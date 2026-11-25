@@ -747,6 +747,10 @@ export interface PullRequest {
   deletions: number | null;
   createdAt: UnixTime;
   updatedAt: UnixTime;
+  /** Étiquettes (couleur de GitHub, donnée du service) ; absentes des réponses d'avant. */
+  labels?: IssueLabel[];
+  /** En conflit avec la branche cible ; `null` : pas encore calculé par GitHub. */
+  conflicts?: boolean | null;
 }
 
 /** PR avec son dépôt (`propriétaire/nom`). */
@@ -765,6 +769,17 @@ export interface RepoPullRequests {
 export interface MyPullRequests {
   authored: RepoPullRequest[];
   reviewRequested: RepoPullRequest[];
+}
+
+/** Listes de PR ouvertes (`pull_request_lists`) : une recherche par liste, en une requête. */
+export interface PullRequestLists {
+  authored: RepoPullRequest[];
+  reviewRequested: RepoPullRequest[];
+  assigned: RepoPullRequest[];
+  /** PR des dépôts des propriétaires suivis (`owners`) ; vide sans propriétaire. */
+  watched: RepoPullRequest[];
+  /** Nombre total de chaque liste chez GitHub (au-delà des 50 lues). */
+  totals: { authored: number; reviewRequested: number; assigned: number; watched: number };
 }
 
 export interface CommitPullRequest {
