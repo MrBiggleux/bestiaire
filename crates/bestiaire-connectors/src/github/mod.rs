@@ -72,7 +72,10 @@ pub use pulls::{
     RepoPullRequests, ReviewState, Reviewer, is_sha,
 };
 pub use refs::{GitHubRef, parse_reference, reference_from_url};
-pub use repos::{RepoRef, Repository, RepositoryList, safe_name};
+pub use repos::{
+    MAX_OVERVIEW, OVERVIEW_LIMIT, RepoRef, Repository, RepositoryList, RepositoryOverview, RepositoryOverviewList,
+    safe_name,
+};
 pub use review::{
     DiffSide, FileViewed, NewReviewComment, PrComment, PrDetail, PrEvent, PrFile, PrThread, ReviewEvent,
     ReviewFeatures, ReviewSubmission,
@@ -176,6 +179,13 @@ impl GitHubConnector {
                 "Dépôts accessibles au compte, les plus récemment modifiés d'abord",
                 &[],
                 json!({ "accountId": account }),
+            ),
+            action(
+                "repository_overview",
+                "Vue d'ensemble des dépôts",
+                "Dépôts du compte et de ses organisations : description, langage, dernière activité, issues et PR ouvertes (GraphQL, une requête par page)",
+                &[],
+                json!({ "accountId": account, "limit": { "type": "integer", "minimum": 1, "maximum": MAX_OVERVIEW } }),
             ),
             action(
                 "repository",
@@ -725,6 +735,10 @@ impl Connector for GitHubConnector {
             "test" => to_json(api.check(&account, &self.scopes()).await?),
             "rate_limit" => to_json(api.rate_limits(&account).await?),
             "repositories" => to_json(api.repositories(&account).await?),
+            "repository_overview" => {
+                let limit = input["limit"].as_u64().map(|l| l.min(u64::from(MAX_OVERVIEW)) as u32);
+                to_json(api.repository_overview(&account, limit).await?)
+            }
             "repository" => to_json(api.repository(&account, &repo()?).await?),
             "issues" => to_json(
                 api.issues(&account, &repo()?, &whole::<IssueQuery>(&input, "query")?)

@@ -1,5 +1,6 @@
 //! Dépôts : référence `propriétaire/nom` (validée avant d'entrer dans une adresse ou une
-//! requête GraphQL), dépôts accessibles au compte, détail d'un dépôt.
+//! requête GraphQL), dépôts accessibles au compte, détail d'un dépôt, vue d'ensemble (une
+//! requête GraphQL par page de 100 dépôts, compteurs d'issues et de PR ouvertes compris).
 //!
 //! Repris de Gitsune ae9906a (`providers/github.rs` : `repos`, `remote_repo` ;
 //! `github_org.rs` : `safe_name`). Écarts : pas de compte ni d'hébergeur de Gitsune dans le
@@ -8,16 +9,21 @@
 use std::fmt;
 
 use serde::{Deserialize, Serialize};
-use serde_json::Value;
+use serde_json::{Value, json};
 
 use super::GitHubApi;
 use super::account::GitHubAccount;
 use super::http::not_found_as;
-use super::util::{UnixTime, parse_time, text};
+use super::util::{UnixTime, nodes, parse_time, text};
 use crate::{Error, ErrorCode, Result};
 
 /// Pages de 100 dépôts lues au plus (5 000 dépôts : grandes organisations comprises).
 const REPO_PAGES: usize = 50;
+/// Dépôts de la vue d'ensemble par défaut, et au plus.
+pub const OVERVIEW_LIMIT: u32 = 300;
+pub const MAX_OVERVIEW: u32 = 1000;
+/// Dépôts par requête GraphQL (le maximum de GitHub).
+const OVERVIEW_PAGE: usize = 100;
 
 /// Dépôt désigné par son propriétaire et son nom.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
@@ -123,7 +129,117 @@ pub struct RepositoryList {
     pub truncated: bool,
 }
 
+/// Dépôt de la vue d'ensemble : description, langage, dernière activité, compteurs ouverts.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RepositoryOverview {
+    pub full_name: String,
+    pub name: String,
+    pub owner: String,
+    pub description: Option<String>,
+    pub web_url: String,
+    pub private: bool,
+    pub fork: bool,
+    pub archived: bool,
+    /// Langage principal et sa couleur chez GitHub (hexadécimal sans `#`), donnée du service.
+    pub language: Option<String>,
+    pub language_color: Option<String>,
+    pub stars: u64,
+    pub open_issues: u64,
+    pub open_pull_requests: u64,
+    /// Dernier envoi et dernière modification (secondes Unix).
+    pub pushed_at: Option<UnixTime>,
+    pub updated_at: Option<UnixTime>,
+}
+
+/// Vue d'ensemble : dépôts lus (les plus récemment envoyés d'abord), total chez GitHub.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RepositoryOverviewList {
+    pub items: Vec<RepositoryOverview>,
+    pub total: u64,
+    /// Il reste des dépôts au-delà de la limite demandée.
+    pub truncated: bool,
+}
+
+pub(crate) fn parse_overview(n: &Value) -> RepositoryOverview {
+    let time = |v: &Value| Some(parse_time(v)).filter(|t| *t > 0);
+    RepositoryOverview {
+        full_name: text(&n["nameWithOwner"]).unwrap_or_default(),
+        name: text(&n["name"]).unwrap_or_default(),
+        owner: text(&n["owner"]["login"]).unwrap_or_default(),
+        description: text(&n["description"]).filter(|d| !d.trim().is_empty()),
+        web_url: text(&n["url"]).unwrap_or_default(),
+        private: n["isPrivate"].as_bool().unwrap_or(false),
+        fork: n["isFork"].as_bool().unwrap_or(false),
+        archived: n["isArchived"].as_bool().unwrap_or(false),
+        language: text(&n["primaryLanguage"]["name"]),
+        language_color: text(&n["primaryLanguage"]["color"])
+            .map(|c| c.trim_start_matches('#').to_ascii_lowercase())
+            .filter(|c| c.len() == 6 && c.bytes().all(|b| b.is_ascii_hexdigit())),
+        stars: n["stargazerCount"].as_u64().unwrap_or(0),
+        open_issues: n["issues"]["totalCount"].as_u64().unwrap_or(0),
+        open_pull_requests: n["pullRequests"]["totalCount"].as_u64().unwrap_or(0),
+        pushed_at: time(&n["pushedAt"]),
+        updated_at: time(&n["updatedAt"]),
+    }
+}
+
 impl GitHubApi {
+    /// Vue d'ensemble des dépôts du compte et de ses organisations (dont il est membre ou
+    /// collaborateur), les plus récemment envoyés d'abord : une requête GraphQL par page de 100,
+    /// compteurs d'issues et de PR ouvertes compris. `limit` : [`OVERVIEW_LIMIT`] par défaut,
+    /// [`MAX_OVERVIEW`] au plus.
+    pub async fn repository_overview(
+        &self,
+        account: &GitHubAccount,
+        limit: Option<u32>,
+    ) -> Result<RepositoryOverviewList> {
+        let limit = limit.unwrap_or(OVERVIEW_LIMIT).clamp(1, MAX_OVERVIEW) as usize;
+        let mut list = RepositoryOverviewList::default();
+        let mut after: Option<String> = None;
+        loop {
+            let first = (limit - list.items.len()).min(OVERVIEW_PAGE);
+            let gql = format!(
+                "query($after: String) {{
+                  viewer {{
+                    repositories(first: {first}, after: $after,
+                      ownerAffiliations: [OWNER, COLLABORATOR, ORGANIZATION_MEMBER],
+                      orderBy: {{field: PUSHED_AT, direction: DESC}}) {{
+                      totalCount
+                      pageInfo {{ hasNextPage endCursor }}
+                      nodes {{
+                        nameWithOwner name owner {{ login }} description url
+                        isPrivate isFork isArchived stargazerCount pushedAt updatedAt
+                        primaryLanguage {{ name color }}
+                        issues(states: OPEN) {{ totalCount }}
+                        pullRequests(states: OPEN) {{ totalCount }}
+                      }}
+                    }}
+                  }}
+                }}"
+            );
+            let data = self
+                .graphql_data(account, &gql, json!({ "after": after }), None)
+                .await?;
+            let repositories = &data["viewer"]["repositories"];
+            list.total = repositories["totalCount"].as_u64().unwrap_or(0);
+            list.items.extend(
+                nodes(repositories)
+                    .map(parse_overview)
+                    .filter(|r| !r.full_name.is_empty()),
+            );
+            after = text(&repositories["pageInfo"]["endCursor"]);
+            let more = repositories["pageInfo"]["hasNextPage"].as_bool() == Some(true) && after.is_some();
+            if !more || list.items.len() >= limit {
+                list.truncated = more;
+                break;
+            }
+        }
+        list.items.truncate(limit);
+        Ok(list)
+    }
+
     /// Dépôts accessibles au compte (les siens, ceux de ses organisations), les plus
     /// récemment modifiés d'abord, par pages de 100 lues en parallèle.
     pub async fn repositories(&self, account: &GitHubAccount) -> Result<RepositoryList> {
@@ -158,5 +274,24 @@ mod tests {
         for bad in ["bestiaire", "a/b/c", "a/..", "../b", "a/b\") { x }", "a/", "/b"] {
             assert!(RepoRef::parse(bad).is_err(), "{bad}");
         }
+    }
+
+    #[test]
+    fn vue_d_ensemble_d_un_depot() {
+        let repo = parse_overview(&serde_json::json!({
+            "nameWithOwner": "acme/api", "name": "api", "owner": { "login": "acme" },
+            "description": "  ", "url": "https://github.com/acme/api",
+            "isPrivate": true, "isFork": false, "isArchived": false, "stargazerCount": 12,
+            "pushedAt": "2026-11-20T10:00:00Z", "updatedAt": null,
+            "primaryLanguage": { "name": "Rust", "color": "#DEA584" },
+            "issues": { "totalCount": 7 }, "pullRequests": { "totalCount": 2 }
+        }));
+        assert_eq!(repo.full_name, "acme/api");
+        assert_eq!(repo.description, None);
+        assert_eq!(repo.language_color.as_deref(), Some("dea584"));
+        assert_eq!((repo.open_issues, repo.open_pull_requests, repo.stars), (7, 2, 12));
+        assert!(repo.pushed_at.is_some() && repo.updated_at.is_none());
+        let odd = parse_overview(&serde_json::json!({ "nameWithOwner": "a/b", "primaryLanguage": { "color": "red" } }));
+        assert_eq!(odd.language_color, None);
     }
 }
