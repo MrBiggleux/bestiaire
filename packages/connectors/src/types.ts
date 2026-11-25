@@ -636,7 +636,13 @@ export interface IssueQuery {
   labels?: string[];
   assignedToMe?: boolean;
   createdByMe?: boolean;
+  /** Personne assignée (identifiant GitHub). */
+  assignee?: string | null;
+  /** Jalon (titre). */
+  milestone?: string | null;
   search?: string;
+  /** Résultats voulus : 50 par défaut, 1 000 au plus (`MAX_SEARCH`), par pages de 100. */
+  limit?: number;
 }
 
 export interface IssueList {

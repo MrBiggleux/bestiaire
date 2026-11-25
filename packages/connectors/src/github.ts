@@ -196,3 +196,6 @@ export function gitHubReferenceUrl(
       return `${base}/actions/runs/${ref.runId}${ref.jobId ? `/job/${ref.jobId}` : ''}`;
   }
 }
+
+/** Plafond de la recherche d'issues de GitHub (`github::MAX_SEARCH` du crate). */
+export const MAX_ISSUE_SEARCH = 1000;

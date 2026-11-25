@@ -299,7 +299,8 @@ génération, position)`), chacun borné (`set_max_bytes`, 32 Mio par défaut : 
     - pagination : en-tête `Link` (pages lues par vagues parallèles quand `rel="last"` est
       connu, sinon liens `next` suivis, jamais vers un autre hôte), curseurs GraphQL ;
       GraphQL : lectures reprises, mutations jamais, données partielles par alias ;
-    - fonctions : dépôts ; issues (recherche, détail avec PR liées et projets, titres de
+    - fonctions : dépôts ; issues (recherche par état, étiquettes, personne assignée, jalon et
+      texte : 50 par défaut, 1 000 au plus par pages de 100 à curseur, `limit` ; détail avec PR liées et projets, titres de
       plusieurs numéros en une requête à alias, création, modification, commentaire) ; PR
       (liste avec revues et vérifications en une requête, PR ouvertes de plusieurs dépôts
       par lots à alias, « mes PR », PR d'un commit) ; revue (détail GraphQL + fichiers REST en

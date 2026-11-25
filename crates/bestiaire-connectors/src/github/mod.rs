@@ -58,7 +58,7 @@ pub use device::{AccessToken, DeviceCode, DevicePoll};
 pub use http::{API_VERSION, GitHubApi, Graphql, GraphqlError, RateLimit, graphql_error, parse_link, required_scope};
 pub use issues::{
     Issue, IssueComment, IssueDetail, IssueLabel, IssueList, IssueMeta, IssueQuery, IssueState, IssueStateReason,
-    IssueTitle, IssueUpdate, IssueUser, LinkedPullRequest, MAX_TITLES, NewIssue,
+    IssueTitle, IssueUpdate, IssueUser, LinkedPullRequest, MAX_SEARCH, MAX_TITLES, NewIssue, SEARCH_LIMIT,
 };
 pub use projects::{
     IssueProjectItem, ProjectBoard, ProjectField, ProjectFieldKind, ProjectItem, ProjectItemKind, ProjectItemMove,
@@ -190,9 +190,9 @@ impl GitHubConnector {
             action(
                 "issues",
                 "Issues",
-                "Issues d'un dépôt (50 plus récentes) selon l'état, les étiquettes, « assignées à moi », un texte",
+                "Issues d'un dépôt (les 50 plus récentes, 1 000 au plus avec limit) selon l'état, les étiquettes, la personne assignée, le jalon, un texte",
                 &["repo"],
-                json!({ "accountId": account, "repo": repo, "state": { "enum": ["open", "closed", "all"] }, "labels": strings, "assignedToMe": { "type": "boolean" }, "createdByMe": { "type": "boolean" }, "search": text }),
+                json!({ "accountId": account, "repo": repo, "state": { "enum": ["open", "closed", "all"] }, "labels": strings, "assignedToMe": { "type": "boolean" }, "createdByMe": { "type": "boolean" }, "assignee": text, "milestone": text, "search": text, "limit": { "type": "integer", "minimum": 1, "maximum": MAX_SEARCH } }),
             ),
             action(
                 "issue",

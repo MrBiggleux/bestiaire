@@ -445,6 +445,69 @@ async fn rate_limits_wait_for_retry_after_or_stop() {
 }
 
 #[tokio::test]
+async fn issue_search_pages_by_cursor_up_to_the_limit() {
+    let node = |n: u64| {
+        json!({ "id": format!("I_{n}"), "number": n, "title": format!("Issue {n}"), "state": "OPEN",
+                "url": format!("https://github.com/acme/api/issues/{n}"), "createdAt": "2026-10-01T10:00:00Z",
+                "updatedAt": "2026-10-02T10:00:00Z", "labels": { "nodes": [] }, "assignees": { "nodes": [] },
+                "comments": { "totalCount": 0 } })
+    };
+    let page = |from: u64, count: u64, next: bool, cursor: &str| {
+        Reply::value(
+            200,
+            json!({ "data": {
+                "viewer": { "login": "camille" },
+                "search": {
+                    "issueCount": 1432,
+                    "pageInfo": { "hasNextPage": next, "endCursor": cursor },
+                    "nodes": (from..from + count).map(node).collect::<Vec<_>>()
+                }
+            } }),
+        )
+    };
+    let (base, seen) = serve_replies(vec![(
+        "POST /api/graphql*search(type: ISSUE",
+        vec![
+            page(1, 100, true, "c1"),
+            page(101, 100, true, "c2"),
+            page(201, 100, true, "c3"),
+        ],
+    )])
+    .await;
+    let q = IssueQuery {
+        limit: Some(250),
+        assignee: Some("zoe".into()),
+        ..Default::default()
+    };
+    let list = api().issues(&account(&base), &repo(), &q).await.unwrap();
+    // Trois pages (100 + 100 + 50), coupées à la limite ; le total reste celui de GitHub.
+    assert_eq!(list.items.len(), 250);
+    assert_eq!((list.items[0].number, list.items[249].number), (1, 250));
+    assert_eq!(list.total, 1432);
+    assert_eq!(list.viewer.as_deref(), Some("camille"));
+    let sent = requests(&seen);
+    assert_eq!(sent.len(), 3);
+    assert!(sent[0].contains("first: 100") && sent[0].contains(r#""after":null"#));
+    assert!(sent[1].contains(r#""after":"c1""#));
+    assert!(sent[2].contains("first: 50") && sent[2].contains(r#""after":"c2""#));
+    assert!(sent[0].contains("assignee:zoe"));
+
+    // Sans limite : une seule page de 50, comme avant.
+    let (base, seen) = serve_replies(vec![(
+        "POST /api/graphql*search(type: ISSUE",
+        vec![page(1, 50, true, "c1")],
+    )])
+    .await;
+    let list = api()
+        .issues(&account(&base), &repo(), &IssueQuery::default())
+        .await
+        .unwrap();
+    assert_eq!(list.items.len(), 50);
+    assert_eq!(requests(&seen).len(), 1);
+    assert!(requests(&seen)[0].contains("first: 50"));
+}
+
+#[tokio::test]
 async fn graphql_reads_are_retried_mutations_are_not() {
     let (base, seen) = serve_replies(vec![
         (
