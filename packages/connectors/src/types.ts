@@ -564,6 +564,33 @@ export interface RepositoryList {
   truncated: boolean;
 }
 
+/** Dépôt de la vue d'ensemble (`repository_overview`) : compteurs ouverts et dernière activité. */
+export interface RepositoryOverview {
+  fullName: string;
+  name: string;
+  owner: string;
+  description: string | null;
+  webUrl: string;
+  private: boolean;
+  fork: boolean;
+  archived: boolean;
+  language: string | null;
+  /** Couleur du langage chez GitHub (hexadécimal sans `#`), donnée du service. */
+  languageColor: string | null;
+  stars: number;
+  openIssues: number;
+  openPullRequests: number;
+  /** Secondes Unix. */
+  pushedAt: number | null;
+  updatedAt: number | null;
+}
+
+export interface RepositoryOverviewList {
+  items: RepositoryOverview[];
+  total: number;
+  truncated: boolean;
+}
+
 /** État à lister : PR et issues. */
 export type PrFilter = 'open' | 'closed' | 'all';
 
