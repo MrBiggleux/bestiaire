@@ -1,10 +1,13 @@
-//! GitHub Projects v2 (GraphQL seulement) : projets d'un dépôt et de son propriétaire,
-//! tableau d'un projet (champs, éléments par pages de 100 suivies par curseur), déplacement
-//! d'un élément dans une colonne, ajout d'une issue ou d'une PR, création d'un projet.
+//! GitHub Projects v2 (GraphQL seulement) : projets d'un dépôt et de son propriétaire, projets
+//! du compte et de ses organisations, tableau d'un projet (champs, vues enregistrées, éléments
+//! par pages de 100 suivies par curseur), déplacement d'un élément dans une colonne (champ à
+//! choix unique ou itération), ajout d'une issue ou d'une PR, création d'un projet.
 //! Portées : `read:project` pour lire, `project` pour modifier.
 //!
 //! Repris de Gitsune ae9906a (`providers/issues.rs` : types ; `github_issues.rs` : projets).
 //! Écarts : sans les champs d'Azure DevOps, erreurs codées du kit.
+
+use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -23,6 +26,8 @@ pub const READ_PROJECT: &str = "read:project";
 pub const WRITE_PROJECT: &str = "project";
 /// Pages d'éléments lues au plus (500 éléments).
 const MAX_PROJECT_PAGES: usize = 5;
+/// Organisations du compte dont les projets sont lus, en une seule requête.
+const MAX_ORGANIZATIONS: usize = 30;
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
@@ -99,6 +104,36 @@ pub struct ProjectItem {
     pub status: Option<String>,
     /// Itération (titre), si le projet a un champ « Itération ».
     pub iteration: Option<String>,
+    /// Valeur de chaque champ à choix unique ou itération : identifiant du champ → option ou
+    /// itération. De quoi faire des colonnes avec n'importe lequel de ces champs.
+    #[serde(default)]
+    pub values: BTreeMap<String, String>,
+}
+
+/// Disposition d'une vue enregistrée du projet.
+#[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "kebab-case")]
+pub enum ProjectLayout {
+    Board,
+    #[default]
+    Table,
+    Roadmap,
+}
+
+/// Vue enregistrée d'un projet (onglet du projet sur GitHub).
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct ProjectView {
+    pub id: String,
+    pub number: u64,
+    pub name: String,
+    pub layout: ProjectLayout,
+    /// Champ des colonnes d'un tableau (`verticalGroupByFields`).
+    pub column_field: Option<String>,
+    /// Champ de regroupement des lignes (`groupByFields`).
+    pub group_field: Option<String>,
+    /// Filtre saisi sur GitHub (`status:Todo label:bug`…), tel quel.
+    pub filter: Option<String>,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
@@ -109,6 +144,9 @@ pub struct ProjectBoard {
     pub status_field: Option<ProjectField>,
     pub fields: Vec<ProjectField>,
     pub items: Vec<ProjectItem>,
+    /// Vues enregistrées, dans l'ordre du projet.
+    #[serde(default)]
+    pub views: Vec<ProjectView>,
     /// Le projet a plus d'éléments que ceux chargés.
     pub truncated: bool,
 }
@@ -125,7 +163,8 @@ pub struct IssueProjectItem {
     pub status: Option<String>,
 }
 
-/// Déplacement d'un élément : nouvelle option du champ (`None` : retirer la valeur).
+/// Déplacement d'un élément : nouvelle option d'un champ à choix unique, ou nouvelle itération
+/// d'un champ « Itération » ; ni l'une ni l'autre : retirer la valeur.
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct ProjectItemMove {
@@ -134,6 +173,8 @@ pub struct ProjectItemMove {
     pub field_id: String,
     #[serde(default)]
     pub option_id: Option<String>,
+    #[serde(default)]
+    pub iteration_id: Option<String>,
 }
 
 /* ── Conversion ───────────────────────────────────────────────────────────── */
@@ -254,15 +295,26 @@ pub(crate) fn parse_item(n: &Value, status_field: Option<&str>) -> ProjectItem {
     };
     let mut status = None;
     let mut iteration = None;
+    let mut values = BTreeMap::new();
     for value in nodes(&n["fieldValues"]) {
+        let field = text(&value["field"]["id"]);
         match value["__typename"].as_str() {
-            Some("ProjectV2ItemFieldSingleSelectValue")
-                if status_field.is_some() && value["field"]["id"].as_str() == status_field =>
-            {
-                status = text(&value["optionId"]);
+            Some("ProjectV2ItemFieldSingleSelectValue") => {
+                let option = text(&value["optionId"]);
+                if status_field.is_some() && field.as_deref() == status_field {
+                    status.clone_from(&option);
+                }
+                if let (Some(field), Some(option)) = (field, option) {
+                    values.insert(field, option);
+                }
             }
-            Some("ProjectV2ItemFieldIterationValue") if iteration.is_none() => {
-                iteration = text(&value["title"]);
+            Some("ProjectV2ItemFieldIterationValue") => {
+                if iteration.is_none() {
+                    iteration = text(&value["title"]);
+                }
+                if let (Some(field), Some(id)) = (field, text(&value["iterationId"])) {
+                    values.insert(field, id);
+                }
             }
             _ => {}
         }
@@ -280,7 +332,46 @@ pub(crate) fn parse_item(n: &Value, status_field: Option<&str>) -> ProjectItem {
         assignees: nodes(&content["assignees"]).filter_map(user).collect(),
         status,
         iteration,
+        values,
     }
+}
+
+/// Vues enregistrées d'un projet.
+pub(crate) fn parse_views(views: &Value) -> Vec<ProjectView> {
+    let first = |v: &Value| nodes(v).find_map(|f| text(&f["id"]));
+    nodes(views)
+        .filter_map(|n| {
+            Some(ProjectView {
+                id: text(&n["id"])?,
+                number: n["number"].as_u64().unwrap_or(0),
+                name: text(&n["name"]).unwrap_or_default(),
+                layout: match n["layout"].as_str() {
+                    Some("BOARD_LAYOUT") => ProjectLayout::Board,
+                    Some("ROADMAP_LAYOUT") => ProjectLayout::Roadmap,
+                    _ => ProjectLayout::Table,
+                },
+                column_field: first(&n["verticalGroupByFields"]),
+                group_field: first(&n["groupByFields"]),
+                filter: text(&n["filter"]).filter(|f| !f.trim().is_empty()),
+            })
+        })
+        .collect()
+}
+
+/// Projets du compte, puis ceux de ses organisations (sans doublon) ; ouverts d'abord.
+pub(crate) fn parse_account_projects(viewer: &Value) -> Vec<ProjectSummary> {
+    let mut out: Vec<ProjectSummary> = nodes(&viewer["projectsV2"]).map(|n| parse_project(n, false)).collect();
+    for organization in nodes(&viewer["organizations"]) {
+        for n in nodes(&organization["projectsV2"]) {
+            let project = parse_project(n, false);
+            if !out.iter().any(|p| p.id == project.id) {
+                out.push(project);
+            }
+        }
+    }
+    out.retain(|p| !p.id.is_empty());
+    out.sort_by_key(|p| p.closed);
+    out
 }
 
 const BOARD_QUERY: &str = r#"
@@ -296,6 +387,13 @@ query($id: ID!, $after: String) {
           ... on ProjectV2IterationField { configuration { iterations { id title } completedIterations { id title } } }
         }
       }
+      views(first: 20) {
+        nodes {
+          id number name layout filter
+          verticalGroupByFields(first: 1) { nodes { ... on ProjectV2FieldCommon { id } } }
+          groupByFields(first: 1) { nodes { ... on ProjectV2FieldCommon { id } } }
+        }
+      }
       items(first: 100, after: $after) {
         pageInfo { hasNextPage endCursor }
         nodes {
@@ -304,7 +402,7 @@ query($id: ID!, $after: String) {
             nodes {
               __typename
               ... on ProjectV2ItemFieldSingleSelectValue { optionId field { ... on ProjectV2FieldCommon { id } } }
-              ... on ProjectV2ItemFieldIterationValue { title field { ... on ProjectV2FieldCommon { id } } }
+              ... on ProjectV2ItemFieldIterationValue { title iterationId field { ... on ProjectV2FieldCommon { id } } }
             }
           }
           content {
@@ -353,6 +451,22 @@ impl GitHubApi {
         Ok(parse_projects(&data["repository"]))
     }
 
+    /// Projets du compte (personnels) et de ses organisations, en une requête.
+    pub async fn account_projects(&self, account: &GitHubAccount) -> Result<Vec<ProjectSummary>> {
+        let list =
+            "projectsV2(first: 50, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { ...ProjectFields } }";
+        let gql = format!(
+            "query {{
+              viewer {{
+                {list}
+                organizations(first: {MAX_ORGANIZATIONS}) {{ nodes {{ login {list} }} }}
+              }}
+            }}{PROJECT_FIELDS}"
+        );
+        let data = self.graphql_data(account, &gql, json!({}), Some(READ_PROJECT)).await?;
+        Ok(parse_account_projects(&data["viewer"]))
+    }
+
     /// Tableau d'un projet : champs, champ des colonnes et éléments non archivés (pages de
     /// 100 suivies par curseur, 500 au plus).
     pub async fn project_board(&self, account: &GitHubAccount, project_id: &str) -> Result<ProjectBoard> {
@@ -370,6 +484,7 @@ impl GitHubApi {
                 board.project = parse_project(node, false);
                 board.fields = nodes(&node["fields"]).filter_map(parse_field).collect();
                 board.status_field = status_field(&board.fields);
+                board.views = parse_views(&node["views"]);
             }
             let status = board.status_field.as_ref().map(|f| f.id.as_str());
             board.items.extend(
@@ -389,14 +504,20 @@ impl GitHubApi {
 
     /// Change la colonne d'un élément (option du champ), ou retire sa valeur.
     pub async fn move_project_item(&self, account: &GitHubAccount, target: &ProjectItemMove) -> Result<()> {
-        let (gql, variables) = match &target.option_id {
-            Some(option) => (
+        let (gql, variables) = match (&target.option_id, &target.iteration_id) {
+            (_, Some(iteration)) => (
+                r#"mutation($project: ID!, $item: ID!, $field: ID!, $iteration: String!) {
+  updateProjectV2ItemFieldValue(input: {projectId: $project, itemId: $item, fieldId: $field, value: {iterationId: $iteration}}) { projectV2Item { id } }
+}"#,
+                json!({ "project": target.project_id, "item": target.item_id, "field": target.field_id, "iteration": iteration }),
+            ),
+            (Some(option), None) => (
                 r#"mutation($project: ID!, $item: ID!, $field: ID!, $option: String!) {
   updateProjectV2ItemFieldValue(input: {projectId: $project, itemId: $item, fieldId: $field, value: {singleSelectOptionId: $option}}) { projectV2Item { id } }
 }"#,
                 json!({ "project": target.project_id, "item": target.item_id, "field": target.field_id, "option": option }),
             ),
-            None => (
+            (None, None) => (
                 r#"mutation($project: ID!, $item: ID!, $field: ID!) {
   clearProjectV2ItemFieldValue(input: {projectId: $project, itemId: $item, fieldId: $field}) { projectV2Item { id } }
 }"#,
@@ -497,7 +618,7 @@ mod tests {
                 "fieldValues": { "nodes": [
                     { "__typename": "ProjectV2ItemFieldSingleSelectValue", "optionId": "o1", "field": { "id": "F1" } },
                     { "__typename": "ProjectV2ItemFieldSingleSelectValue", "optionId": "s1", "field": { "id": "F2" } },
-                    { "__typename": "ProjectV2ItemFieldIterationValue", "title": "Sprint 2", "field": { "id": "F3" } }
+                    { "__typename": "ProjectV2ItemFieldIterationValue", "title": "Sprint 2", "iterationId": "i2", "field": { "id": "F3" } }
                 ] },
                 "content": { "__typename": "PullRequest", "id": "PR_1", "number": 4, "title": "x",
                              "prState": "OPEN", "isDraft": true, "repository": { "nameWithOwner": "o/r" } }
@@ -509,8 +630,51 @@ mod tests {
         assert_eq!(item.status.as_deref(), Some("s1"));
         assert_eq!(item.iteration.as_deref(), Some("Sprint 2"));
         assert_eq!(
+            item.values,
+            BTreeMap::from([
+                ("F1".into(), "o1".into()),
+                ("F2".into(), "s1".into()),
+                ("F3".into(), "i2".into())
+            ])
+        );
+        assert_eq!(
             parse_item(&json!({ "id": "I2", "content": null }), None).kind,
             ProjectItemKind::Redacted
         );
+    }
+
+    #[test]
+    fn vues_enregistrees() {
+        let views = parse_views(&json!({ "nodes": [
+            { "id": "V1", "number": 1, "name": "Tableau", "layout": "BOARD_LAYOUT", "filter": "",
+              "verticalGroupByFields": { "nodes": [{ "id": "F2" }] }, "groupByFields": { "nodes": [] } },
+            { "id": "V2", "number": 2, "name": "Par sprint", "layout": "TABLE_LAYOUT", "filter": "label:bug",
+              "groupByFields": { "nodes": [{ "id": "F3" }] } },
+            { "number": 3, "name": "sans id" }
+        ] }));
+        assert_eq!(views.len(), 2);
+        assert_eq!(views[0].layout, ProjectLayout::Board);
+        assert_eq!(views[0].column_field.as_deref(), Some("F2"));
+        assert_eq!(views[0].filter, None);
+        assert_eq!(views[1].group_field.as_deref(), Some("F3"));
+        assert_eq!(views[1].filter.as_deref(), Some("label:bug"));
+    }
+
+    #[test]
+    fn projets_du_compte_et_des_organisations() {
+        let viewer = json!({
+            "projectsV2": { "nodes": [{ "id": "P1", "title": "Perso", "closed": true }] },
+            "organizations": { "nodes": [
+                { "login": "acme", "projectsV2": { "nodes": [
+                    { "id": "P2", "title": "Feuille de route", "closed": false, "owner": { "login": "acme" } },
+                    { "id": "P1", "title": "Perso", "closed": true }
+                ] } },
+                { "login": "vide", "projectsV2": null }
+            ] }
+        });
+        let projects = parse_account_projects(&viewer);
+        let ids: Vec<&str> = projects.iter().map(|p| p.id.as_str()).collect();
+        assert_eq!(ids, ["P2", "P1"]);
+        assert_eq!(projects[0].owner, "acme");
     }
 }

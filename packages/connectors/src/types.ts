@@ -974,6 +974,22 @@ export interface ProjectItem {
   /** Option du champ des colonnes. */
   status: string | null;
   iteration: string | null;
+  /** Champ à choix unique ou itération → option ou itération de l'élément. */
+  values: Record<string, string>;
+}
+
+/** Vue enregistrée d'un projet (onglet du projet sur GitHub). */
+export interface ProjectView {
+  id: string;
+  number: number;
+  name: string;
+  layout: 'board' | 'table' | 'roadmap';
+  /** Champ des colonnes d'un tableau. */
+  columnField: string | null;
+  /** Champ de regroupement des lignes. */
+  groupField: string | null;
+  /** Filtre saisi sur GitHub, tel quel. */
+  filter: string | null;
 }
 
 export interface ProjectBoard {
@@ -981,6 +997,8 @@ export interface ProjectBoard {
   statusField: ProjectField | null;
   fields: ProjectField[];
   items: ProjectItem[];
+  /** Vues enregistrées, dans l'ordre du projet. */
+  views: ProjectView[];
   truncated: boolean;
 }
 
@@ -988,8 +1006,10 @@ export interface ProjectItemMove {
   projectId: string;
   itemId: string;
   fieldId: string;
-  /** `null` : retirer la valeur. */
+  /** Option d'un champ à choix unique ; ni option ni itération : retirer la valeur. */
   optionId?: string | null;
+  /** Itération d'un champ « Itération ». */
+  iterationId?: string | null;
 }
 
 /** Référence GitHub, comme `bestiaire_connectors::github::GitHubRef`. */
