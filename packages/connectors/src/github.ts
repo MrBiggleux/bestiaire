@@ -200,5 +200,8 @@ export function gitHubReferenceUrl(
 /** Plafond de la recherche d'issues de GitHub (`github::MAX_SEARCH` du crate). */
 export const MAX_ISSUE_SEARCH = 1000;
 
+/** Propriétaires des « dépôts suivis » d'une recherche de PR (`MAX_PR_OWNERS` du kit). */
+export const MAX_PR_OWNERS = 5;
+
 /** Dépôts lus au plus par la vue d'ensemble (`repository_overview`, `MAX_OVERVIEW` du kit). */
 export const MAX_REPOSITORY_OVERVIEW = 1000;

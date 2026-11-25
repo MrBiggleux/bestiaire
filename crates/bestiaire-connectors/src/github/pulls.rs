@@ -1,7 +1,8 @@
 //! Pull requests : liste d'un dépôt avec revues et vérifications (une requête GraphQL),
 //! PR ouvertes de plusieurs dépôts (une requête par lot de dépôts, un alias chacun), « mes
-//! PR » (deux recherches dans une requête) et PR d'où vient un commit. Jamais une requête
-//! par PR ni par dépôt.
+//! PR » (deux recherches dans une requête), listes de PR ouvertes (les miennes, à relire,
+//! assignées, des dépôts suivis : une recherche par liste, toutes dans une requête) et PR d'où
+//! vient un commit. Jamais une requête par PR ni par dépôt.
 //!
 //! Repris de Gitsune ae9906a (`providers/mod.rs` : types ; `github.rs` : `PR_QUERY`,
 //! `parse_pull_request` ; `github_org.rs` : `PR_FIELDS`, `batch_query` ; `my_prs.rs` ;
@@ -15,8 +16,8 @@ use serde_json::{Value, json};
 use super::GitHubApi;
 use super::account::GitHubAccount;
 use super::http::{Graphql, graphql_error};
-use super::issues::pr_state;
-use super::repos::RepoRef;
+use super::issues::{IssueLabel, label, pr_state};
+use super::repos::{RepoRef, safe_name};
 use super::util::{UnixTime, nodes, parse_time, text};
 use crate::error::err;
 use crate::{Error, Result};
@@ -120,6 +121,12 @@ pub struct PullRequest {
     pub deletions: Option<u64>,
     pub created_at: UnixTime,
     pub updated_at: UnixTime,
+    /// Étiquettes (couleur de GitHub, donnée du service).
+    #[serde(default)]
+    pub labels: Vec<IssueLabel>,
+    /// En conflit avec la branche cible ; `None` : GitHub ne l'a pas encore calculé.
+    #[serde(default)]
+    pub conflicts: Option<bool>,
 }
 
 /// Pull request avec le dépôt où elle se trouve (`propriétaire/nom`).
@@ -153,6 +160,47 @@ pub struct RepoPullRequests {
 pub struct MyPullRequests {
     pub authored: Vec<RepoPullRequest>,
     pub review_requested: Vec<RepoPullRequest>,
+}
+
+/// Propriétaires des « dépôts suivis » lus au plus (qualificatifs `user:` d'une recherche).
+pub const MAX_PR_OWNERS: usize = 5;
+
+/// Listes de PR ouvertes de l'utilisateur, lues par une recherche chacune, en une requête.
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct PullRequestLists {
+    /// Ouvertes par l'utilisateur (`author:@me`).
+    pub authored: Vec<RepoPullRequest>,
+    /// Relecture demandée (`review-requested:@me`).
+    pub review_requested: Vec<RepoPullRequest>,
+    /// Assignées (`assignee:@me`).
+    pub assigned: Vec<RepoPullRequest>,
+    /// Ouvertes dans les dépôts des propriétaires suivis (`user:…`) ; vide sans propriétaire.
+    pub watched: Vec<RepoPullRequest>,
+    /// Nombre total de chaque liste chez GitHub (au-delà des 50 lues).
+    pub totals: PullRequestTotals,
+}
+
+#[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct PullRequestTotals {
+    pub authored: u64,
+    pub review_requested: u64,
+    pub assigned: u64,
+    pub watched: u64,
+}
+
+/// Requête de recherche des « dépôts suivis » : PR ouvertes chez ces propriétaires (validés).
+pub(crate) fn watched_query(owners: &[String]) -> Option<String> {
+    let owners: Vec<&String> = owners.iter().filter(|o| safe_name(o)).take(MAX_PR_OWNERS).collect();
+    if owners.is_empty() {
+        return None;
+    }
+    let users: Vec<String> = owners.iter().map(|o| format!("user:{o}")).collect();
+    Some(format!(
+        "is:pr is:open archived:false {} sort:updated-desc",
+        users.join(" ")
+    ))
 }
 
 /// Pull request d'où vient un commit (blame, historique d'un fichier).
@@ -200,8 +248,9 @@ query($owner: String!, $name: String!, $states: [PullRequestState!], $first: Int
 /// détail).
 pub(crate) const PR_FIELDS: &str = r#"
   id number title url isDraft state createdAt updatedAt additions deletions
-  headRefName baseRefName reviewDecision
+  headRefName baseRefName reviewDecision mergeable
   author { login avatarUrl }
+  labels(first: 10) { nodes { name color description } }
   comments { totalCount }
   latestReviews(first: 10) { nodes { state author { login avatarUrl } } }
   reviewRequests(first: 10) {
@@ -301,6 +350,12 @@ pub fn parse_pull_request(n: &Value) -> PullRequest {
         deletions: n["deletions"].as_u64(),
         created_at: parse_time(&n["createdAt"]),
         updated_at: parse_time(&n["updatedAt"]),
+        labels: nodes(&n["labels"]).map(label).collect(),
+        conflicts: match n["mergeable"].as_str() {
+            Some("CONFLICTING") => Some(true),
+            Some("MERGEABLE") => Some(false),
+            _ => None,
+        },
     }
 }
 
@@ -403,6 +458,54 @@ impl GitHubApi {
         Ok(MyPullRequests {
             authored: search_list(&data["mine"]),
             review_requested: search_list(&data["review"]),
+        })
+    }
+
+    /// Listes de PR ouvertes : les miennes, à relire, assignées et celles des dépôts des
+    /// propriétaires suivis (`owners`, [`MAX_PR_OWNERS`] au plus). Une recherche par liste,
+    /// toutes dans une seule requête GraphQL ; jamais une requête par PR.
+    pub async fn pull_request_lists(&self, account: &GitHubAccount, owners: &[String]) -> Result<PullRequestLists> {
+        let watched = watched_query(owners);
+        let search = |alias: &str, var: &str| {
+            format!(
+                "{alias}: search(query: ${var}, type: ISSUE, first: {LIMIT}) {{
+    issueCount
+    nodes {{ ... on PullRequest {{ repository {{ nameWithOwner }} {PR_FIELDS} }} }}
+  }}"
+            )
+        };
+        let mut parts = vec![
+            search("mine", "mine"),
+            search("review", "review"),
+            search("assigned", "assigned"),
+        ];
+        let mut params = vec!["$mine: String!", "$review: String!", "$assigned: String!"];
+        if watched.is_some() {
+            parts.push(search("watched", "watched"));
+            params.push("$watched: String!");
+        }
+        let query = format!("query({}) {{\n  {}\n}}", params.join(", "), parts.join("\n  "));
+        let mut variables = json!({
+            "mine": "is:pr is:open author:@me archived:false sort:updated-desc",
+            "review": "is:pr is:open review-requested:@me archived:false sort:updated-desc",
+            "assigned": "is:pr is:open assignee:@me archived:false sort:updated-desc",
+        });
+        if let Some(watched) = &watched {
+            variables["watched"] = json!(watched);
+        }
+        let data = self.graphql_data(account, &query, variables, None).await?;
+        let count = |alias: &str| data[alias]["issueCount"].as_u64().unwrap_or(0);
+        Ok(PullRequestLists {
+            authored: search_list(&data["mine"]),
+            review_requested: search_list(&data["review"]),
+            assigned: search_list(&data["assigned"]),
+            watched: search_list(&data["watched"]),
+            totals: PullRequestTotals {
+                authored: count("mine"),
+                review_requested: count("review"),
+                assigned: count("assigned"),
+                watched: count("watched"),
+            },
         })
     }
 
@@ -532,5 +635,27 @@ mod tests {
         assert!(is_sha(&"a".repeat(40)));
         assert!(!is_sha("ae990"));
         assert!(!is_sha("ae9906g"));
+    }
+
+    #[test]
+    fn listes_de_pr_etiquettes_et_conflits() {
+        assert_eq!(watched_query(&[]), None);
+        assert_eq!(
+            watched_query(&["acme".into(), "x y".into(), "moi".into()]).as_deref(),
+            Some("is:pr is:open archived:false user:acme user:moi sort:updated-desc")
+        );
+        let many: Vec<String> = (0..8).map(|i| format!("o{i}")).collect();
+        assert_eq!(watched_query(&many).unwrap().matches("user:").count(), MAX_PR_OWNERS);
+        let pr = parse_pull_request(&json!({
+            "number": 3, "mergeable": "CONFLICTING",
+            "labels": { "nodes": [{ "name": "bug", "color": "d73a4a", "description": null }] }
+        }));
+        assert_eq!(pr.conflicts, Some(true));
+        assert_eq!(pr.labels[0].name, "bug");
+        assert_eq!(parse_pull_request(&json!({ "mergeable": "UNKNOWN" })).conflicts, None);
+        assert_eq!(
+            parse_pull_request(&json!({ "mergeable": "MERGEABLE" })).conflicts,
+            Some(false)
+        );
     }
 }
