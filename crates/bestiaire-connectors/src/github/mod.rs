@@ -39,6 +39,7 @@ mod repos;
 mod review;
 pub mod scopes;
 mod security;
+mod stats;
 mod util;
 
 use std::collections::HashMap;
@@ -86,6 +87,10 @@ pub use security::{
     CodeScanningAlert, CodeScanningAlertList, DependencyChange, DependencyReview, DependencyVulnerability,
     DismissReason, MAX_ALERT_PAGES, SarifReceipt, SarifStatus, SarifUpload, SecurityAlert, SecurityAlertList,
     encode_sarif, parse_code_scanning_alert, parse_dependency_change, parse_instance,
+};
+pub use stats::{
+    ContributionCounts, ContributorStats, ContributorSummary, MAX_STATS_CONTRIBUTORS, MAX_STATS_WEEKS, STATS_WEEKS,
+    WeekActivity,
 };
 pub use util::UnixTime;
 
@@ -186,6 +191,13 @@ impl GitHubConnector {
                 "Dépôts du compte et de ses organisations : description, langage, dernière activité, issues et PR ouvertes (GraphQL, une requête par page)",
                 &[],
                 json!({ "accountId": account, "limit": { "type": "integer", "minimum": 1, "maximum": MAX_OVERVIEW } }),
+            ),
+            action(
+                "contributor_stats",
+                "Statistiques d'une personne",
+                "Commits, lignes ajoutées et supprimées par semaine, PR ouvertes, fusionnées et relues, issues ouvertes et fermées d'une personne sur un dépôt (computing : GitHub calcule encore, réessayer plus tard)",
+                &["repo"],
+                json!({ "accountId": account, "repo": repo, "login": text, "weeks": { "type": "integer", "minimum": 1, "maximum": MAX_STATS_WEEKS } }),
             ),
             action(
                 "repository",
@@ -747,6 +759,13 @@ impl Connector for GitHubConnector {
                 to_json(api.repository_overview(&account, limit).await?)
             }
             "repository" => to_json(api.repository(&account, &repo()?).await?),
+            "contributor_stats" => {
+                let weeks = input["weeks"]
+                    .as_u64()
+                    .map(|w| w.min(u64::from(MAX_STATS_WEEKS)) as u32);
+                let login = input["login"].as_str().filter(|l| !l.is_empty());
+                to_json(api.contributor_stats(&account, &repo()?, login, weeks).await?)
+            }
             "issues" => to_json(
                 api.issues(&account, &repo()?, &whole::<IssueQuery>(&input, "query")?)
                     .await?,

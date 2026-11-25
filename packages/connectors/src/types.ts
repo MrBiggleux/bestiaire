@@ -782,6 +782,47 @@ export interface PullRequestLists {
   totals: { authored: number; reviewRequested: number; assigned: number; watched: number };
 }
 
+/** Activité d'une semaine (début de semaine, dimanche 00:00 UTC, en secondes Unix). */
+export interface WeekActivity {
+  week: number;
+  commits: number;
+  additions: number;
+  deletions: number;
+}
+
+/** Compteurs de la période (recherche GitHub, `issueCount` seul). */
+export interface ContributionCounts {
+  pullsOpened: number;
+  pullsMerged: number;
+  /** PR d'autres personnes relues (mises à jour pendant la période). */
+  pullsReviewed: number;
+  issuesOpened: number;
+  issuesClosed: number;
+}
+
+export interface ContributorSummary {
+  login: string;
+  avatarUrl: string | null;
+  commits: number;
+}
+
+/** Statistiques d'une personne sur un dépôt (`contributor_stats`). */
+export interface ContributorStats {
+  repo: string;
+  login: string;
+  weeksCount: number;
+  /** Semaines de la période, de la plus ancienne à la plus récente (vide si `computing`). */
+  weeks: WeekActivity[];
+  commits: number;
+  additions: number;
+  deletions: number;
+  counts: ContributionCounts;
+  /** Personnes actives pendant la période, les plus actives d'abord (30 au plus). */
+  contributors: ContributorSummary[];
+  /** GitHub calcule encore les statistiques (réponse 202) : refaire l'essai plus tard. */
+  computing: boolean;
+}
+
 export interface CommitPullRequest {
   number: number;
   title: string;

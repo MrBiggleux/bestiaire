@@ -203,5 +203,9 @@ export const MAX_ISSUE_SEARCH = 1000;
 /** Propriétaires des « dépôts suivis » d'une recherche de PR (`MAX_PR_OWNERS` du kit). */
 export const MAX_PR_OWNERS = 5;
 
+/** Période par défaut et la plus longue des statistiques d'une personne (`contributor_stats`), en semaines. */
+export const STATS_WEEKS = 12;
+export const MAX_STATS_WEEKS = 52;
+
 /** Dépôts lus au plus par la vue d'ensemble (`repository_overview`, `MAX_OVERVIEW` du kit). */
 export const MAX_REPOSITORY_OVERVIEW = 1000;
