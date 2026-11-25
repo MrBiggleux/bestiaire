@@ -4,6 +4,7 @@
  * scripts/recuperer-releases.mjs et ses tests.
  */
 import { comparerVersions, decrireFichiers } from './fichiers.mjs';
+import { FICHIERS_FRAICHEUR } from './mises-a-jour.mjs';
 
 /**
  * Version d'un tag : `v0.3.0`, `0.3.0`, `loggy-v0.1.0` (release-please avec composant),
@@ -17,12 +18,41 @@ export function versionDepuisTag(tag) {
 /**
  * Fichiers d'une release à recopier : les installateurs et la signature `<installateur>.sig`
  * de chacun (vérifiée par le programme de mise à jour des applications), sans latest.json ni
- * signature orpheline (`*.app.tar.gz.sig`).
+ * signature orpheline (`*.app.tar.gz.sig`). Pour une application servie par
+ * tauri-plugin-updater (`miseAJour`, scripts/mises-a-jour.json), aussi les archives macOS
+ * `.app.tar.gz` et leur signature.
  */
-export function fichiersUtiles(release) {
+export function fichiersUtiles(release, { miseAJour = false } = {}) {
   const assets = release.assets ?? [];
   const retenus = new Set(decrireFichiers(assets.map((asset) => asset.name)).map((f) => f.chemin));
+  if (miseAJour) {
+    const archives = assets.filter((asset) => /\.app\.tar\.gz$/i.test(asset.name));
+    for (const archive of archives) {
+      retenus.add(archive.name);
+      if (assets.some((asset) => asset.name === `${archive.name}.sig`))
+        retenus.add(`${archive.name}.sig`);
+    }
+  }
   return assets.filter((asset) => retenus.has(asset.name));
+}
+
+/**
+ * Fichiers de fraîcheur (`freshness.json` et sa signature, produits et signés par
+ * l'application) de la release la plus récente qui en a : `{ version, assets }`, ou `null`.
+ */
+export function fraicheurDepuisReleases(releases) {
+  const candidates = releases
+    .filter((release) => !release.draft && versionDepuisTag(release.tag_name))
+    .filter((release) => (release.assets ?? []).some((a) => a.name === FICHIERS_FRAICHEUR[0]))
+    .sort((a, b) => comparerVersions(versionDepuisTag(b.tag_name), versionDepuisTag(a.tag_name)));
+  const release = candidates[0];
+  if (!release) return null;
+  return {
+    version: versionDepuisTag(release.tag_name),
+    assets: FICHIERS_FRAICHEUR.map((nom) => release.assets.find((a) => a.name === nom)).filter(
+      Boolean,
+    ),
+  };
 }
 
 /**
@@ -121,4 +151,18 @@ export function historiqueDepuisReleases(releases, max = 100) {
   return [...parVersion.values()]
     .sort((a, b) => comparerVersions(b.version, a.version))
     .slice(0, max);
+}
+
+/**
+ * Historique complété : les entrées de `principal`, puis celles de `complement` dont la
+ * version n'y figure pas, de la plus récente à la plus ancienne. Sert à garder les versions
+ * publiées depuis un poste (`npm run publication` des applications) à côté de celles des
+ * releases, et les `notes.md` des versions présentes à côté d'un `historique.json`.
+ */
+export function completerHistorique(principal, complement) {
+  const versions = new Set((principal ?? []).map((h) => h.version));
+  return [
+    ...(principal ?? []),
+    ...(complement ?? []).filter((h) => h?.version && !versions.has(h.version)),
+  ].sort((a, b) => comparerVersions(b.version, a.version));
 }

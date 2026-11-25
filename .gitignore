@@ -1,6 +1,7 @@
 # Dépendances et builds
 node_modules/
 dist/
+paquets/
 *.local
 *.log
 # Exemples fictifs du moteur de logs (bestiaire-logparse), suivis.
@@ -10,6 +11,10 @@ dist/
 # public/telechargements/README.md) ; seuls la convention et le dossier le sont.
 public/telechargements/*
 !public/telechargements/README.md
+
+# Fichiers gardés en local, jamais publiés : ni suivis par Git, ni copiés dans dist/
+# (vite.config.ts les retire du site construit).
+public/skipped/
 
 # Éditeurs / OS
 .vscode/*

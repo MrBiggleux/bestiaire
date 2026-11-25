@@ -16,7 +16,13 @@
  *   scripts/lib/fichiers.mjs) ; un fichier déjà présent avec la même taille n'est pas
  *   retéléchargé. Le texte de la release, nettoyé
  *   (scripts/lib/releases.mjs, `nettoyerNotes`), devient `notes.md`.
+ * - Mises à jour (applications de scripts/mises-a-jour.json) : aussi les archives macOS
+ *   `.app.tar.gz` et les signatures `.sig` ; `freshness.json` et `freshness.json.sig`, s'ils
+ *   sont joints à une release (la plus récente qui en a), vont dans `<application>/`, tels
+ *   quels et toujours retéléchargés (petits, et signés de nouveau sans changer de taille).
  * - Notes de version : celles de toutes les releases publiées, dans `<application>/historique.json`.
+ *
+ * Seules les applications publiées (publication.json) sont récupérées.
  *
  * Une application dont le dépôt est inaccessible est signalée et laissée telle quelle ; le
  * script n'échoue que si aucun dépôt n'a pu être lu.
@@ -29,11 +35,16 @@ import { pipeline } from 'node:stream/promises';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { MOTIF_VERSION } from './lib/fichiers.mjs';
+import { FICHIERS_FRAICHEUR, lireMisesAJour } from './lib/mises-a-jour.mjs';
+import { estPubliee, lirePublication } from './lib/publication.mjs';
 import {
   choisirReleases,
+  completerHistorique,
   fichiersUtiles,
+  fraicheurDepuisReleases,
   historiqueDepuisReleases,
   nettoyerNotes,
+  versionDepuisTag,
 } from './lib/releases.mjs';
 
 const racineProjet = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -128,9 +139,9 @@ async function contenuDe(dossierParent) {
 }
 
 /** Met le dossier d'une version à l'image de sa release. Renvoie le nombre de téléchargements. */
-async function synchroniserVersion(depot, dossierVersion, release, version) {
+async function synchroniserVersion(depot, dossierVersion, release, version, miseAJour) {
   await mkdir(dossierVersion, { recursive: true });
-  const assets = fichiersUtiles(release);
+  const assets = fichiersUtiles(release, { miseAJour });
   const attendus = new Set(assets.map((a) => a.name));
   let telecharges = 0;
 
@@ -163,6 +174,28 @@ async function synchroniserVersion(depot, dossierVersion, release, version) {
   return telecharges;
 }
 
+/**
+ * Fichiers de fraîcheur de la release la plus récente qui en a, recopiés tels quels dans le
+ * dossier de l'application ; laissés en place si aucune release n'en a.
+ */
+async function synchroniserFraicheur(depot, dossierApp, releases) {
+  const fraicheur = fraicheurDepuisReleases(releases);
+  if (!fraicheur) return 0;
+  await mkdir(dossierApp, { recursive: true });
+  for (const asset of fraicheur.assets) {
+    console.log(`  ↓ ${asset.name} (release ${fraicheur.version})`);
+    await telecharger(depot, asset, path.join(dossierApp, asset.name));
+  }
+  // Une signature d'une autre release ne correspondrait pas : mieux vaut aucune.
+  for (const nom of FICHIERS_FRAICHEUR) {
+    if (!fraicheur.assets.some((asset) => asset.name === nom)) {
+      avertir(`${depot} : release ${fraicheur.version} sans ${nom}.`);
+      await rm(path.join(dossierApp, nom), { force: true });
+    }
+  }
+  return fraicheur.assets.length;
+}
+
 async function main() {
   if (!Number.isInteger(maxVersions) || maxVersions < 1)
     throw new Error(`--versions invalide : ${options.versions}`);
@@ -174,10 +207,17 @@ async function main() {
     : Object.keys(depots);
   const inconnues = demandees.filter((app) => !depots[app]);
   if (inconnues.length) throw new Error(`application(s) inconnue(s) : ${inconnues.join(', ')}`);
+  const publication = await lirePublication();
+  const masquees = demandees.filter((app) => !estPubliee(publication, app));
+  if (masquees.length) {
+    console.log(`Non publiée(s) (publication.json), ignorée(s) : ${masquees.join(', ')}.`);
+  }
+  const aRecuperer = demandees.filter((app) => estPubliee(publication, app));
+  const misesAJour = await lireMisesAJour();
 
   let lues = 0;
   let telecharges = 0;
-  for (const app of demandees) {
+  for (const app of aRecuperer) {
     const depot = depots[app];
     let releases;
     try {
@@ -193,18 +233,29 @@ async function main() {
     );
 
     const dossierApp = path.join(dossier, app);
+    const miseAJour = misesAJour.applications.includes(app);
     for (const { version, release } of choisies)
       telecharges += await synchroniserVersion(
         depot,
         path.join(dossierApp, version),
         release,
         version,
+        miseAJour,
       );
+    if (miseAJour) telecharges += await synchroniserFraicheur(depot, dossierApp, releases);
 
     // Notes de toutes les releases, y compris celles dont les installateurs ne sont plus
-    // gardés : la page « Notes de version » de l'application (lues par manifeste.mjs).
-    const historique = historiqueDepuisReleases(releases);
+    // gardés : la page « Notes de version » de l'application (lues par manifeste.mjs). Les
+    // versions publiées depuis un poste sans release (`npm run publication` des applications,
+    // déjà dans historique.json) sont gardées.
     const cheminHistorique = path.join(dossierApp, 'historique.json');
+    const locales = await readFile(cheminHistorique, 'utf8')
+      .then((texte) => JSON.parse(texte))
+      .catch(() => []);
+    const historique = completerHistorique(
+      historiqueDepuisReleases(releases),
+      Array.isArray(locales) ? locales : [],
+    );
     if (historique.length) {
       await mkdir(dossierApp, { recursive: true });
       await writeFile(cheminHistorique, `${JSON.stringify(historique, null, 2)}\n`);
@@ -212,10 +263,17 @@ async function main() {
       await rm(cheminHistorique, { force: true });
     }
 
-    // Versions qui ne sont plus retenues (trop anciennes, release supprimée).
+    // Versions de releases qui ne sont plus retenues (trop anciennes). Une version sans release
+    // (déposée depuis un poste) reste : seule la personne qui l'a déposée la retire.
     const gardees = new Set(choisies.map((c) => c.version));
+    const desReleases = new Set(releases.map((r) => versionDepuisTag(r.tag_name)));
     for (const entree of await contenuDe(dossierApp)) {
-      if (entree.isDirectory() && MOTIF_VERSION.test(entree.name) && !gardees.has(entree.name)) {
+      if (
+        entree.isDirectory() &&
+        MOTIF_VERSION.test(entree.name) &&
+        desReleases.has(entree.name) &&
+        !gardees.has(entree.name)
+      ) {
         console.log(`  ✕ ${app}/${entree.name} retirée`);
         await rm(path.join(dossierApp, entree.name), { recursive: true, force: true });
       }
@@ -223,9 +281,9 @@ async function main() {
   }
 
   console.log(
-    `${telecharges} fichier(s) téléchargé(s), ${lues}/${demandees.length} dépôt(s) lu(s).`,
+    `${telecharges} fichier(s) téléchargé(s), ${lues}/${aRecuperer.length} dépôt(s) lu(s).`,
   );
-  if (lues === 0) process.exit(1);
+  if (aRecuperer.length > 0 && lues === 0) process.exit(1);
 }
 
 main().catch((erreur) => {

@@ -91,6 +91,15 @@
   --app-1: #2fbf71;
   --app-2: #11643f;
 }
+[data-app='kodama'] {
+  --app-1: #a3c23a;
+  --app-2: #3f6416;
+}
+/* L'or de Kagiryu. */
+[data-app='kagiryu'] {
+  --app-1: #ebbb3f;
+  --app-2: #8f5e0b;
+}
 
 /* Texte à la couleur de l'application : la teinte claire sur fond sombre, l'autre sur clair. */
 [data-app] {

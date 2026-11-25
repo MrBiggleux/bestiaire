@@ -1,0 +1,13 @@
+{
+  "$commentaire": "true : l'application est présentée sur le site et ses installateurs sont publiés. false : elle est masquée partout (accueil, pages, téléchargements, pied de page, logo), et ses installateurs ne sont ni récupérés, ni listés, ni déployés. Chaque application du catalogue doit figurer ici. Voir README.md, « Publier ou masquer une application ».",
+  "applications": {
+    "gitsune": true,
+    "datanuki": true,
+    "loginu": true,
+    "makeneko": true,
+    "snapitachi": true,
+    "galerisu": false,
+    "kodama": false,
+    "kagiryu": false
+  }
+}

@@ -26,11 +26,10 @@ export const en: Messages = {
   },
   accueil: {
     surtitre: 'A suite of desktop apps',
-    accroche:
-      'Six fast, elegant, local-first apps, each guided by an animal from Japanese folklore.',
+    accroche: 'Fast, elegant, local-first apps, each guided by an animal from Japanese folklore.',
     decouvrir: 'Discover the apps',
     telechargements: 'Downloads',
-    ronde: 'The six apps',
+    ronde: 'The apps',
     menagerieTitre: 'The menagerie',
     menagerieSousTitre:
       'Tools for developers and for everyday life, designed to be a pleasure to use every day.',
@@ -52,6 +51,16 @@ export const en: Messages = {
     appelTitre: 'Ready to adopt a companion?',
     appelTexte: 'Installers for Windows, macOS and Linux, with their checksums.',
     appelBouton: 'See the downloads',
+    iaSurtitre: 'Transparency',
+    iaTitre: 'Made with AI, and we say so',
+    iaTexte1:
+      'The Bestiaire apps and this site are the work of a single person, helped by an artificial intelligence: Claude Code, by Anthropic. Much of the code, the texts and the screenshots were produced with it.',
+    iaTexte2:
+      'The AI decides nothing: every feature is wanted, requested and tried by hand, on real projects, before it is published.',
+    iaTexte3:
+      'If you would rather stay away from software written with AI, we understand: we say it here so that you can make an informed choice.',
+    iaTexte4:
+      'Not to be confused: the above is about how the apps are made. In use, some of them also offer AI helpers; they are optional and off by default, and nothing is sent to a model until you turn them on.',
   },
   application: {
     retour: 'All apps',
@@ -60,6 +69,10 @@ export const en: Messages = {
     autres: 'Other apps',
     precedente: 'Previous',
     suivante: 'Next',
+    presentation: 'Overview',
+    fonctions: 'Key features',
+    aVenir: 'Coming soon',
+    aVenirAide: 'Not in the published version yet: coming with the next one.',
   },
   captures: {
     aVenir: 'Screenshots coming soon.',
@@ -149,5 +162,7 @@ export const en: Messages = {
     slogan: 'Fast, elegant, local-first desktop apps.',
     notes:
       'Tauri 2 · React · Rust — Windows, macOS and Linux. This site sets no cookies and loads no external resources.',
+
+    ia: 'Apps and site developed with the help of AI (Claude Code).',
   },
 };
