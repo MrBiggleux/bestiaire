@@ -7,6 +7,11 @@
 //! public seulement) et reqwest y retire l'en-tête `Authorization`. Chaque ligne commence par
 //! son horodatage (`2026-10-20T09:00:00.1234567Z `) ; les séquences ANSI sont gardées.
 //!
+//! Artefacts : liste du dépôt (avec la branche et le commit de leur exécution, pour retrouver
+//! ceux d'une branche en une requête), artefacts d'une exécution, archive zip téléchargée avec
+//! une limite de taille (même redirection que les journaux). Gitsune y cherche le fichier
+//! SARIF produit par la CI quand GitHub Advanced Security n'est pas activé sur le dépôt.
+//!
 //! Nouveau dans la suite (Gitsune n'affiche que l'état des vérifications d'une PR).
 
 use bestiaire_net::reqwest::{Method, header};
@@ -113,6 +118,32 @@ pub struct RunList {
     pub truncated: bool,
 }
 
+/// Artefact d'une exécution (archive zip chez GitHub).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Artifact {
+    pub id: u64,
+    pub name: String,
+    /// Taille de l'archive, en octets.
+    pub size: u64,
+    /// Expiré (90 jours par défaut) : il ne se télécharge plus.
+    pub expired: bool,
+    pub created_at: Option<UnixTime>,
+    pub expires_at: Option<UnixTime>,
+    /// Exécution qui l'a produit, sa branche et son commit.
+    pub run_id: Option<u64>,
+    pub branch: Option<String>,
+    pub head_sha: Option<String>,
+}
+
+/// Artefacts et troncature (plafond de pages atteint).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ArtifactList {
+    pub items: Vec<Artifact>,
+    pub truncated: bool,
+}
+
 /// Journal texte d'un job.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -125,6 +156,22 @@ pub struct JobLog {
 
 fn time(value: &Value) -> Option<UnixTime> {
     Some(parse_time(value)).filter(|t| *t > 0)
+}
+
+/// Artefact tel que le rend l'API (`workflow_run` : exécution, branche et commit).
+pub fn parse_artifact(a: &Value) -> Artifact {
+    let run = &a["workflow_run"];
+    Artifact {
+        id: a["id"].as_u64().unwrap_or_default(),
+        name: text(&a["name"]).unwrap_or_default(),
+        size: a["size_in_bytes"].as_u64().unwrap_or_default(),
+        expired: a["expired"].as_bool().unwrap_or(false),
+        created_at: time(&a["created_at"]),
+        expires_at: time(&a["expires_at"]),
+        run_id: run["id"].as_u64(),
+        branch: text(&run["head_branch"]),
+        head_sha: text(&run["head_sha"]),
+    }
 }
 
 pub fn parse_run(r: &Value) -> WorkflowRun {
@@ -244,6 +291,58 @@ impl GitHubApi {
             .await
             .map_err(|e| not_found_as(e, ErrorCode::NotFound, format!("{repo}/actions/runs/{run_id}")))?;
         Ok(pages.items.iter().map(parse_job).collect())
+    }
+
+    /// Artefacts du dépôt, les plus récents d'abord ; `name` : ce nom seulement. Chacun porte
+    /// la branche de son exécution : ceux d'une branche se retrouvent sans une requête par
+    /// exécution.
+    pub async fn artifacts(
+        &self,
+        account: &GitHubAccount,
+        repo: &RepoRef,
+        name: Option<&str>,
+        max_pages: usize,
+    ) -> Result<ArtifactList> {
+        let path = format!("{}/actions/artifacts", repo.path());
+        let query: Vec<(&str, &str)> = name
+            .filter(|n| !n.trim().is_empty())
+            .map(|n| ("name", n))
+            .into_iter()
+            .collect();
+        let pages = self
+            .list(account, &path, &query, Some("artifacts"), max_pages)
+            .await
+            .map_err(|e| not_found_as(e, ErrorCode::NotFound, repo.to_string()))?;
+        Ok(ArtifactList {
+            items: pages.items.iter().map(parse_artifact).collect(),
+            truncated: pages.truncated,
+        })
+    }
+
+    /// Artefacts d'une exécution.
+    pub async fn run_artifacts(&self, account: &GitHubAccount, repo: &RepoRef, run_id: u64) -> Result<Vec<Artifact>> {
+        let path = format!("{}/actions/runs/{run_id}/artifacts", repo.path());
+        let pages = self
+            .list(account, &path, &[], Some("artifacts"), JOB_PAGES)
+            .await
+            .map_err(|e| not_found_as(e, ErrorCode::NotFound, format!("{repo}/actions/runs/{run_id}")))?;
+        Ok(pages.items.iter().map(parse_artifact).collect())
+    }
+
+    /// Archive zip d'un artefact, `max_bytes` octets au plus ([`ErrorCode::TooLarge`] au-delà,
+    /// sans tout lire). Un artefact expiré : erreur `api` (410) ; inconnu : `notFound`.
+    pub async fn download_artifact(
+        &self,
+        account: &GitHubAccount,
+        repo: &RepoRef,
+        artifact_id: u64,
+        max_bytes: usize,
+    ) -> Result<Vec<u8>> {
+        let path = format!("{}/actions/artifacts/{artifact_id}/zip", repo.path());
+        let subject = format!("{repo}/actions/artifacts/{artifact_id}");
+        self.download(account, &path, max_bytes, &subject)
+            .await
+            .map_err(|e| not_found_as(e, ErrorCode::NotFound, subject.clone()))
     }
 
     /// Journal texte d'un job (fin gardée au-delà de [`MAX_LOG_BYTES`]). Un job pas encore

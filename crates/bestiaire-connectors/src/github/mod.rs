@@ -53,7 +53,10 @@ use serde_json::{Value, json};
 use tokio::sync::Notify;
 
 pub use account::{GITHUB_COM, GitHubAccount, GitHubAuth, GitHubConfig, normalize_host};
-pub use actions::{JobLog, JobStep, MAX_LOG_BYTES, RunFilter, RunList, WorkflowJob, WorkflowRun};
+pub use actions::{
+    Artifact, ArtifactList, JobLog, JobStep, MAX_LOG_BYTES, RunFilter, RunList, WorkflowJob, WorkflowRun,
+    parse_artifact,
+};
 pub use device::{AccessToken, DeviceCode, DevicePoll};
 pub use http::{API_VERSION, GitHubApi, Graphql, GraphqlError, RateLimit, graphql_error, parse_link, required_scope};
 pub use issues::{
@@ -77,8 +80,9 @@ pub use review::{
 pub use scopes::{AccountCheck, DEFAULT_SCOPES, TokenKind, missing_scopes, token_kind};
 pub use security::{
     AlertInstance, AlertKind, AlertLocation, AlertQuery, AlertRule, AlertSeverity, AlertTool, AlertUpdate,
-    CodeScanningAlert, CodeScanningAlertList, DismissReason, MAX_ALERT_PAGES, SarifReceipt, SarifStatus, SarifUpload,
-    SecurityAlert, SecurityAlertList, encode_sarif, parse_code_scanning_alert, parse_instance,
+    CodeScanningAlert, CodeScanningAlertList, DependencyChange, DependencyReview, DependencyVulnerability,
+    DismissReason, MAX_ALERT_PAGES, SarifReceipt, SarifStatus, SarifUpload, SecurityAlert, SecurityAlertList,
+    encode_sarif, parse_code_scanning_alert, parse_dependency_change, parse_instance,
 };
 pub use util::UnixTime;
 

@@ -7,9 +7,15 @@
 //! Une fonction désactivée sur le dépôt, ou sans analyse, répond 404 : `notFound` (sujet : le
 //! dépôt), à présenter comme « non activé ».
 //!
+//! Dependency review : dépendances ajoutées ou retirées entre deux références
+//! (`main...ma-branche`) et vulnérabilités connues des versions ajoutées, d'après le graphe
+//! des dépendances (jeton à granularité fine : « Contents » en lecture). Snapshots manquants
+//! d'un côté : comparaison incomplète, signalée par `snapshotWarnings`.
+//!
 //! Repris de Makeneko (`crates/makeneko-core/src/actions/ghas.rs` : `Alert`, `Kind`,
 //! `level_of`, `alert`, `encode_sarif`, pages d'alertes, envoi SARIF). Écarts : client et
-//! erreurs du kit ; nouveau : alertes typées, occurrences, changement d'état.
+//! erreurs du kit ; nouveau : alertes typées, occurrences, changement d'état, dependency
+//! review.
 
 use std::io::Write;
 
@@ -20,7 +26,7 @@ use serde_json::{Map, Value, json};
 
 use super::GitHubApi;
 use super::account::GitHubAccount;
-use super::http::{PER_PAGE, not_found_as};
+use super::http::{PER_PAGE, checked, not_found_as};
 use super::repos::RepoRef;
 use super::util::{UnixTime, array, parse_time, text};
 use crate::{Error, ErrorCode, Result};
@@ -460,7 +466,124 @@ pub fn parse_code_scanning_alert(value: &Value) -> CodeScanningAlert {
     }
 }
 
+/// Vulnérabilité connue d'une version de dépendance (avis de sécurité de GitHub).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DependencyVulnerability {
+    pub severity: AlertSeverity,
+    /// `GHSA-…`.
+    pub ghsa_id: String,
+    pub summary: String,
+    pub url: String,
+}
+
+/// Dépendance ajoutée ou retirée entre deux références.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DependencyChange {
+    /// `added` ou `removed`.
+    pub change_type: String,
+    /// Manifeste ou fichier de verrouillage (`package-lock.json`).
+    pub manifest: String,
+    /// `npm`, `nuget`, `cargo`, `actions`…
+    pub ecosystem: String,
+    pub name: String,
+    pub version: String,
+    pub package_url: Option<String>,
+    pub license: Option<String>,
+    pub source_repository_url: Option<String>,
+    /// `runtime`, `development`, `unknown`.
+    pub scope: Option<String>,
+    pub vulnerabilities: Vec<DependencyVulnerability>,
+}
+
+/// Comparaison des dépendances de deux références.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DependencyReview {
+    pub changes: Vec<DependencyChange>,
+    /// Avertissement de GitHub (`X-GitHub-Dependency-Graph-Snapshot-Warnings`) : snapshots
+    /// manquants d'un côté, comparaison incomplète (à relire plus tard).
+    pub snapshot_warnings: Option<String>,
+}
+
+impl DependencyReview {
+    /// Dépendances ajoutées qui ont au moins une vulnérabilité connue.
+    pub fn vulnerable(&self) -> impl Iterator<Item = &DependencyChange> {
+        self.changes
+            .iter()
+            .filter(|c| c.change_type == "added" && !c.vulnerabilities.is_empty())
+    }
+}
+
+/// Dépendance telle que la rend l'API de dependency review.
+pub fn parse_dependency_change(value: &Value) -> DependencyChange {
+    let field = |name: &str| text(&value[name]);
+    DependencyChange {
+        change_type: field("change_type").unwrap_or_default(),
+        manifest: field("manifest").unwrap_or_default(),
+        ecosystem: field("ecosystem").unwrap_or_default(),
+        name: field("name").unwrap_or_default(),
+        version: field("version").unwrap_or_default(),
+        package_url: field("package_url"),
+        license: field("license"),
+        source_repository_url: field("source_repository_url"),
+        scope: field("scope"),
+        vulnerabilities: array(&value["vulnerabilities"])
+            .map(|v| DependencyVulnerability {
+                severity: AlertSeverity::parse(&text(&v["severity"]).unwrap_or_default()),
+                ghsa_id: text(&v["advisory_ghsa_id"]).unwrap_or_default(),
+                summary: text(&v["advisory_summary"]).unwrap_or_default(),
+                url: text(&v["advisory_url"]).unwrap_or_default(),
+            })
+            .collect(),
+    }
+}
+
+/// Segment `base...head` de l'adresse : `/` gardé (branches `feature/x`), `%`, `#`, `?` et
+/// espaces échappés.
+fn basehead(base: &str, head: &str) -> String {
+    let escape = |r: &str| {
+        r.trim()
+            .replace('%', "%25")
+            .replace('#', "%23")
+            .replace('?', "%3F")
+            .replace(' ', "%20")
+    };
+    format!("{}...{}", escape(base), escape(head))
+}
+
 impl GitHubApi {
+    /// Dependency review : dépendances ajoutées ou retirées de `base` à `head` (branches,
+    /// tags ou commits ; branches comparées depuis leur base commune), vulnérabilités
+    /// comprises. Graphe des dépendances désactivé ou référence inconnue : `notFound`.
+    pub async fn dependency_review(
+        &self,
+        account: &GitHubAccount,
+        repo: &RepoRef,
+        base: &str,
+        head: &str,
+    ) -> Result<DependencyReview> {
+        if base.trim().is_empty() || head.trim().is_empty() {
+            return Err(Error::invalid_input("basehead").detail(format!("{base}...{head}")));
+        }
+        let path = format!("{}/dependency-graph/compare/{}", repo.path(), basehead(base, head));
+        let url = crate::atlassian::endpoint(&account.api_url(), &path, &[])?;
+        let reply = self.rest(account, Method::GET, url, None).await?;
+        let reply = checked(account, reply).map_err(|e| not_found_as(e, ErrorCode::NotFound, repo.to_string()))?;
+        let snapshot_warnings = reply
+            .headers
+            .get("x-github-dependency-graph-snapshot-warnings")
+            .and_then(|v| v.to_str().ok())
+            .map(str::trim)
+            .filter(|w| !w.is_empty())
+            .map(str::to_owned);
+        Ok(DependencyReview {
+            changes: array(&reply.json()).map(parse_dependency_change).collect(),
+            snapshot_warnings,
+        })
+    }
+
     /// Pages d'alertes d'un type, numérotées (`page=1`, `2`…) jusqu'à une page incomplète ou
     /// au plafond : les éléments bruts et s'il en restait.
     async fn alert_pages(

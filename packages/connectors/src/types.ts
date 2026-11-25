@@ -57,6 +57,7 @@ export type ConnectorErrorCode =
   | 'pageNotFound'
   | 'accountRequired'
   | 'unexpectedResponse'
+  | 'tooLarge'
   | 'keyringUnavailable'
   /* GitHub */
   | 'pullRequestNotFound'
@@ -98,6 +99,7 @@ export const CONNECTOR_ERROR_CODES: readonly ConnectorErrorCode[] = [
   'pageNotFound',
   'accountRequired',
   'unexpectedResponse',
+  'tooLarge',
   'keyringUnavailable',
   'pullRequestNotFound',
   'missingScope',
@@ -902,6 +904,27 @@ export interface WorkflowJob {
   steps: JobStep[];
 }
 
+/** Artefact d'une exécution (archive zip chez GitHub). */
+export interface Artifact {
+  id: number;
+  name: string;
+  /** Taille de l'archive, en octets. */
+  size: number;
+  /** Expiré (90 jours par défaut) : il ne se télécharge plus. */
+  expired: boolean;
+  createdAt: UnixTime | null;
+  expiresAt: UnixTime | null;
+  /** Exécution qui l'a produit, sa branche et son commit. */
+  runId: number | null;
+  branch: string | null;
+  headSha: string | null;
+}
+
+export interface ArtifactList {
+  items: Artifact[];
+  truncated: boolean;
+}
+
 /** Journal texte d'un job : horodatage en tête de ligne, séquences ANSI gardées. */
 export interface JobLog {
   jobId: number;
@@ -1106,4 +1129,37 @@ export interface SarifStatus {
   processingStatus: 'pending' | 'complete' | 'failed' | (string & {});
   analysesUrl: string | null;
   errors: string[];
+}
+
+/** Vulnérabilité connue d'une version de dépendance (avis de sécurité de GitHub). */
+export interface DependencyVulnerability {
+  severity: AlertSeverity;
+  /** `GHSA-…`. */
+  ghsaId: string;
+  summary: string;
+  url: string;
+}
+
+/** Dépendance ajoutée ou retirée entre deux références (dependency review). */
+export interface DependencyChange {
+  changeType: 'added' | 'removed' | (string & {});
+  /** Manifeste ou fichier de verrouillage (`package-lock.json`). */
+  manifest: string;
+  /** `npm`, `nuget`, `cargo`, `actions`… */
+  ecosystem: string;
+  name: string;
+  version: string;
+  packageUrl: string | null;
+  license: string | null;
+  sourceRepositoryUrl: string | null;
+  /** `runtime`, `development`, `unknown`. */
+  scope: string | null;
+  vulnerabilities: DependencyVulnerability[];
+}
+
+/** Comparaison des dépendances de deux références (`main...ma-branche`). */
+export interface DependencyReview {
+  changes: DependencyChange[];
+  /** Snapshots manquants d'un côté : comparaison incomplète (à relire plus tard). */
+  snapshotWarnings: string | null;
 }
