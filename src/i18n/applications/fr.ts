@@ -864,4 +864,108 @@ export const applicationsFr: TextesApplications = {
       },
     ],
   },
+  inkoi: {
+    traduction: 'la carpe',
+    embleme:
+      'Une carpe kōhaku (koi) enroulée en ensō, le cercle tracé d’un seul coup de pinceau, autour d’une goutte d’encre (ink).',
+    categorie: 'Notes et documents',
+    accroche: 'Notes, documents, carnets et projets au même endroit. Local-first, sans abonnement.',
+    description:
+      'Inkoi réunit des documents à blocs, des carnets manuscrits au stylet, des bases de données, un tableur, des diagrammes et des tableaux de bord. Vos pages restent sur votre appareil, dans une base SQLite. Le développement de la première version est en cours.',
+    points: [
+      {
+        titre: 'Documents à blocs',
+        texte:
+          'Menu « / », titres et blocs dépliants, encadrés, colonnes, tableaux, équations, code, liens entre pages et rétroliens.',
+      },
+      {
+        titre: 'Carnets au stylet',
+        texte:
+          'Encre sensible à la pression, papiers variés, lasso, gomme par tracé ou par zone, formes reconnues et rejet de la paume.',
+      },
+      {
+        titre: 'Bases de données',
+        texte:
+          'Propriétés typées, formules, relations et cumuls ; vues tableau, kanban, calendrier, chronologie, galerie, liste et formulaire.',
+      },
+      {
+        titre: 'Local-first',
+        texte:
+          'Vos pages restent dans une base SQLite sur l’appareil, avec une sauvegarde avant chaque mise à jour du format et une archive ZIP lisible de toutes vos données.',
+      },
+      {
+        titre: 'Synchronisation chiffrée',
+        texte:
+          'Chiffrée de bout en bout, par un dossier que vous synchronisez déjà (OneDrive, Google Drive, NAS, Syncthing…) : ni serveur ni compte.',
+      },
+      {
+        titre: 'IA à votre main',
+        texte:
+          'Désactivée par défaut, avec votre clé (Claude, OpenAI, Gemini), votre abonnement GitHub Copilot ou un modèle local ; seul le contenu choisi est envoyé.',
+      },
+    ],
+    legendes: [
+      'L’accueil : salutation, page du jour, tâches du jour et pages récentes.',
+      'Un projet en kanban : colonnes, étiquettes et groupes repliables.',
+      'Une carte mentale, construite au clavier.',
+    ],
+    presentation: [
+      'Inkoi rassemble dans une seule application ce que l’on trouve d’habitude dans plusieurs : des pages et des documents à blocs, des carnets écrits au stylet, des bases de données, un tableur avec formules, des tâches avec rappels et des diagrammes.',
+      'Tout reste sur votre appareil. Les pages vivent dans une base SQLite, et la synchronisation passe par un dossier que vous synchronisez déjà, chiffrée de bout en bout, sans serveur à qui faire confiance. L’IA est désactivée par défaut et ne reçoit que ce que vous lui confiez.',
+      'Inkoi est encore en développement, avant sa première version publiée. Il s’appelait Notylus jusqu’en novembre 2026.',
+    ],
+    fonctions: [
+      {
+        titre: 'Écrire un livre',
+        texte:
+          'Un livre réunit ses parties dans l’arbre des pages : couverture, page de titre, chapitres, index. Le plan se réordonne, chaque partie compte ses mots, et des objectifs d’écriture suivent le livre et la journée.',
+        puces: [
+          'Plan réordonnable, filtre et sélection multiple',
+          'Compteur de mots et objectifs d’écriture',
+          'Mode lecture de tout le livre',
+        ],
+        legende: 'Le plan d’un livre, avec les mots de chaque partie et l’objectif d’écriture.',
+      },
+      {
+        titre: 'Tableaux de bord',
+        texte:
+          'Des widgets sur une grille de 12 colonnes, déplacés et redimensionnés à la souris, au doigt ou au clavier : indicateurs, graphiques, listes et notes, calculés par le cœur sur les bases de l’espace.',
+        puces: [
+          'Grille de 12 colonnes, utilisable au clavier',
+          'Indicateurs, graphiques, listes et notes',
+          'Lignes de chaque base lues une seule fois',
+        ],
+        legende: 'Un tableau de bord commercial : indicateurs et graphiques tirés d’une base.',
+      },
+      {
+        titre: 'Chronologie de projet',
+        texte:
+          'La vue chronologie d’une base, façon Gantt : barres à glisser et à étirer, jalons, avancement, regroupement par phase et dépendances fléchées qui décalent les tâches suivantes.',
+        puces: [
+          'Barres à glisser et à étirer',
+          'Jalons et avancement',
+          'Dépendances qui décalent les tâches suivantes',
+        ],
+        legende: 'Le planning d’un lancement, regroupé par phase.',
+      },
+      {
+        titre: 'Diagrammes',
+        texte:
+          'Organigrammes et logigrammes façon Visio ou draw.io, avec une bibliothèque de 148 formes en 10 catégories : général, flèches, logigramme, BPMN, UML, entité-relation, réseau, maquettes…',
+        puces: [
+          'Bibliothèque de 148 formes',
+          'Cartes mentales et tableaux blancs',
+          'Export en image',
+        ],
+        legende: 'Une architecture applicative dessinée avec la bibliothèque de formes.',
+      },
+      {
+        titre: 'Livre de recettes',
+        texte:
+          'Un modèle prêt à servir : chaque recette a ses ingrédients et ses étapes, la galerie se filtre, la liste de courses se compose d’elle-même, et un mode « en cuisine » garde l’écran lisible pendant qu’on cuisine.',
+        puces: ['Galerie des recettes, filtres et vues', 'Liste de courses', 'Mode « en cuisine »'],
+        legende: 'Le livre de recettes en galerie.',
+      },
+    ],
+  },
 };

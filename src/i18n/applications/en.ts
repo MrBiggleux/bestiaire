@@ -852,4 +852,105 @@ export const applicationsEn: TextesApplications = {
       },
     ],
   },
+  inkoi: {
+    traduction: 'the carp',
+    embleme:
+      'A kōhaku carp (koi) curled into an ensō, the circle drawn in a single brushstroke, around a drop of ink.',
+    categorie: 'Notes and documents',
+    accroche:
+      'Notes, documents, notebooks and projects in one place. Local-first, no subscription.',
+    description:
+      'Inkoi brings together block-based documents, handwritten notebooks for the stylus, databases, a spreadsheet, diagrams and dashboards. Your pages stay on your device, in an SQLite database. Work on the first version is under way.',
+    points: [
+      {
+        titre: 'Block-based documents',
+        texte:
+          'The “/” menu, collapsible headings and blocks, callouts, columns, tables, equations, code, links between pages and backlinks.',
+      },
+      {
+        titre: 'Stylus notebooks',
+        texte:
+          'Pressure-sensitive ink, a range of papers, lasso, stroke or area eraser, shape recognition and palm rejection.',
+      },
+      {
+        titre: 'Databases',
+        texte:
+          'Typed properties, formulas, relations and rollups; table, kanban, calendar, timeline, gallery, list and form views.',
+      },
+      {
+        titre: 'Local-first',
+        texte:
+          'Your pages stay in an SQLite database on the device, with a backup before every format update and a readable ZIP archive of all your data.',
+      },
+      {
+        titre: 'Encrypted sync',
+        texte:
+          'End-to-end encrypted, through a folder you already sync (OneDrive, Google Drive, NAS, Syncthing…): no server, no account.',
+      },
+      {
+        titre: 'AI on your terms',
+        texte:
+          'Off by default, with your own key (Claude, OpenAI, Gemini), your GitHub Copilot subscription or a local model; only the content you choose is sent.',
+      },
+    ],
+    legendes: [
+      'Home: greeting, page of the day, today’s tasks and recent pages.',
+      'A project as a kanban board: columns, tags and collapsible groups.',
+      'A mind map, built from the keyboard.',
+    ],
+    presentation: [
+      'Inkoi brings into a single application what usually takes several: pages and block-based documents, notebooks written with a stylus, databases, a spreadsheet with formulas, tasks with reminders, and diagrams.',
+      'Everything stays on your device. Pages live in an SQLite database, and sync goes through a folder you already sync, end-to-end encrypted, with no server to trust. AI is off by default and only receives what you hand it.',
+      'Inkoi is still in development, ahead of its first published version. It was called Notylus until November 2026.',
+    ],
+    fonctions: [
+      {
+        titre: 'Write a book',
+        texte:
+          'A book gathers its parts in the page tree: cover, title page, chapters, index. The outline can be reordered, each part counts its words, and writing goals track the book and the day.',
+        puces: [
+          'Reorderable outline, filter and multiple selection',
+          'Word count and writing goals',
+          'Reading mode for the whole book',
+        ],
+        legende: 'A book’s outline, with each part’s word count and the writing goal.',
+      },
+      {
+        titre: 'Dashboards',
+        texte:
+          'Widgets on a 12-column grid, moved and resized with the mouse, a finger or the keyboard: indicators, charts, lists and notes, computed by the core from the space’s databases.',
+        puces: [
+          '12-column grid, usable from the keyboard',
+          'Indicators, charts, lists and notes',
+          'Each database’s rows read only once',
+        ],
+        legende: 'A sales dashboard: indicators and charts drawn from a database.',
+      },
+      {
+        titre: 'Project timeline',
+        texte:
+          'A database’s timeline view, Gantt style: bars to drag and stretch, milestones, progress, grouping by phase and arrowed dependencies that shift the following tasks.',
+        puces: [
+          'Bars to drag and stretch',
+          'Milestones and progress',
+          'Dependencies that shift the following tasks',
+        ],
+        legende: 'A launch plan, grouped by phase.',
+      },
+      {
+        titre: 'Diagrams',
+        texte:
+          'Flowcharts and org charts in the style of Visio or draw.io, with a library of 148 shapes in 10 categories: general, arrows, flowchart, BPMN, UML, entity-relationship, network, mock-ups…',
+        puces: ['Library of 148 shapes', 'Mind maps and whiteboards', 'Export as an image'],
+        legende: 'An application architecture drawn with the shape library.',
+      },
+      {
+        titre: 'Recipe book',
+        texte:
+          'A ready-to-use template: each recipe has its ingredients and steps, the gallery can be filtered, the shopping list builds itself, and a “cooking mode” keeps the screen readable while you cook.',
+        puces: ['Recipe gallery, filters and views', 'Shopping list', '“Cooking mode”'],
+        legende: 'The recipe book as a gallery.',
+      },
+    ],
+  },
 };

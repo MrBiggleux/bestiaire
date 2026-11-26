@@ -66,6 +66,9 @@ import {
   Timer,
   ClipboardCheck,
   ArchiveRestore,
+  PenTool,
+  BookOpen,
+  ChefHat,
   type LucideIcon,
 } from 'lucide-react';
 import type { IconePoint as Nom } from '../data/applications';
@@ -141,6 +144,9 @@ const ICONES: Record<Nom, LucideIcon> = {
   totp: Timer,
   copie: ClipboardCheck,
   sauvegardes: ArchiveRestore,
+  stylo: PenTool,
+  livre: BookOpen,
+  cuisine: ChefHat,
 };
 
 export function IconePoint({ nom, taille = 20 }: { nom: Nom; taille?: number }) {
