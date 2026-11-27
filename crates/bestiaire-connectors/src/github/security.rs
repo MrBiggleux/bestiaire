@@ -26,7 +26,7 @@ use serde_json::{Map, Value, json};
 
 use super::GitHubApi;
 use super::account::GitHubAccount;
-use super::http::{PER_PAGE, checked, not_found_as};
+use super::http::{checked, not_found_as};
 use super::repos::RepoRef;
 use super::util::{UnixTime, array, parse_time, text};
 use crate::{Error, ErrorCode, Result};
@@ -584,8 +584,10 @@ impl GitHubApi {
         })
     }
 
-    /// Pages d'alertes d'un type, numérotées (`page=1`, `2`…) jusqu'à une page incomplète ou
-    /// au plafond : les éléments bruts et s'il en restait.
+    /// Alertes d'un type, page après page selon l'en-tête `Link` de GitHub, jusqu'au plafond :
+    /// les éléments bruts et s'il en restait. Jamais de paramètre `page` : Dependabot ne pagine
+    /// plus que par curseur (`after`, refus 400 de `page` depuis octobre 2025) ; code scanning et
+    /// secret scanning donnent leur dernière page (`rel="last"`), lues en parallèle.
     async fn alert_pages(
         &self,
         account: &GitHubAccount,
@@ -600,32 +602,21 @@ impl GitHubApi {
         let severity = nonempty(&query.severity).filter(|_| kind != AlertKind::SecretScanning);
         let max_pages = query.max_pages.unwrap_or(MAX_ALERT_PAGES).clamp(1, MAX_ALERT_PAGES);
         let path = format!("{}/{}/alerts", repo.path(), kind.path());
-        let per_page = PER_PAGE.to_string();
-        let mut items = Vec::new();
-        for page in 1..=max_pages {
-            let number = page.to_string();
-            // Ordre des paramètres gardé (celui de Makeneko).
-            let mut params: Vec<(&str, &str)> = vec![("state", &state), ("per_page", &per_page), ("page", &number)];
-            if let Some(reference) = &reference {
-                params.push(("ref", reference));
-            }
-            if let Some(tool) = &tool {
-                params.push(("tool_name", tool));
-            }
-            if let Some(severity) = &severity {
-                params.push(("severity", severity));
-            }
-            let body = self
-                .get(account, &path, &params)
-                .await
-                .map_err(|e| not_found_as(e, ErrorCode::NotFound, repo.to_string()))?;
-            let count = body.as_array().map_or(0, Vec::len);
-            items.extend(array(&body).cloned());
-            if count < PER_PAGE {
-                return Ok((items, false));
-            }
+        let mut params: Vec<(&str, &str)> = vec![("state", &state)];
+        if let Some(reference) = &reference {
+            params.push(("ref", reference));
         }
-        Ok((items, true))
+        if let Some(tool) = &tool {
+            params.push(("tool_name", tool));
+        }
+        if let Some(severity) = &severity {
+            params.push(("severity", severity));
+        }
+        let pages = self
+            .list(account, &path, &params, None, max_pages)
+            .await
+            .map_err(|e| not_found_as(e, ErrorCode::NotFound, repo.to_string()))?;
+        Ok((pages.items, pages.truncated))
     }
 
     /// Résumés des alertes d'un type (code scanning, secret scanning, Dependabot).

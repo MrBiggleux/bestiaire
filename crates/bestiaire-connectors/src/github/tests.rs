@@ -1043,29 +1043,36 @@ async fn code_scanning_alerts_pages_and_states() {
         })
     };
     let full_page: Vec<Value> = (1..=100).map(alert).collect();
-    let (base, seen) = serve(vec![
+    // Code scanning : dernière page annoncée par `Link` (`rel="last"`).
+    let link = r#"<{base}/api/v3/repos/acme/api/code-scanning/alerts?state=open&ref=refs%2Fheads%2Fmain&tool_name=CodeQL&per_page=100&page=2>; rel="next", <{base}/api/v3/repos/acme/api/code-scanning/alerts?state=open&ref=refs%2Fheads%2Fmain&tool_name=CodeQL&per_page=100&page=2>; rel="last""#;
+    let (base, seen) = serve_replies(vec![
         (
-            "GET /api/v3/repos/acme/api/code-scanning/alerts*page=2&",
-            200,
-            json!([alert(101)]),
+            "GET /api/v3/repos/acme/api/code-scanning/alerts*page=2",
+            vec![Reply::value(200, json!([alert(101)]))],
         ),
         (
             "GET /api/v3/repos/acme/api/code-scanning/alerts?",
-            200,
-            Value::Array(full_page),
+            vec![Reply::value(200, Value::Array(full_page)).header("Link", link)],
         ),
         (
             "GET /api/v3/repos/acme/api/secret-scanning/alerts",
-            404,
-            json!({ "message": "Secret scanning is disabled on this repository." }),
+            vec![Reply::value(
+                404,
+                json!({ "message": "Secret scanning is disabled on this repository." }),
+            )],
         ),
         (
             "GET /api/v3/repos/acme/api/code-scanning/alerts/7/instances",
-            200,
-            json!([alert(7)["most_recent_instance"]]),
+            vec![Reply::value(200, json!([alert(7)["most_recent_instance"]]))],
         ),
-        ("GET /api/v3/repos/acme/api/code-scanning/alerts/7", 200, alert(7)),
-        ("PATCH /api/v3/repos/acme/api/code-scanning/alerts/7", 200, alert(7)),
+        (
+            "GET /api/v3/repos/acme/api/code-scanning/alerts/7",
+            vec![Reply::value(200, alert(7))],
+        ),
+        (
+            "PATCH /api/v3/repos/acme/api/code-scanning/alerts/7",
+            vec![Reply::value(200, alert(7))],
+        ),
     ])
     .await;
     let query = AlertQuery {
@@ -1088,14 +1095,15 @@ async fn code_scanning_alerts_pages_and_states() {
     assert_eq!(instance.location.as_ref().unwrap().start_line, Some(42));
     assert_eq!(first.created_at, 1_790_848_800);
     let sent = requests(&seen);
+    // Première page sans `page` (refusé par Dependabot), la suivante d'après le `Link`.
     assert!(
         sent[0].starts_with(
-            "GET /api/v3/repos/acme/api/code-scanning/alerts?state=open&per_page=100&page=1&ref=refs%2Fheads%2Fmain&tool_name=CodeQL "
+            "GET /api/v3/repos/acme/api/code-scanning/alerts?state=open&ref=refs%2Fheads%2Fmain&tool_name=CodeQL&per_page=100 "
         ),
         "{}",
         sent[0]
     );
-    assert!(sent[1].contains("&page=2&"), "{}", sent[1]);
+    assert!(sent[1].contains("&page=2"), "{}", sent[1]);
 
     // Fonction désactivée : 404 rendu tel quel (sujet : le dépôt).
     let disabled = api()
@@ -1278,4 +1286,52 @@ async fn contributor_stats_counts_in_one_query_and_reports_computing() {
         .await
         .unwrap_err();
     assert_eq!(bad.code, ErrorCode::InvalidInput);
+}
+
+#[tokio::test]
+async fn dependabot_alerts_follow_the_cursor_without_page() {
+    let alert = |n: u64| {
+        json!({
+            "number": n, "state": "open", "html_url": format!("https://github.com/acme/api/security/dependabot/{n}"),
+            "created_at": "2026-10-01T10:00:00Z", "updated_at": "2026-10-01T10:00:00Z",
+            "dependency": { "package": { "ecosystem": "npm", "name": "lodash" }, "manifest_path": "package.json" },
+            "security_advisory": { "summary": "Prototype pollution", "severity": "high", "ghsa_id": "GHSA-xxxx" },
+            "security_vulnerability": { "severity": "high", "first_patched_version": { "identifier": "4.17.21" } }
+        })
+    };
+    // Dependabot : curseur `after` dans le `Link`, jamais de `rel="last"` ni de `page`.
+    let link = r#"<{base}/api/v3/repos/acme/api/dependabot/alerts?state=open&per_page=100&after=Y3Vyc29y>; rel="next""#;
+    let (base, seen) = serve_replies(vec![
+        (
+            "GET /api/v3/repos/acme/api/dependabot/alerts*after=Y3Vyc29y",
+            vec![Reply::value(200, json!([alert(101)]))],
+        ),
+        (
+            "GET /api/v3/repos/acme/api/dependabot/alerts?",
+            vec![Reply::value(200, Value::Array((1..=100).map(alert).collect())).header("Link", link)],
+        ),
+    ])
+    .await;
+    let list = api()
+        .security_alerts(&account(&base), &repo(), AlertKind::Dependabot, &AlertQuery::default())
+        .await
+        .unwrap();
+    assert_eq!(list.items.len(), 101);
+    assert!(!list.truncated);
+    let sent = requests(&seen);
+    assert_eq!(sent.len(), 2);
+    assert!(
+        sent[0].starts_with("GET /api/v3/repos/acme/api/dependabot/alerts?state=open&per_page=100 "),
+        "{}",
+        sent[0]
+    );
+    assert!(sent[1].contains("after=Y3Vyc29y"), "{}", sent[1]);
+    assert!(
+        sent.iter().all(|r| !r.contains("page=") || r.contains("per_page=")),
+        "{sent:?}"
+    );
+    assert!(
+        sent.iter().all(|r| !r.contains("&page=") && !r.contains("?page=")),
+        "{sent:?}"
+    );
 }
