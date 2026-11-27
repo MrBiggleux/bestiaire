@@ -100,6 +100,11 @@
   --app-1: #ebbb3f;
   --app-2: #8f5e0b;
 }
+/* L'encre de Chine d'Inkoi. */
+[data-app='inkoi'] {
+  --app-1: #5d7191;
+  --app-2: #1d2638;
+}
 
 /* Texte à la couleur de l'application : la teinte claire sur fond sombre, l'autre sur clair. */
 [data-app] {

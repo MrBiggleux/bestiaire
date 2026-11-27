@@ -28,16 +28,18 @@ telechargements/
 ├── snapitachi/<version>/…
 ├── galerisu/<version>/…
 ├── kodama/<version>/…
-└── kagiryu/
-    ├── updates/stable.json            manifestes de mise à jour (`npm run manifeste`),
-    ├── updates/beta.json              voir « Mises à jour automatiques »
-    ├── freshness.json                 fichier de fraîcheur signé par l'application,
-    ├── freshness.json.sig             recopié tel quel (`npm run releases`)
-    └── <version>/…                    installateurs, `*.sig`, `*.app.tar.gz`
+├── kagiryu/
+│   ├── updates/stable.json            manifestes de mise à jour (`npm run manifeste`),
+│   ├── updates/beta.json              voir « Mises à jour automatiques »
+│   ├── freshness.json                 fichier de fraîcheur signé par l'application,
+│   ├── freshness.json.sig             recopié tel quel (`npm run releases`)
+│   └── <version>/…                    installateurs, `*.sig`, `*.app.tar.gz`
+└── inkoi/<version>/…
 ```
 
 - **Dossier d'application** : l'identifiant de `src/data/applications.ts` (`gitsune`,
-  `datanuki`, `loginu`, `makeneko`, `snapitachi`, `galerisu`, `kodama`, `kagiryu`).
+  `datanuki`, `loginu`, `makeneko`, `snapitachi`, `galerisu`, `kodama`, `kagiryu`,
+  `inkoi`).
 - **Dossier de version** : `1.2.3` ou `1.2.3-beta.1` (sans `v`). Le site propose la plus
   récente version finale, et à défaut la plus récente préversion ; les autres sont listées dans
   « Versions précédentes ».

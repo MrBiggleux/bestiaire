@@ -851,4 +851,104 @@ export const applicationsSr: TextesApplications = {
       },
     ],
   },
+  inkoi: {
+    traduction: 'šaran',
+    embleme:
+      'Šaran kōhaku (koi) uvijen u ensō, krug povučen jednim potezom četkice, oko kapi mastila (ink).',
+    categorie: 'Beleške i dokumenti',
+    accroche: 'Beleške, dokumenti, sveske i projekti na jednom mestu. Lokalno, bez pretplate.',
+    description:
+      'Inkoi okuplja dokumente od blokova, rukom pisane sveske za olovku, baze podataka, tabelu, dijagrame i kontrolne table. Vaše stranice ostaju na vašem uređaju, u SQLite bazi. Razvoj prve verzije je u toku.',
+    points: [
+      {
+        titre: 'Dokumenti od blokova',
+        texte:
+          'Meni „/”, naslovi i blokovi koji se sklapaju, okviri, kolone, tabele, jednačine, kod, veze između stranica i povratne veze.',
+      },
+      {
+        titre: 'Sveske za olovku',
+        texte:
+          'Mastilo osetljivo na pritisak, razni papiri, laso, gumica po potezu ili po oblasti, prepoznavanje oblika i odbacivanje dlana.',
+      },
+      {
+        titre: 'Baze podataka',
+        texte:
+          'Tipizovana svojstva, formule, relacije i zbirovi; prikazi tabela, kanban, kalendar, hronologija, galerija, lista i obrazac.',
+      },
+      {
+        titre: 'Lokalno pre svega',
+        texte:
+          'Vaše stranice ostaju u SQLite bazi na uređaju, uz rezervnu kopiju pre svake promene formata i čitljivu ZIP arhivu svih vaših podataka.',
+      },
+      {
+        titre: 'Šifrovana sinhronizacija',
+        texte:
+          'Šifrovana s kraja na kraj, preko fascikle koju već sinhronizujete (OneDrive, Google Drive, NAS, Syncthing…): bez servera i bez naloga.',
+      },
+      {
+        titre: 'AI po vašoj meri',
+        texte:
+          'Isključen podrazumevano, s vašim ključem (Claude, OpenAI, Gemini), vašom pretplatom na GitHub Copilot ili lokalnim modelom; šalje se samo sadržaj koji izaberete.',
+      },
+    ],
+    legendes: [
+      'Početna: pozdrav, stranica dana, današnji zadaci i nedavne stranice.',
+      'Projekat kao kanban: kolone, oznake i grupe koje se sklapaju.',
+      'Mapa uma, napravljena tastaturom.',
+    ],
+    presentation: [
+      'Inkoi u jednoj aplikaciji okuplja ono što obično traži nekoliko njih: stranice i dokumente od blokova, sveske pisane olovkom, baze podataka, tabelu s formulama, zadatke s podsetnicima i dijagrame.',
+      'Sve ostaje na vašem uređaju. Stranice žive u SQLite bazi, a sinhronizacija ide preko fascikle koju već sinhronizujete, šifrovana s kraja na kraj, bez servera kome treba verovati. AI je podrazumevano isključen i dobija samo ono što mu poverite.',
+      'Inkoi je još u razvoju, pre prve objavljene verzije. Do novembra 2026. zvao se Notylus.',
+    ],
+    fonctions: [
+      {
+        titre: 'Pisanje knjige',
+        texte:
+          'Knjiga okuplja svoje delove u stablu stranica: korice, naslovnu stranu, poglavlja, indeks. Plan se može preurediti, svaki deo broji svoje reči, a ciljevi pisanja prate knjigu i dan.',
+        puces: [
+          'Plan koji se preuređuje, filter i višestruki izbor',
+          'Brojač reči i ciljevi pisanja',
+          'Režim čitanja cele knjige',
+        ],
+        legende: 'Plan knjige, s brojem reči svakog dela i ciljem pisanja.',
+      },
+      {
+        titre: 'Kontrolne table',
+        texte:
+          'Vidžeti na mreži od 12 kolona, pomeraju se i menjaju veličinu mišem, prstom ili tastaturom: pokazatelji, grafikoni, liste i beleške, koje jezgro računa iz baza prostora.',
+        puces: [
+          'Mreža od 12 kolona, upotrebljiva tastaturom',
+          'Pokazatelji, grafikoni, liste i beleške',
+          'Redovi svake baze čitaju se samo jednom',
+        ],
+        legende: 'Prodajna kontrolna tabla: pokazatelji i grafikoni iz baze.',
+      },
+      {
+        titre: 'Hronologija projekta',
+        texte:
+          'Prikaz hronologije baze, u stilu Ganta: trake koje se prevlače i razvlače, prekretnice, napredak, grupisanje po fazama i strelice zavisnosti koje pomeraju naredne zadatke.',
+        puces: [
+          'Trake koje se prevlače i razvlače',
+          'Prekretnice i napredak',
+          'Zavisnosti koje pomeraju naredne zadatke',
+        ],
+        legende: 'Plan lansiranja, grupisan po fazama.',
+      },
+      {
+        titre: 'Dijagrami',
+        texte:
+          'Organigrami i dijagrami toka u stilu Visia ili draw.io, s bibliotekom od 148 oblika u 10 kategorija: opšte, strelice, dijagram toka, BPMN, UML, entiteti i veze, mreža, makete…',
+        puces: ['Biblioteka od 148 oblika', 'Mape uma i table za crtanje', 'Izvoz u sliku'],
+        legende: 'Arhitektura aplikacije nacrtana bibliotekom oblika.',
+      },
+      {
+        titre: 'Knjiga recepata',
+        texte:
+          'Šablon spreman za upotrebu: svaki recept ima sastojke i korake, galerija se filtrira, spisak za kupovinu se sam sastavlja, a režim „u kuhinji” čuva ekran čitljivim dok kuvate.',
+        puces: ['Galerija recepata, filteri i prikazi', 'Spisak za kupovinu', 'Režim „u kuhinji”'],
+        legende: 'Knjiga recepata kao galerija.',
+      },
+    ],
+  },
 };

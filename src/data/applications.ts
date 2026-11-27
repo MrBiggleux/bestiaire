@@ -20,7 +20,15 @@ import publication from '../../publication.json';
 import type { Systeme } from '../lib/telechargements';
 
 export type AppId =
-  'gitsune' | 'datanuki' | 'loginu' | 'makeneko' | 'snapitachi' | 'galerisu' | 'kodama' | 'kagiryu';
+  | 'gitsune'
+  | 'datanuki'
+  | 'loginu'
+  | 'makeneko'
+  | 'snapitachi'
+  | 'galerisu'
+  | 'kodama'
+  | 'kagiryu'
+  | 'inkoi';
 
 /** Nom d'une icône de src/components/IconePoint.tsx. */
 export type IconePoint =
@@ -93,7 +101,10 @@ export type IconePoint =
   | 'palette'
   | 'totp'
   | 'copie'
-  | 'sauvegardes';
+  | 'sauvegardes'
+  | 'stylo'
+  | 'livre'
+  | 'cuisine';
 
 /** Ce qui ne dépend pas de la langue. */
 export interface DonneesApplication {
@@ -320,6 +331,25 @@ export const APPLICATIONS: DonneesApplication[] = [
       { icone: 'copie', capture: null },
       { icone: 'import', capture: null },
       { icone: 'sauvegardes', capture: null },
+    ],
+  },
+  {
+    id: 'inkoi',
+    nom: 'Inkoi',
+    // ink, l'encre, et 鯉 koi, la carpe.
+    mot: 'ink',
+    animal: 'koi',
+    kanji: '鯉',
+    icones: ['blocs', 'stylo', 'base', 'hors-ligne', 'chiffrement', 'ia'],
+    plateformes: ['windows', 'macos', 'linux'],
+    statut: 'developpement',
+    captures: ['inkoi-accueil.webp', 'inkoi-projet.webp', 'inkoi-carte-mentale.webp'],
+    fonctions: [
+      { icone: 'livre', capture: 'inkoi-livre.webp' },
+      { icone: 'layout-dashboard', capture: 'inkoi-tableau-de-bord.webp' },
+      { icone: 'chart-gantt', capture: 'inkoi-chronologie.webp' },
+      { icone: 'diagramme', capture: 'inkoi-diagramme.webp' },
+      { icone: 'cuisine', capture: 'inkoi-recettes.webp' },
     ],
   },
 ];
