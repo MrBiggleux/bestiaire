@@ -2,7 +2,8 @@ import { APPLICATIONS_VISIBLES } from '../data/applications';
 
 /**
  * Emblème de la suite : une fleur, un pétale par application présentée, à sa couleur.
- * (public/bestiaire.svg en est la version figée, pour l'onglet du navigateur.)
+ * (public/bestiaire.svg en est la version figée, pour l'onglet du navigateur : produite par
+ * scripts/embleme.mjs avec les mêmes proportions.)
  */
 export function LogoBestiaire({
   taille = 32,

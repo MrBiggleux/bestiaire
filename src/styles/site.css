@@ -510,7 +510,7 @@ main {
   margin-top: 8px;
 }
 
-/* La ronde : six icônes en cercle, qui tournent lentement autour de l'emblème. */
+/* La ronde : les icônes en cercle, qui tournent lentement autour de l'emblème. */
 @property --tour {
   syntax: '<angle>';
   inherits: true;

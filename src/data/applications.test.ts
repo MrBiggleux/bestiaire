@@ -34,6 +34,10 @@ describe('captures', () => {
 });
 
 describe('chaque application du catalogue', () => {
+  it('suit dans publication.json l’ordre du catalogue (pétales de l’emblème)', () => {
+    expect(Object.keys(publication.applications)).toEqual(APPLICATIONS.map((app) => app.id));
+  });
+
   const ids = APPLICATIONS.map((app) => app.id);
 
   it('a son icône dans public/apps', () => {
