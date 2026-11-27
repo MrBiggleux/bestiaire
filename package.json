@@ -5,10 +5,11 @@
   "type": "module",
   "description": "Site vitrine et téléchargements de la suite Bestiaire",
   "scripts": {
-    "dev": "node scripts/manifeste.mjs && vite",
-    "build": "tsc -b && node scripts/manifeste.mjs && vite build",
+    "dev": "node scripts/manifeste.mjs && node scripts/embleme.mjs && vite",
+    "build": "tsc -b && node scripts/manifeste.mjs && node scripts/embleme.mjs && vite build",
     "preview": "vite preview",
     "manifeste": "node scripts/manifeste.mjs",
+    "embleme": "node scripts/embleme.mjs",
     "releases": "node scripts/recuperer-releases.mjs",
     "paquet": "npm run build && node scripts/paquet.mjs",
     "deployer": "npm run build && node scripts/deployer.mjs",

@@ -18,7 +18,7 @@ Netlify, un NAS, un partage IIS…), à la racine d'un domaine ou dans un sous-d
 
 ## Pages
 
-- **Accueil** (`#/`) : la ronde des six icônes, les cartes des applications, l'origine des
+- **Accueil** (`#/`) : la ronde des icônes, les cartes des applications, l'origine des
   noms (un mot de la technique + un animal du folklore japonais) et l'esprit de la suite.
 - **Une application** (`#/gitsune`…) : présentation, captures d'écran (agrandissement plein
   écran), points forts, téléchargement adapté au système du visiteur.
@@ -128,12 +128,12 @@ Le dépôt peut rester privé : avec GitHub Pro, le site publié depuis un dép�
    refusé).
 3. **Jeton de lecture des releases** : les dépôts des applications sont privés, le jeton du
    workflow ne les voit pas. Créer un jeton à grain fin (GitHub → Settings → Developer
-   settings → Fine-grained tokens) limité aux six dépôts de `scripts/depots.json`, permission
+   settings → Fine-grained tokens) limité aux dépôts de `scripts/depots.json`, permission
    **Contents : Read-only**, puis l'enregistrer dans **Settings → Secrets and variables →
    Actions** sous le nom `RELEASES_TOKEN`.
 4. Facultatif : variable `MAX_VERSIONS` (même écran, onglet Variables), le nombre de versions
    gardées par application (1 par défaut). GitHub Pages refuse un site de plus de **1 Go** :
-   la dernière version des six applications, avec AppImage, approche déjà les 900 Mo. Le
+   la dernière version de chaque application, avec AppImage, approche déjà les 900 Mo. Le
    workflow affiche la taille du site dans son résumé et échoue avant le déploiement s'il
    dépasse la limite.
 

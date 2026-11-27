@@ -47,6 +47,15 @@ describe('messages', () => {
         }
   });
 
+  it('ne comptent jamais les applications (le catalogue change)', () => {
+    const nombre =
+      /\b(\d+|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|two|three|four|five|six|seven|eight|nine|ten|dve|tri|četiri|pet|šest|sedam|osam|devet|deset)\s+(applications?|apps?|aplikacij\w*|dépôts|repositories|repozitorij\w*)\b/i;
+    for (const langue of LANGUES)
+      for (const [zone, messages] of Object.entries(langue.messages))
+        for (const [nom, texte] of Object.entries(messages as Record<string, string>))
+          expect(texte, `${langue.code} ${zone}.${nom}`).not.toMatch(nombre);
+  });
+
   it('remplacent les variables', () => {
     expect(traduire('fr', 'telechargement.pour', { systeme: 'Linux' })).toBe(
       'Télécharger pour Linux',

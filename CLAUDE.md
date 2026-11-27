@@ -13,7 +13,8 @@ dernière section).
   listés, ni copiés dans `dist/` : `scripts/lib/publication.mjs`, plugin de vite.config.ts ;
   `VITE_APPS_MASQUEES=1` les montre sous `npm run dev`) ; le site ne lit que
   `APPLICATIONS_VISIBLES` / `useCatalogue()`,
-  et aucun texte ne compte les applications (« six… »). Icônes :
+  et aucun texte ne compte les applications (« six… ») ; l'emblème `public/bestiaire.svg` est
+  produit par `scripts/embleme.mjs` (`npm run dev` / `build`). Icônes :
   `public/apps/<id>.svg`, copies des `public/<id>.svg` des dépôts des applications (ne pas
   les redessiner ici). Captures : `public/captures/*.webp` (1440 × 900).
 - Navigation par l'ancre (`#/gitsune`) : `src/lib/navigation.ts` (View Transitions +
