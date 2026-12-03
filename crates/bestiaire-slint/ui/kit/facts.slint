@@ -35,6 +35,10 @@ export component KeyValue inherits Rectangle {
     in property <string> label;
     in property <string> value;
     in property <bool> blurred: false;
+    // Une largeur minimale fixe plutôt que celle du mot le plus long : deux
+    // paires côte à côte se partagent alors la largeur à parts égales, et la
+    // deuxième colonne reste alignée d'une ligne à l'autre.
+    min-width: 120px;
     min-height: lay.preferred-height;
     lay := VerticalLayout {
         padding-bottom: 8px;
