@@ -23,6 +23,7 @@ bestiaire-logparse = { path = "crates/bestiaire-logparse" }
 bestiaire-net = { path = "crates/bestiaire-net" }
 bestiaire-secrets = { path = "crates/bestiaire-secrets" }
 bestiaire-slint = { path = "crates/bestiaire-slint" }
+bestiaire-terminal = { path = "crates/bestiaire-terminal" }
 
 # reqwest 0.13 : TLS par rustls (fournisseur aws-lc-rs, certificats du système par
 # rustls-platform-verifier), comme Inkoi ; Tauri tire déjà la 0.13.

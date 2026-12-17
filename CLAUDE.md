@@ -79,7 +79,9 @@ dernière section).
   Makeneko et Inkoi : fournisseurs, flux, outils, Copilot par sa CLI, politique du poste, masquage ;
   comparaison dans `docs/ai-comparaison.md`), `bestiaire-agents` (agents de code locaux pilotés par
   une application : Copilot CLI par ACP, Claude Code par son flux JSON, événements communs, autorisations
-  remontées à l'application). `bestiaire-slint` (kit d'interface Slint repris de Vigil natif : composants, thème `Theme` avec
+  remontées à l'application), `bestiaire-terminal` (pseudo-terminal ConPTY / pty par
+  `portable-pty`, terminaux par identifiant, secret écrit à l'invite une fois l'écho coupé,
+  interpréteurs du système, programme cherché dans le `PATH`). `bestiaire-slint` (kit d'interface Slint repris de Vigil natif : composants, thème `Theme` avec
   accent et dégradé réglables par application, icônes `Icons`, tracés des graphiques ; bibliothèque
   `@bestiaire/kit.slint` déclarée dans le `build.rs` de l'application ; pièges du rendu logiciel dans
   docs/KIT.md). Paquets TypeScript `packages/*` (`@bestiaire/*`,
@@ -93,7 +95,8 @@ dernière section).
   schéma `DbTable` / `DbColumn` / `DbRelation` / `DbRoutine` / `DbProvider`, EDMX d'EF 6, code
   EF Core ; `@xmldom/xmldom` en dépendance paire), `@bestiaire/diagram` (diagrammes
   entité-relation repris de Datanuki : disposition, alignement, SVG, écarts, tables d'un EDMX,
-  pile annuler / rétablir ; le canevas sans store viendra ensuite). Un paquet en importe un
+  pile annuler / rétablir ; le canevas sans store viendra ensuite), `@bestiaire/terminal` (xterm.js gardé hors de React,
+  `<TerminalHost>`, couleurs `--terminal-*` du thème, copier-coller des terminaux usuels). Un paquet en importe un
   autre par son nom (`paths` et `alias` des configurations de `packages/`). Dépendances des
   paquets en `peerDependencies`, installées par l'application (et en `devDependencies` ici pour
   les tests). Après un changement de `@bestiaire/ef`, le faire valider par EF lui-même :

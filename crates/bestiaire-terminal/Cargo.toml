@@ -1,0 +1,18 @@
+[package]
+name = "bestiaire-terminal"
+description = "Terminaux des applications de la suite Bestiaire : pseudo-terminal (ConPTY, pty), sessions, redimensionnement, réponse à une invite, interpréteurs du système"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+# Pseudo-terminal de WezTerm : ConPTY sous Windows, pty sous macOS et Linux.
+portable-pty = "0.9"
+serde.workspace = true
+zeroize = "1"
+
+[target.'cfg(unix)'.dependencies]
+# État de l'écho du pty (`tcgetattr`) avant d'écrire un secret.
+libc = "0.2"
