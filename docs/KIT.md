@@ -25,6 +25,8 @@ crates/
   bestiaire-agents/   agents de code locaux : Copilot CLI (ACP), Claude Code (flux JSON),
                       événements communs, autorisations
   bestiaire-slint/    kit Slint : composants, thème, icônes (.slint) et tracés des graphiques
+  bestiaire-terminal/ terminaux : pseudo-terminal (ConPTY, pty), sessions, redimensionnement,
+                      réponse à une invite, interpréteurs du système
 packages/
   tsconfig.json       vérification des types des paquets (npm run kit:typecheck)
   vitest.config.ts    tests des paquets (npm run kit:test)
@@ -41,6 +43,8 @@ packages/
   ef/                 @bestiaire/ef : modèle neutre du schéma, EDMX d'EF 6, code EF Core
   diagram/            @bestiaire/diagram : diagrammes entité-relation (disposition,
                       alignement, SVG, écarts, tables d'un EDMX, annuler / rétablir)
+  terminal/           @bestiaire/terminal : émulateur xterm.js hors de React, couleurs du
+                      thème, copier-coller, <TerminalHost>
 dotnet/
   Bestiaire.Diagnostics.sln
   src/Bestiaire.Diagnostics/  .NET 8 : sessions EventPipe, profilage CPU, compteurs, processus,
@@ -532,6 +536,35 @@ on_text)` → `AiText` ; `check_key` (Claude, OpenAI, Gemini : liste des modèle
   fournit le dossier `ui/` (`library_path()`, `library_paths()`), compilé par le `build.rs` de
   l'application, et les tracés des graphiques (`chart`). Galerie :
   `cargo run -p bestiaire-slint --example galerie` (`-- --clair` pour le thème clair).
+- **`bestiaire-terminal`** (issue #112 de Datanuki) : un programme lancé dans un
+  pseudo-terminal (`portable-pty` de WezTerm : ConPTY sous Windows, pty sous macOS et Linux),
+  pour les panneaux Terminal des applications ; bureau seulement (pas d'iPad).
+  - `Terminal::spawn(Command, Size, sink)` : `Command::new(programme).args(…).cwd(…)` ;
+    variables d'environnement **du programme seulement** (`env`, `env_remove` : c'est là
+    qu'un mot de passe passe, `PGPASSWORD`, jamais sur la ligne de commande visible de `ps`),
+    `TERM=xterm-256color`, `COLORTERM=truecolor`, `LANG=en_US.UTF-8` sous macOS quand
+    l'application n'a aucun réglage de langue (lancée depuis le Finder). Le `sink` reçoit sur
+    un autre fil `Event::Output(octets)` (UTF-8 brut, décodé par l'émulateur),
+    `Event::Answered`, puis toujours en dernier, une seule fois, `Event::Exit(ExitStatus)`.
+    `write` (saisie), `resize`, `kill` ; lâcher le terminal arrête le programme.
+  - Fin du programme : la lecture a 300 ms pour vider la sortie, sinon le pseudo-terminal est
+    fermé (ConPTY ne ferme sa sortie qu'avec la console ; un programme laissé en arrière-plan
+    garde le pty ouvert sous Unix) : jamais d'attente sans fin.
+  - `Prompt::new("password:", secret)` (`Command::answer`) : le secret est écrit **une fois**
+    quand la sortie se termine par l'invite (séquences d'échappement ignorées, casse ignorée,
+    30 s au plus), seulement une fois l'écho du pty coupé (`tcgetattr`, attendu 1 s ;
+    Windows : 100 ms), sinon jamais (il s'afficherait). Effacé de la mémoire (`zeroize`),
+    absent de `Debug`, jamais remis à l'application.
+  - `Terminals` : terminaux ouverts par identifiant (`open`, `write`, `resize`, `close`,
+    `close_all`), retirés d'eux-mêmes à la fin du programme.
+  - `shells` : `system_shells()` (Windows : PowerShell 7, Windows PowerShell, cmd, Git Bash ;
+    macOS et Linux : zsh, bash, fish, sh, en shell de connexion sous macOS ; le défaut en
+    premier : `$SHELL`, sinon PowerShell), `find_program` / `find_program_or` (`PATH`, puis
+    emplacements usuels ; `PATHEXT` sous Windows). L'interface demande un profil, jamais une
+    ligne de commande libre.
+  - Erreurs `{ code, subject?, detail? }` : `pty`, `spawn` (sujet : le programme), `io`,
+    `closed`. Tests réels avec `/bin/sh` (Unix) : sortie, saisie, taille, environnement,
+    invite (et refus quand l'écho reste actif), programme laissé en arrière-plan, registre.
 
 Vérifications (Linux : `sudo apt-get install libdbus-1-dev pkg-config`) :
 
@@ -780,6 +813,32 @@ l'arborescence). Il faudra :
   rectangle, cible d'un dépôt) comme les autres paquets ;
 - Datanuki branché sur ce canevas sans changer son comportement (puis il gagne le clavier et
   la vue en liste de Baku), Baku pour les diagrammes de classes (#54) et d'EF.
+
+### `@bestiaire/terminal`
+
+Émulateur du panneau Terminal (issue #112 de Datanuki), avec la crate `bestiaire-terminal`
+côté moteur ; dépendances paires `@xterm/xterm`, `@xterm/addon-fit`, `@xterm/addon-webgl`
+(chargé à la demande) et `react`.
+
+- `TerminalView` : un xterm.js gardé **hors de React** (la sortie continue d'arriver quand
+  l'onglet est caché, l'historique survit au démontage) ; `attach(host)` / `detach()`,
+  `fit()` (rien tant qu'il est caché), `write(octets)`, `onInput` (octets à écrire dans le
+  programme), `onResize`, `onTitle`, `setTheme`, `setFont`, `setRenderer('webgl' | 'dom')`
+  (DOM pour l'affichage léger ; WebGL repasse au DOM s'il perd son contexte), `dispose()`.
+- `<TerminalHost view autoFocus>` : l'accroche à l'écran, l'ajuste à chaque changement de
+  taille (`ResizeObserver`, une mesure par image).
+- Touches (`keyAction`, testé) : macOS ⌘C (avec une sélection) / ⌘V, les autres ⌘ à
+  l'application ; ailleurs Ctrl+Maj+C, Ctrl+C avec une sélection (sinon interruption),
+  Ctrl+Maj+V, Maj+Inser, Ctrl+V sous Windows. `appShortcut` : raccourcis de l'application
+  jamais envoyés au programme. Coller laisse faire le navigateur (collage encadré d'xterm.js).
+- Couleurs (`terminalTheme`, `readTerminalTheme`, testé) : variables **`--terminal-background`,
+  `--terminal-foreground`, `--terminal-cursor`, `--terminal-selection`,
+  `--terminal-selection-inactive`, `--terminal-scrollbar`, `--terminal-scrollbar-hover`,
+  `--terminal-black` … `--terminal-bright-white`**, sinon `--bg`, `--text`, `--accent`,
+  `--accent-soft`, `--bg-hover`, `--border`, `--border-strong`, `--ansi-*` ; relire le thème
+  quand la palette change.
+- `terminal.css` (tout sous `.bl-terminal`) et `@xterm/xterm/css/xterm.css`, à importer par
+  l'application. CSP : `style-src 'unsafe-inline'` (styles d'xterm.js).
 
 ### `@bestiaire/log-render`
 
