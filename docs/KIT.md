@@ -1173,15 +1173,16 @@ Par application :
 
 ### CI
 
-Les dépôts sont privés : la CI de l'application lit le sous-module avec un jeton à grain fin
-limité au dépôt `bestiaire`, permission **Contents : Read-only**, enregistré dans l'application
-sous le nom `BESTIAIRE_TOKEN`.
+Le dépôt `bestiaire` est public : la CI de l'application lit le sous-module sans jeton, que
+l'application soit publique ou privée (le jeton du workflow ne sert qu'au dépôt lui-même).
+Le secret `BESTIAIRE_TOKEN` peut être retiré de cette étape ; il ne reste utile que s'il sert
+aussi à republier le site (droit d'écriture, README.md, « Republier quand une application sort
+une release »).
 
 ```yaml
 - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
   with:
     submodules: true
-    token: ${{ secrets.BESTIAIRE_TOKEN }}
 ```
 
 Ajouter `vendor/**` (ou `.gitmodules` et `vendor/bestiaire`) aux filtres de chemins des jobs
