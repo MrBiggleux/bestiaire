@@ -943,6 +943,12 @@ membres) : c'est le rôle de la CI du kit.
 Pour les applications natives (Rust + Slint, sans webview, comme Vigil) : les mêmes
 composants, le même thème et les mêmes icônes, sans recopier de `.slint`.
 
+**Licence de Slint.** Slint est proposé sous GPL-3.0 ou sous sa licence gratuite (« Royalty-free »)
+pour les applications de bureau. Une application publique sous GPL-3.0 peut prendre la première ;
+une application privée ou sous une autre licence prend la seconde, qui demande une attribution
+(widget `AboutSlint` dans l'application, ou mention « Made with Slint » sur sa page : vérifier les
+conditions de la licence en vigueur). Le kit lui-même est sous MPL-2.0 et n'impose rien de plus.
+
 **Brancher la bibliothèque.** Dépendance `path` (de build et normale), puis dans le
 `build.rs` :
 
