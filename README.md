@@ -118,7 +118,7 @@ Les applications, elles, lisent leurs téléchargements et leurs mises à jour s
 mise à jour de Gitsune : `https://bestiaire-apps.runasp.net/telechargements/manifeste.json`).
 Ce workflow ne publie pas sur cette adresse.
 
-Le dépôt peut rester privé : avec GitHub Pro, le site publié depuis un dépôt privé est public.
+Le dépôt est public : GitHub Pages et les minutes Actions des runners standard sont gratuits.
 
 À régler une fois dans le dépôt :
 

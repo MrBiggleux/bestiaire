@@ -1,10 +1,11 @@
 # Code partagé de la suite (docs/KIT.md) : crates `crates/bestiaire-*`, paquets `packages/*`
 # et bibliothèque .NET `dotnet/` (Bestiaire.Diagnostics). Le site a son propre workflow (publication.yml), qui ne part que sur un tag `v*`.
 #
-# Économie des minutes Actions (dépôt privé), comme la CI de Gitsune :
+# Déclencheurs limités, comme la CI de Gitsune (dépôt public : les minutes des runners standard
+# ne sont plus comptées, les reprendre sur les PR est possible) :
 # - pour le moment, ne part que pour une release du kit (tag `kit-v*`) ou à la main depuis
 #   l'onglet Actions ; plus sur les PR (pour les reprendre : remettre le bloc `pull_request`
-#   commenté ci-dessous) ;
+#   commenté ci-dessous ; une PR venue d'un fork attend l'approbation de l'auteur) ;
 # - PR en brouillon ignorées (le job part au passage « Prête pour revue ») ; à la demande
 #   depuis l'onglet Actions (tout est alors vérifié) ;
 # - chaque job ne tourne que si les fichiers qui le concernent ont changé (job `changes`) ;

@@ -35,8 +35,7 @@ dernière section).
   Pages (1 Go au plus : `MAX_VERSIONS`). Notes de version : texte des releases nettoyé
   (`nettoyerNotes`), historique de toutes les releases (`<app>/historique.json` → manifeste
   `historique`), rendu par `src/lib/markdown.ts` (testé) + `NotesVersion` ; page
-  `#/<app>/notes` (`PageNotes`). Dépôt privé, minutes Actions comptées : pas
-  d'autre déclencheur sans demande. Publication depuis une application (`npm run publication`
+  `#/<app>/notes` (`PageNotes`). Pas d'autre déclencheur sans demande. Publication depuis une application (`npm run publication`
   de chacune, `--release` ou `--sortie`) : versions sans release jamais retirées par
   `recuperer-releases.mjs`, historiques fusionnés (`completerHistorique`, testé).
   Hébergeur : déploiement SFTP ou FTPS incrémental
@@ -112,12 +111,16 @@ dernière section).
   (`ExcludeAssets`, vérifié par un test). Vérification : `dotnet test dotnet/Bestiaire.Diagnostics.sln`
   (job `dotnet` de `kit.yml`) ; supprimer `bin/` et `obj/` après usage si la place manque.
 - Consommés par les applications en sous-module `vendor/bestiaire` (dépendances Cargo `path`,
-  alias Vite / TypeScript `@bestiaire/*`, CI avec le secret `BESTIAIRE_TOKEN`). Règle :
+  alias Vite / TypeScript `@bestiaire/*`, CI par `submodules: true` sans jeton : le dépôt est
+  public). Règle :
   **corriger ici, puis monter le sous-module dans chaque application**.
 - Tags `kit-vX.Y.Z`, jamais `v*` (publie le site).
 - Vérifications : `cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace`
   (Linux : `libdbus-1-dev`), `npm run kit:typecheck && npm run kit:test` et
   `dotnet test dotnet/Bestiaire.Diagnostics.sln`. CI :
   `.github/workflows/kit.yml` (pour le moment : tags `kit-v*` et à la demande seulement, plus sur les PR ; Linux seulement).
-- Dépôt privé, minutes Actions comptées : tout vérifier en local, un seul push, jamais de
-  commit vide.
+- Dépôt public, l'auteur seul y contribue : tout vérifier en local, un seul push, jamais de
+  commit vide. Rien de privé dans un fichier, un message de commit ni un journal Actions
+  (secret, adresse interne, donnée personnelle) : les journaux sont publics et les variables
+  Actions n'y sont pas masquées (une valeur sensible va dans un secret). Les actions des
+  workflows sont épinglées par SHA (`@<sha> # vX.Y.Z`).
