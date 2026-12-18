@@ -143,7 +143,9 @@ export function historiqueDepuisReleases(releases, max = 100) {
     if (!version || parVersion.has(version)) continue;
     parVersion.set(version, {
       version,
-      date: (release.published_at ?? release.created_at ?? '').slice(0, 10),
+      // `created_at` est la date du commit du tag : elle reste juste quand une release est
+      // republiée plus tard (dépôt recréé), contrairement à `published_at`.
+      date: (release.created_at ?? release.published_at ?? '').slice(0, 10),
       prerelease: Boolean(release.prerelease) || version.includes('-'),
       notes: nettoyerNotes(release.body, version),
     });
