@@ -215,6 +215,18 @@ describe('historiqueDepuisReleases', () => {
       { version: '0.1.0', date: '2026-10-19', prerelease: false, notes: '- une' },
     ]);
   });
+
+  it('date une release republiée du commit de son tag', () => {
+    const [release] = historiqueDepuisReleases([
+      {
+        tag_name: 'v0.1.0',
+        created_at: '2026-10-30T10:12:48Z',
+        published_at: '2026-12-18T12:02:08Z',
+        body: '- une',
+      },
+    ]);
+    expect(release.date).toBe('2026-10-30');
+  });
 });
 
 describe('completerHistorique', () => {
