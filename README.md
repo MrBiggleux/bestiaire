@@ -258,8 +258,8 @@ n'en dépend pas. Organisation, utilisation et versions (tags `kit-vX.Y.Z`) :
 
 ## Licence
 
-[GNU GPL v3.0](LICENSE) (`GPL-3.0-only`), © 2026 MrBiggleux : site et kit (crates, paquets
-`@bestiaire/*`, bibliothèque .NET). Une version modifiée qui est distribuée doit l'être sous la
-même licence, avec son code source. Le code publié avant ce changement reste disponible sous
-licence MIT. Le code repris d'autres projets garde sa licence d'origine, indiquée à côté
+[Mozilla Public License 2.0](LICENSE) (`MPL-2.0`), © 2026 MrBiggleux : site et kit (crates,
+paquets `@bestiaire/*`, bibliothèque .NET). Une application peut utiliser le kit quelle que soit
+sa licence, publique ou non ; un fichier du kit modifié et distribué doit l'être sous MPL-2.0,
+avec son code source. Le code publié avant ce changement reste disponible sous licence MIT. Le code repris d'autres projets garde sa licence d'origine, indiquée à côté
 (modèles T4 d'EF 6 et code de `dotnet-gcdump` / `dotnet-counters` : MIT).
