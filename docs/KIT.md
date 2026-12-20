@@ -566,7 +566,8 @@ on_text)` → `AiText` ; `check_key` (Claude, OpenAI, Gemini : liste des modèle
     `closed`. Tests réels avec `/bin/sh` (Unix) : sortie, saisie, taille, environnement,
     invite (et refus quand l'écho reste actif), programme laissé en arrière-plan, registre.
 
-Vérifications (Linux : `sudo apt-get install libdbus-1-dev pkg-config`) :
+Vérifications (Linux : `sudo apt-get install libdbus-1-dev libfontconfig-dev pkg-config`, fontconfig
+pour la galerie de `bestiaire-slint`) :
 
 ```sh
 cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace
@@ -613,7 +614,11 @@ diagnostic de Baku (ADR 0012). Description complète de son API : `dotnet/README
 Utilisation : référence de projet vers
 `vendor/bestiaire/dotnet/src/Bestiaire.Diagnostics/Bestiaire.Diagnostics.csproj` ; la CI de
 l'application lit alors le sous-module (`submodules: true`) aussi pour ses jobs .NET.
-Vérifications : `dotnet test dotnet/Bestiaire.Diagnostics.sln`.
+Vérifications : `dotnet test dotnet/Bestiaire.Diagnostics.sln`. Cible `net8.0`, mais le
+SDK le plus récent de la machine compile, avec ses analyseurs (`AnalysisLevel` `latest`,
+avertissements en erreurs) : la CI (`ubuntu-latest`, SDK .NET 11 préinstallé) peut donc
+refuser ce qu'un SDK 8 accepte (CA2026 sur `JsonDocument.Parse(…).RootElement`). Vérifier
+aussi avec le SDK le plus récent.
 
 ## Paquets TypeScript
 
@@ -1228,7 +1233,7 @@ du kit (tag `kit-v*`) ou à la demande depuis l'onglet Actions, et vérifie alor
 - **Paquets TypeScript** (`packages/**`, `package*.json`, ESLint, Prettier) : format, lint,
   types, tests ;
 - **Bibliothèque .NET** (`dotnet/**`) : `dotnet test dotnet/Bestiaire.Diagnostics.sln`
-  (SDK .NET 8).
+  (SDK 8 installé par `setup-dotnet`, mais le SDK le plus récent du runner compile).
 
 Windows et macOS sont vérifiés par la CI des applications, qui compilent le kit avec le
 sous-module.

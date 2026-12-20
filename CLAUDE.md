@@ -116,7 +116,7 @@ dernière section).
   **corriger ici, puis monter le sous-module dans chaque application**.
 - Tags `kit-vX.Y.Z`, jamais `v*` (publie le site).
 - Vérifications : `cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace`
-  (Linux : `libdbus-1-dev`), `npm run kit:typecheck && npm run kit:test` et
+  (Linux : `libdbus-1-dev`, `libfontconfig-dev`), `npm run kit:typecheck && npm run kit:test` et
   `dotnet test dotnet/Bestiaire.Diagnostics.sln`. CI :
   `.github/workflows/kit.yml` (pour le moment : tags `kit-v*` et à la demande seulement, plus sur les PR ; Linux seulement).
 - Dépôt public, l'auteur seul y contribue : tout vérifier en local, un seul push, jamais de
