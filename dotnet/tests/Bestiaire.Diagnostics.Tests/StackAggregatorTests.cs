@@ -31,7 +31,9 @@ public class StackAggregatorTests
     {
         var aggregator = new StackAggregator();
         aggregator.Add(new StackSample(T0, 1, ["Program.Main", "OrderService.Load(int)"], 1.25));
-        var line = JsonDocument.Parse(StackJson.Line(aggregator.Drain()[0], "api-commandes", 42)).RootElement;
+        // Le document est libéré à la fin du test (CA2026, analyseurs des SDK 8.0.4xx).
+        using var document = JsonDocument.Parse(StackJson.Line(aggregator.Drain()[0], "api-commandes", 42));
+        var line = document.RootElement;
 
         Assert.Equal("2026-10-19T07:41:02.000Z", line.GetProperty("timestamp").GetString());
         Assert.Equal("OrderService.Load", line.GetProperty("message").GetString());
