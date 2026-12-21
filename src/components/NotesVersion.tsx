@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { infoLangue, type Langue } from '../i18n';
 import { analyserMarkdown, type ElementListe, type Morceau } from '../lib/markdown';
 
 function Texte({ morceaux }: { morceaux: Morceau[] }) {
@@ -29,15 +30,16 @@ function Liste({ elements }: { elements: ElementListe[] }): ReactNode {
 /**
  * Notes de version, depuis leur Markdown (src/lib/markdown.ts). Les titres de niveau 1 à 3
  * deviennent des <h4>, les suivants des <h5> : la page fournit déjà les titres de rang
- * supérieur (application, version).
+ * supérieur (application, version). `langue` : celle du texte (attribut `lang`, pour les
+ * lecteurs d'écran et la césure), quand ce n'est pas forcément celle de la page.
  *
  * Astuce React : un composant peut renvoyer un tableau d'éléments (ici `Texte`) ; chacun
  * porte alors une `key`, comme dans un `map` ordinaire.
  */
-export function NotesVersion({ texte }: { texte: string }) {
+export function NotesVersion({ texte, langue }: { texte: string; langue?: Langue }) {
   const blocs = analyserMarkdown(texte);
   return (
-    <div className="notes-version">
+    <div className="notes-version" lang={langue && infoLangue(langue).locale}>
       {blocs.map((bloc, i) => {
         if (bloc.type === 'titre') {
           const Titre = bloc.niveau <= 3 ? 'h4' : 'h5';

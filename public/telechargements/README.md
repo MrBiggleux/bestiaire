@@ -104,7 +104,8 @@ recopie les installateurs des releases GitHub de chaque application, avec leurs 
 écrit `historique.json`, les notes de **toutes** ses releases (même celles dont les
 installateurs ne sont plus gardés), puis construit et déploie le site. Ces notes s'affichent
 sur la page de l'application (« Nouveautés ») et sur sa page « Notes de version »
-(`#/<application>/notes`).
+(`#/<application>/notes`), traduites quand le dépôt de l'application fournit la traduction
+(`traductions` de chaque entrée : README.md à la racine, « Notes de version traduites »).
 
 Depuis une application, sans compilation sur GitHub Actions : chaque application de la suite
 a `npm run publication` (son README, « Publier une version soi-même »), qui compile sur le

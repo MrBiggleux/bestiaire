@@ -6,15 +6,17 @@ import { IconeApp } from '../components/IconeApp';
 import { IconeSysteme } from '../components/IconeSysteme';
 import { Lien } from '../components/Lien';
 import type { Application } from '../data/applications';
-import { useCatalogue, useLocale, useT } from '../i18n';
+import { useCatalogue, useLangue, useLocale, useT } from '../i18n';
 import {
   NOMS_SYSTEMES,
   chargerManifeste,
   derniereVersion,
   detecterSysteme,
   formaterDate,
+  notesDans,
   versionsDe,
   type Manifeste,
+  type VersionPubliee,
 } from '../lib/telechargements';
 
 export function Telechargements({ cible }: { cible?: string }) {
@@ -118,6 +120,10 @@ function BlocApplication({
   const versions = versionsDe(manifeste, app.id);
   const derniere = derniereVersion(versions);
   const anciennes = versions.filter((v) => v !== derniere);
+  const langue = useLangue();
+  // Notes dans la langue du visiteur quand elles sont traduites (historique du manifeste).
+  const notesDe = (v: VersionPubliee) => notesDans(manifeste, app.id, v.version, langue, v.notes);
+  const notesDerniere = derniere && notesDe(derniere);
 
   return (
     <section
@@ -153,13 +159,13 @@ function BlocApplication({
           <Lien href={`#/${app.id}/notes`} className="bloc-app-notes">
             <ScrollText size={16} aria-hidden /> {t('notes.toutes')}
           </Lien>
-          {derniere.notes && (
+          {notesDerniere && (
             <details className="depliant">
               <summary>
                 {t('pageTelechargements.nouveautes', { version: derniere.version })}{' '}
                 <ChevronDown size={16} aria-hidden />
               </summary>
-              <NotesVersion texte={derniere.notes} />
+              <NotesVersion texte={notesDerniere.texte} langue={notesDerniere.langue} />
             </details>
           )}
           {anciennes.length > 0 && (
@@ -168,16 +174,19 @@ function BlocApplication({
                 {t('pageTelechargements.precedentes', { nombre: anciennes.length })}{' '}
                 <ChevronDown size={16} aria-hidden />
               </summary>
-              {anciennes.map((v) => (
-                <div key={v.version} className="ancienne-version">
-                  <h4>
-                    {t('pageTelechargements.version', { version: v.version })}{' '}
-                    <small>{formaterDate(v.date, locale)}</small>
-                  </h4>
-                  {v.notes && <NotesVersion texte={v.notes} />}
-                  <ListeFichiers fichiers={v.fichiers} />
-                </div>
-              ))}
+              {anciennes.map((v) => {
+                const notes = notesDe(v);
+                return (
+                  <div key={v.version} className="ancienne-version">
+                    <h4>
+                      {t('pageTelechargements.version', { version: v.version })}{' '}
+                      <small>{formaterDate(v.date, locale)}</small>
+                    </h4>
+                    {notes && <NotesVersion texte={notes.texte} langue={notes.langue} />}
+                    <ListeFichiers fichiers={v.fichiers} />
+                  </div>
+                );
+              })}
             </details>
           )}
         </>

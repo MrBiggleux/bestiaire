@@ -16,7 +16,8 @@
  *       <version>/            0.3.0, 1.0.0-beta.1…
  *         notes.md            notes de version (facultatif)
  *       historique.json       notes de toutes les versions (recuperer-releases.mjs, ou
- *                             `npm run publication` d'une application ; facultatif)
+ *                             `npm run publication` d'une application ; facultatif), avec
+ *                             leurs traductions (scripts/notes-traduites.json)
  *         <installateurs>     noms produits par Tauri, ou rangés dans windows/, macos/, linux/
  *         <installateur>.sig  signature minisign (facultatif) : entrée `nature: "signature"`
  *       updates/stable.json   manifestes de mise à jour (applications de
@@ -51,6 +52,7 @@ import {
   manifestesDesCanaux,
 } from './lib/mises-a-jour.mjs';
 import { estPubliee, lirePublication } from './lib/publication.mjs';
+import { lireNotesTraduites, notesDeLApplication } from './lib/notes-traduites.mjs';
 import { completerHistorique } from './lib/releases.mjs';
 
 const racineProjet = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -192,6 +194,7 @@ async function main() {
   const connues = await empreintesConnues();
   const publication = await lirePublication();
   const misesAJour = await lireMisesAJour();
+  const notesTraduites = await lireNotesTraduites();
   let total = 0;
   let signatures = 0;
   let relus = 0;
@@ -271,7 +274,10 @@ async function main() {
       await ecrireMisesAJour(app, releases ?? [], misesAJour.site);
 
     if (versions.length === 0 && historique.length === 0) continue;
-    manifeste.applications[app] = { versions, historique };
+    // Langue des notes (celle des releases) : le site affiche une traduction de l'historique
+    // (`traductions`, recuperer-releases.mjs) dans une autre langue, sinon ces notes-là.
+    const { langue: langueNotes } = notesDeLApplication(notesTraduites, app);
+    manifeste.applications[app] = { versions, historique, langueNotes };
   }
 
   await writeFile(sortie, `${JSON.stringify(manifeste, null, 2)}\n`);

@@ -4,7 +4,7 @@
  * visiteur et le choix du fichier à lui proposer.
  */
 
-import type { CleMessage } from '../i18n';
+import type { CleMessage, Langue } from '../i18n';
 
 export type Systeme = 'windows' | 'macos' | 'linux';
 
@@ -46,6 +46,11 @@ export interface NoteDeVersion {
   prerelease: boolean;
   /** Markdown nettoyé (scripts/lib/releases.mjs) ; vide si la release n'en a pas. */
   notes: string;
+  /**
+   * Les mêmes notes dans d'autres langues, tirées du dépôt de l'application
+   * (scripts/lib/notes-traduites.mjs) ; une langue absente n'est pas traduite.
+   */
+  traductions?: Partial<Record<Langue, string>>;
 }
 
 export interface Manifeste {
@@ -55,7 +60,15 @@ export interface Manifeste {
    * dont les installateurs sont proposés ; `historique`, les notes de toutes les releases.
    */
   applications: Partial<
-    Record<string, { versions: VersionPubliee[]; historique?: NoteDeVersion[] }>
+    Record<
+      string,
+      {
+        versions: VersionPubliee[];
+        historique?: NoteDeVersion[];
+        /** Langue des notes (`notes`), français si absente (scripts/notes-traduites.json). */
+        langueNotes?: Langue;
+      }
+    >
   >;
 }
 
@@ -133,6 +146,39 @@ export function historiqueDe(manifeste: Manifeste, id: string): NoteDeVersion[] 
     prerelease: v.version.includes('-'),
     notes: v.notes ?? '',
   }));
+}
+
+/** Notes à afficher : leur texte et sa langue (attribut `lang`), traduit ou non. */
+export interface NotesAffichees {
+  texte: string;
+  langue: Langue;
+  /** Dans une autre langue que celle du visiteur, faute de traduction. */
+  nonTraduites: boolean;
+}
+
+/** Langue des notes d'une application (celle de ses releases). */
+export const langueDesNotes = (manifeste: Manifeste, id: string): Langue =>
+  manifeste.applications[id]?.langueNotes ?? 'fr';
+
+/**
+ * Notes d'une version dans la langue du visiteur : sa traduction (historique), sinon le texte
+ * d'origine (`origine` : celui d'une version publiée, son notes.md, sinon celui de l'historique).
+ * `null` quand la version n'a aucune note.
+ */
+export function notesDans(
+  manifeste: Manifeste,
+  id: string,
+  version: string,
+  langue: Langue,
+  origine?: string,
+): NotesAffichees | null {
+  const originale = langueDesNotes(manifeste, id);
+  const note = manifeste.applications[id]?.historique?.find((h) => h.version === version);
+  const texte = origine || note?.notes || '';
+  const traduction = langue === originale ? undefined : note?.traductions?.[langue];
+  if (traduction) return { texte: traduction, langue, nonTraduites: false };
+  if (!texte) return null;
+  return { texte, langue: originale, nonTraduites: langue !== originale };
 }
 
 const estPreversion = (version: string) => version.includes('-');

@@ -6,11 +6,14 @@ import {
   formaterDate,
   formaterTaille,
   historiqueDe,
+  langueDesNotes,
+  notesDans,
   libelleFichier,
   parSysteme,
   sansSignatures,
   urlFichier,
   type Fichier,
+  type Manifeste,
   type VersionPubliee,
 } from './telechargements';
 import { traduire, type CleMessage } from '../i18n';
@@ -184,5 +187,66 @@ describe('sansSignatures', () => {
       },
     };
     expect(sansSignatures(manifeste).applications.gitsune?.versions[0].fichiers).toEqual([exe]);
+  });
+});
+
+describe('notesDans', () => {
+  const manifeste: Manifeste = {
+    genere: null,
+    applications: {
+      baku: {
+        langueNotes: 'en',
+        versions: [],
+        historique: [
+          {
+            version: '0.2.0',
+            date: '2026-12-22',
+            prerelease: false,
+            notes: '* argument sets',
+            traductions: { fr: '* jeux d’arguments' },
+          },
+          { version: '0.1.0', date: '2026-12-01', prerelease: false, notes: '' },
+        ],
+      },
+      gitsune: {
+        versions: [],
+        historique: [{ version: '1.0.0', date: '2026-10-20', prerelease: false, notes: '* blame' }],
+      },
+    },
+  };
+
+  it('affiche la traduction dans la langue du visiteur', () => {
+    expect(notesDans(manifeste, 'baku', '0.2.0', 'fr')).toEqual({
+      texte: '* jeux d’arguments',
+      langue: 'fr',
+      nonTraduites: false,
+    });
+  });
+
+  it('garde les notes d’origine dans leur langue, ou faute de traduction', () => {
+    expect(notesDans(manifeste, 'baku', '0.2.0', 'en')).toEqual({
+      texte: '* argument sets',
+      langue: 'en',
+      nonTraduites: false,
+    });
+    expect(notesDans(manifeste, 'baku', '0.2.0', 'sr')).toEqual({
+      texte: '* argument sets',
+      langue: 'en',
+      nonTraduites: true,
+    });
+  });
+
+  it('prend les notes d’une version publiée, et rien pour une version sans notes', () => {
+    expect(notesDans(manifeste, 'baku', '0.3.0', 'sr', '* notes.md')?.texte).toBe('* notes.md');
+    expect(notesDans(manifeste, 'baku', '0.2.0', 'fr', '* notes.md')?.texte).toBe(
+      '* jeux d’arguments',
+    );
+    expect(notesDans(manifeste, 'baku', '0.1.0', 'fr')).toBeNull();
+  });
+
+  it('suppose des notes en français sans langue donnée', () => {
+    expect(langueDesNotes(manifeste, 'gitsune')).toBe('fr');
+    expect(notesDans(manifeste, 'gitsune', '1.0.0', 'en')?.nonTraduites).toBe(true);
+    expect(notesDans(manifeste, 'gitsune', '1.0.0', 'fr')?.nonTraduites).toBe(false);
   });
 });
