@@ -12,7 +12,7 @@
  *
  *   telechargements/
  *     <application>/          gitsune, datanuki, loginu, makeneko, snapitachi, galerisu, kodama,
- *                             kagiryu, inkoi
+ *                             kagiryu, inkoi, baku
  *       <version>/            0.3.0, 1.0.0-beta.1…
  *         notes.md            notes de version (facultatif)
  *       historique.json       notes de toutes les versions (recuperer-releases.mjs, ou

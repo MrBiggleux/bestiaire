@@ -1,7 +1,7 @@
 # Bestiaire — notes pour les agents
 
 Site vitrine de la suite Bestiaire (Gitsune, Datanuki, Loginu, Makeneko, Snapitachi,
-Galerisu, Kodama, Kagiryu, Inkoi) et page de téléchargement de ses applications : React 19 /
+Galerisu, Kodama, Kagiryu, Inkoi, Baku) et page de téléchargement de ses applications : React 19 /
 TypeScript (Vite), site statique, aucune ressource extérieure chargée à l'exécution. Voir
 README.md. Le dépôt porte aussi le code partagé des applications (le « kit », voir la
 dernière section).

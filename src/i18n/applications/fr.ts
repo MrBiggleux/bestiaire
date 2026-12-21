@@ -968,4 +968,116 @@ export const applicationsFr: TextesApplications = {
       },
     ],
   },
+  baku: {
+    traduction: 'le dévoreur de cauchemars',
+    embleme: 'Un baku tout rond et ensommeillé, à la courte trompe, sous un croissant de lune.',
+    categorie: 'Environnement de développement',
+    accroche:
+      'Le yōkai qui dévore les cauchemars. Ici, il dévore les bugs : l’IDE libre et local pour .NET et le Web.',
+    description:
+      'Baku est un environnement de développement rapide pour C#, ASP.NET, Angular, React et TypeScript, sans abonnement, sans compte, sans télémétrie. Le développement de la première version est en cours.',
+    points: [
+      {
+        titre: 'Gratuit et local',
+        texte:
+          'Ni abonnement, ni compte, ni télémétrie : espaces de travail, réglages et disposition des panneaux restent sur votre machine.',
+      },
+      {
+        titre: 'C# et TypeScript complets',
+        texte:
+          'Le serveur de langage Roslyn pour C#, celui de TypeScript pour le Web et Angular : complétion, infobulles, diagnostics, actions de code et renommage.',
+      },
+      {
+        titre: 'Débogage .NET et Web',
+        texte:
+          'Applications .NET avec netcoredbg, Node.js et le navigateur avec vscode-js-debug, deux débogueurs libres ; sessions composées et attachement à un processus.',
+      },
+      {
+        titre: 'Tests et couverture',
+        texte:
+          'xUnit, NUnit et MSTest, Vitest, Jest, Karma et Playwright dans un même panneau, lancés ou débogués, avec la couverture des lignes et des branches.',
+      },
+      {
+        titre: 'Git, sans le reste',
+        texte:
+          'État des fichiers, blame, historique d’un fichier et branche extraite ; commits, fusions et dépôts distants restent dans Gitsune, ouvert d’un clic.',
+      },
+      {
+        titre: 'IA facultative',
+        texte:
+          'Un assistant qui parle de votre code avec le fournisseur de votre choix, désactivé par défaut : rien n’est envoyé tant que vous ne l’activez pas.',
+      },
+    ],
+    legendes: [
+      'Un composant Angular ouvert dans l’éditeur, à côté de la solution Contoso.Shop dans l’explorateur.',
+      'La complétion C# de Roslyn dans un contrôleur ASP.NET Core, avec la documentation de la méthode choisie.',
+      'Le gestionnaire NuGet de la solution : un paquet, ses versions et les projets qui l’utilisent.',
+    ],
+    presentation: [
+      'Baku s’adresse aux développeurs .NET et Web qui veulent un environnement complet sans abonnement ni compte : une solution Visual Studio, un projet Angular ou un simple dossier s’ouvre dans son onglet, avec l’explorateur de solution, les dépendances lues par MSBuild, NuGet, le terminal et les tâches.',
+      'Au quotidien, on écrit avec l’aide des serveurs de langage de C# et de TypeScript, on génère, on lance le projet de démarrage avec ses jeux d’arguments, on débogue et on relance les tests en échec. Les outils plus lourds, profileur, Entity Framework ou couverture, ne se chargent qu’à la demande : le démarrage reste rapide.',
+      'Baku est encore en développement : il n’a pas encore de version publiée. Il fait partie de la suite Bestiaire : Git est confié à Gitsune, et les connecteurs Jira, Confluence et GitHub sont partagés avec les autres applications.',
+    ],
+    fonctions: [
+      {
+        titre: 'Débogage pas à pas',
+        texte:
+          'Lancez le projet de démarrage sous le débogueur, ou attachez-vous à un processus en cours. Points d’arrêt, variables, pile des appels et sortie de l’application restent sous les yeux, et les configurations de lancement se partagent avec l’équipe.',
+        puces: [
+          'Points d’arrêt conditionnels et points de journalisation',
+          'Paramètres des exceptions et « Uniquement mon code »',
+          'Fichier .baku/launch.json à valider avec le code',
+        ],
+        legende:
+          'Une session arrêtée dans OrdersController : variables locales, pile des appels et sortie de l’API.',
+      },
+      {
+        titre: 'Tous les tests dans un panneau',
+        texte:
+          'Les tests de l’espace de travail en arbre, du projet jusqu’aux cas d’un test paramétré, avec leur état et leur durée. On lance ou on débogue un test, un groupe ou tout un projet, et un échec montre son message, les valeurs comparées et sa pile.',
+        puces: [
+          'xUnit, NUnit, MSTest, Vitest, Jest, Karma, Playwright',
+          'Théories, TestCase et DataRow détaillés',
+          'Lancer et déboguer depuis l’éditeur',
+        ],
+        legende:
+          'Le panneau Tests : Total_sums_the_lines en échec, avec la valeur attendue, la valeur obtenue et la pile.',
+      },
+      {
+        titre: 'Couverture du code',
+        texte:
+          'Lancez des tests avec la couverture : chaque fichier montre ses lignes et ses branches couvertes, et l’éditeur les colore. Baku utilise le collecteur que le projet a déjà, sans jamais lui ajouter de paquet.',
+        puces: [
+          'Lignes et branches, par projet et par fichier',
+          'Couverture des lignes modifiées sur la branche',
+          'Couleurs dans la marge de l’éditeur',
+        ],
+        legende:
+          'Le panneau Couverture après les tests de Contoso.Shop : lignes et branches couvertes, fichier par fichier.',
+      },
+      {
+        titre: 'Entity Framework',
+        texte:
+          'Le panneau Entity Framework liste les DbContext, leurs entités et leurs migrations, pour EF Core 6 et suivants comme pour EF6. Le modèle se dessine en diagramme, et la génération depuis une base garde la chaîne de connexion hors de la ligne de commande.',
+        puces: [
+          'Diagramme des entités, positions enregistrées',
+          'Migrations ajoutées, appliquées ou retirées',
+          'Fichiers .edmx compris',
+        ],
+        legende: 'Le diagramme du ShopDbContext : entités, propriétés et relations.',
+      },
+      {
+        titre: 'Profileur .NET',
+        texte:
+          'Choisissez une application .NET en cours : le profileur enregistre où passe son temps processeur, suit sa mémoire et montre chaque requête HTTP avec ses commandes SQL et ses appels sortants, sans modifier l’application.',
+        puces: [
+          'Graphe de flammes, arbre d’appels et points chauds',
+          'Requêtes ASP.NET Core en direct, SQL compris',
+          'Analyse du profil par l’IA, sur demande',
+        ],
+        legende:
+          'Le profileur processeur sur l’API Contoso.Shop : le graphe de flammes de trois secondes d’enregistrement.',
+      },
+    ],
+  },
 };

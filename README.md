@@ -6,7 +6,7 @@
 
 <p align="center">
   Le site vitrine de la suite Bestiaire et la page de téléchargement de ses applications.<br />
-  Gitsune · Datanuki · Loginu · Makeneko · Snapitachi · Galerisu · Kodama · Kagiryu · Inkoi
+  Gitsune · Datanuki · Loginu · Makeneko · Snapitachi · Galerisu · Kodama · Kagiryu · Inkoi · Baku
 </p>
 
 ---
