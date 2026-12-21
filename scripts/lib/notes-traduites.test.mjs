@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   avecTraductions,
   notesDeLApplication,
+  sansCommentaires,
   traductionsDuChangelog,
   validerNotesTraduites,
 } from './notes-traduites.mjs';
@@ -112,5 +113,14 @@ describe('avecTraductions', () => {
     });
     expect(resultat[0]).toEqual(historique[0]);
     expect(resultat[1].traductions).toEqual({ fr: expect.stringContaining('jeux d’arguments') });
+  });
+});
+
+describe('sansCommentaires', () => {
+  it('retire les commentaires imbriqués et non fermés', () => {
+    expect(sansCommentaires('a<!-- x -->b')).toBe('ab');
+    expect(sansCommentaires('a<!<!-- -->-- x -->b')).toBe('ab');
+    expect(sansCommentaires('a<!-- jamais fermé')).toBe('a');
+    expect(sansCommentaires('a<!<!-- -->--b')).toBe('a');
   });
 });

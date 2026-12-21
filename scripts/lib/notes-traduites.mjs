@@ -64,6 +64,21 @@ export function notesDeLApplication(reglage, app) {
   return { langue, fichiers };
 }
 
+/**
+ * Texte sans commentaires HTML : retirés jusqu'à ce qu'il n'en reste plus (un commentaire
+ * imbriqué en laisserait un en un seul passage), puis un commentaire non fermé ôte la fin.
+ */
+export function sansCommentaires(texte) {
+  let avant;
+  let resultat = texte;
+  do {
+    avant = resultat;
+    resultat = resultat.replace(/<!--[\s\S]*?-->/g, '');
+  } while (resultat !== avant);
+  const ouvert = resultat.indexOf('<!--');
+  return ouvert === -1 ? resultat : resultat.slice(0, ouvert);
+}
+
 const TITRE_VERSION = /^##\s+\[?v?(\d+\.\d+\.\d+[^\]\s)]*)\]?/;
 
 /**
@@ -79,7 +94,7 @@ export function traductionsDuChangelog(markdown) {
   const fermer = () => {
     if (version && !sections.has(version)) sections.set(version, lignes.join('\n'));
   };
-  for (const ligne of (markdown ?? '').replace(/<!--[\s\S]*?-->/g, '').split(/\r?\n/)) {
+  for (const ligne of sansCommentaires(markdown ?? '').split(/\r?\n/)) {
     const titre = TITRE_VERSION.exec(ligne);
     if (titre) {
       fermer();
