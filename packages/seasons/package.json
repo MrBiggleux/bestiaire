@@ -1,0 +1,14 @@
+{
+  "name": "@bestiaire/seasons",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Saisons et fêtes des applications de la suite Bestiaire : calendrier (Noël, Nouvel An, Pâques, saisons), ciel animé, accessoires du logo, surprises",
+  "exports": {
+    ".": "./src/index.ts",
+    "./seasons.css": "./src/seasons.css"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0"
+  }
+}

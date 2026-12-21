@@ -95,7 +95,10 @@ dernière section).
   EF Core ; `@xmldom/xmldom` en dépendance paire), `@bestiaire/diagram` (diagrammes
   entité-relation repris de Datanuki : disposition, alignement, SVG, écarts, tables d'un EDMX,
   pile annuler / rétablir ; le canevas sans store viendra ensuite), `@bestiaire/terminal` (xterm.js gardé hors de React,
-  `<TerminalHost>`, couleurs `--terminal-*` du thème, copier-coller des terminaux usuels). Un paquet en importe un
+  `<TerminalHost>`, couleurs `--terminal-*` du thème, copier-coller des terminaux usuels),
+  `@bestiaire/seasons` (thème des fêtes repris de Datanuki, rendu dynamique : occasion du jour —
+  Noël, Nouvel An, Pâques occidentale ou orthodoxe, saisons astronomiques, hémisphère sud —,
+  ciel animé `<SeasonalSky>`, accessoire du logo `<SeasonalAccessory>`, couleurs `--season-*`). Un paquet en importe un
   autre par son nom (`paths` et `alias` des configurations de `packages/`). Dépendances des
   paquets en `peerDependencies`, installées par l'application (et en `devDependencies` ici pour
   les tests). Après un changement de `@bestiaire/ef`, le faire valider par EF lui-même :

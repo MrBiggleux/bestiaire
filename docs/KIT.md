@@ -45,6 +45,8 @@ packages/
                       alignement, SVG, écarts, tables d'un EDMX, annuler / rétablir)
   terminal/           @bestiaire/terminal : émulateur xterm.js hors de React, couleurs du
                       thème, copier-coller, <TerminalHost>
+  seasons/            @bestiaire/seasons : saisons et fêtes (Noël, Nouvel An, Pâques, saisons
+                      astronomiques), ciel animé, accessoires du logo, surprises
 dotnet/
   Bestiaire.Diagnostics.sln
   src/Bestiaire.Diagnostics/  .NET 8 : sessions EventPipe, profilage CPU, compteurs, processus,
@@ -844,6 +846,44 @@ côté moteur ; dépendances paires `@xterm/xterm`, `@xterm/addon-fit`, `@xterm/
   quand la palette change.
 - `terminal.css` (tout sous `.bl-terminal`) et `@xterm/xterm/css/xterm.css`, à importer par
   l'application. CSP : `style-src 'unsafe-inline'` (styles d'xterm.js).
+
+### `@bestiaire/seasons`
+
+Thème des fêtes de Datanuki (6a39788 : `lib/festive.ts`, `components/Snowfall.tsx`), rendu
+dynamique : l'occasion change avec la date, comme les « doodles ». Dépendance paire `react`.
+Pas de réglage, pas de texte, pas de couleur : l'application garde ses réglages, traduit les
+noms d'occasion et les vœux, et donne ses couleurs dans son thème.
+
+- Calendrier (`calendar.ts`, testé, toujours en date locale) : `occasionOn(date, options)` →
+  `christmas` (1er au 29 décembre), `newYear` (30 décembre au 2 janvier), `easter` (dimanche des
+  Rameaux au lundi de Pâques), sinon la saison astronomique `winter` / `spring` / `summer` /
+  `autumn` (équinoxes et solstices de Meeus, à une minute près, `solsticesAndEquinoxes`).
+  Options : `hemisphere` (`south` inverse les saisons) et `calendar` (`orthodox` : Pâques
+  julienne, Noël le 7 janvier). `greetingOn` : vœux du jour (24 au 26 décembre, 31 décembre et
+  1er janvier, dimanche et lundi de Pâques, premier jour de chaque saison) ; `dayKey` pour ne
+  les montrer qu'une fois par jour ; `msUntilTomorrow` pour changer d'occasion à minuit.
+- `<SeasonalSky occasion palette onBurst>` : canevas au-dessus de l'application (sous les
+  fenêtres modales : `--season-sky-z`, 450 par défaut), 30 images par seconde, arrêté fenêtre
+  cachée. Neige et neige tassée (Noël, hiver), confettis et feux d'artifice (Nouvel An),
+  pétales (Pâques, printemps), lucioles (été), feuilles (automne) ; la souris les écarte ;
+  passant rare (6 à 14 minutes) : traîneau, lapin, papillon, étoile filante, oiseaux
+  migrateurs. Code Konami : rafale de dix secondes et passant, `onBurst` pour l'annoncer.
+  Logique dans `sky.ts` (testé). **À monter seulement si les animations sont permises**
+  (réglage de l'application, `prefers-reduced-motion`, affichage allégé).
+- `<SeasonalAccessory occasion>` : accessoire du logo (bonnet du Père Noël, chapeau de fête,
+  oreilles de lapin, bonnet de laine, couronne de fleurs, chapeau de paille, béret), dans un
+  conteneur `.seasonal-logo` qui porte aussi le logo ; place et inclinaison par
+  `--season-accessory-width`, `-left`, `-top`, `-rotate`. Formes seules dans `ACCESSORIES`
+  (chemins SVG, `new Path2D(d)` pour dessiner une icône de fenêtre). `logoClick` (cinq clics
+  rapprochés) pour le mettre ou l'ôter.
+- Couleurs, variables du thème : ciel **`--season-particle-1` à `-3`** (sinon `--text`),
+  **`--season-ridge`**, **`--season-passer`** (sinon `--text-muted`), **`--season-glow`**
+  (sinon `--accent`) ; accessoires **`--season-<teinte>`** pour chaque teinte de
+  `ACCESSORY_TONES` (`red`, `fur`, `gold`, `party`, `pink`, `wool`, `wool-band`, `petal`,
+  `petal-heart`, `leaf`, `straw`, `straw-shade`, `ribbon`, `beret`, `beret-band`, `leaf-warm`,
+  `leaf-gold`), **`--season-shadow`**. Relire le ciel quand la palette change (`palette`).
+- `seasons.css` à importer par l'application (`.seasonal-sky`, `.seasonal-logo`,
+  `.seasonal-accessory`, arrivée de l'accessoire sous `[data-motion='on']`).
 
 ### `@bestiaire/log-render`
 
