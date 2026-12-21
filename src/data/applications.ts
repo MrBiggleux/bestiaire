@@ -28,7 +28,8 @@ export type AppId =
   | 'galerisu'
   | 'kodama'
   | 'kagiryu'
-  | 'inkoi';
+  | 'inkoi'
+  | 'baku';
 
 /** Nom d'une icône de src/components/IconePoint.tsx. */
 export type IconePoint =
@@ -350,6 +351,25 @@ export const APPLICATIONS: DonneesApplication[] = [
       { icone: 'chart-gantt', capture: 'inkoi-chronologie.webp' },
       { icone: 'diagramme', capture: 'inkoi-diagramme.webp' },
       { icone: 'cuisine', capture: 'inkoi-recettes.webp' },
+    ],
+  },
+  {
+    id: 'baku',
+    nom: 'Baku',
+    // Pas un animal mais le yōkai qui dévore les cauchemars : ici, il dévore les bugs.
+    mot: 'bug',
+    animal: 'baku',
+    kanji: '獏',
+    icones: ['hors-ligne', 'editeur', 'bug', 'list-checks', 'git-compare', 'ia'],
+    plateformes: ['windows', 'macos', 'linux'],
+    statut: 'developpement',
+    captures: ['baku-editeur.webp', 'baku-completion.webp', 'baku-nuget.webp'],
+    fonctions: [
+      { icone: 'bug', capture: 'baku-debogage.webp' },
+      { icone: 'list-checks', capture: 'baku-tests.webp' },
+      { icone: 'shield-check', capture: 'baku-couverture.webp' },
+      { icone: 'entites', capture: 'baku-entity-framework.webp' },
+      { icone: 'activity', capture: 'baku-profilage.webp' },
     ],
   },
 ];

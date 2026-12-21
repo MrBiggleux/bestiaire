@@ -106,6 +106,12 @@
   --app-2: #1d2638;
 }
 
+/* La lavande de Baku. */
+[data-app='baku'] {
+  --app-1: #a98bf0;
+  --app-2: #4f34a6;
+}
+
 /* Texte à la couleur de l'application : la teinte claire sur fond sombre, l'autre sur clair. */
 [data-app] {
   --app-texte: color-mix(in oklab, var(--app-1) 85%, white);

@@ -953,4 +953,116 @@ export const applicationsEn: TextesApplications = {
       },
     ],
   },
+  baku: {
+    traduction: 'the nightmare eater',
+    embleme: 'A round, sleepy baku with a short trunk, under a crescent moon.',
+    categorie: 'Development environment',
+    accroche:
+      'The yōkai that devours nightmares. Here, it devours bugs: the free, local IDE for .NET and the web.',
+    description:
+      'Baku is a fast development environment for C#, ASP.NET, Angular, React and TypeScript, with no subscription, no account and no telemetry. Work on the first version is under way.',
+    points: [
+      {
+        titre: 'Free and local',
+        texte:
+          'No subscription, no account, no telemetry: workspaces, settings and panel layout stay on your machine.',
+      },
+      {
+        titre: 'Full C# and TypeScript',
+        texte:
+          'The Roslyn language server for C#, the TypeScript one for the web and Angular: completion, tooltips, diagnostics, code actions and rename.',
+      },
+      {
+        titre: '.NET and web debugging',
+        texte:
+          '.NET applications with netcoredbg, Node.js and the browser with vscode-js-debug, two open-source debuggers; compound sessions and attaching to a process.',
+      },
+      {
+        titre: 'Tests and coverage',
+        texte:
+          'xUnit, NUnit and MSTest, Vitest, Jest, Karma and Playwright in a single panel, run or debugged, with line and branch coverage.',
+      },
+      {
+        titre: 'Git, without the rest',
+        texte:
+          'File status, blame, file history and the checked-out branch; commits, merges and remotes stay in Gitsune, one click away.',
+      },
+      {
+        titre: 'Optional AI',
+        texte:
+          'An assistant that talks about your code with the provider of your choice, off by default: nothing is sent until you turn it on.',
+      },
+    ],
+    legendes: [
+      'An Angular component open in the editor, next to the Contoso.Shop solution in the explorer.',
+      'Roslyn C# completion in an ASP.NET Core controller, with the documentation of the selected method.',
+      'The solution’s NuGet manager: a package, its versions and the projects that use it.',
+    ],
+    presentation: [
+      'Baku is for .NET and web developers who want a complete environment without a subscription or an account: a Visual Studio solution, an Angular project or a plain folder opens in its own tab, with the solution explorer, dependencies read by MSBuild, NuGet, the terminal and tasks.',
+      'Day to day, you write with the help of the C# and TypeScript language servers, build, run the startup project with its argument sets, debug, and run failed tests again. Heavier tools, the profiler, Entity Framework or coverage, load only on demand, so start-up stays fast.',
+      'Baku is still in development: it has no published version yet. It is part of the Bestiaire suite: Git is left to Gitsune, and the Jira, Confluence and GitHub connectors are shared with the other apps.',
+    ],
+    fonctions: [
+      {
+        titre: 'Step-by-step debugging',
+        texte:
+          'Start the startup project under the debugger, or attach to a running process. Breakpoints, variables, call stack and application output stay in view, and launch configurations are shared with the team.',
+        puces: [
+          'Conditional breakpoints and logpoints',
+          'Exception settings and “Just my code”',
+          '.baku/launch.json file committed with the code',
+        ],
+        legende:
+          'A session paused in OrdersController: local variables, call stack and the API’s output.',
+      },
+      {
+        titre: 'Every test in one panel',
+        texte:
+          'The workspace’s tests as a tree, from the project down to the cases of a parameterised test, with their state and duration. Run or debug a test, a group or a whole project; a failure shows its message, the compared values and its stack.',
+        puces: [
+          'xUnit, NUnit, MSTest, Vitest, Jest, Karma, Playwright',
+          'Theories, TestCase and DataRow in detail',
+          'Run and debug from the editor',
+        ],
+        legende:
+          'The Tests panel: Total_sums_the_lines failing, with the expected value, the actual value and the stack.',
+      },
+      {
+        titre: 'Code coverage',
+        texte:
+          'Run tests with coverage: each file shows its covered lines and branches, and the editor colours them. Baku uses the collector the project already has, and never adds a package to it.',
+        puces: [
+          'Lines and branches, per project and per file',
+          'Coverage of the lines changed on the branch',
+          'Colours in the editor’s gutter',
+        ],
+        legende:
+          'The Coverage panel after the Contoso.Shop tests: covered lines and branches, file by file.',
+      },
+      {
+        titre: 'Entity Framework',
+        texte:
+          'The Entity Framework panel lists DbContexts, their entities and their migrations, for EF Core 6 and later as well as EF6. The model is drawn as a diagram, and scaffolding from a database keeps the connection string off the command line.',
+        puces: [
+          'Entity diagram, positions saved',
+          'Migrations added, applied or removed',
+          '.edmx files included',
+        ],
+        legende: 'The ShopDbContext diagram: entities, properties and relations.',
+      },
+      {
+        titre: '.NET profiler',
+        texte:
+          'Pick a running .NET application: the profiler records where its CPU time goes, tracks its memory and shows each HTTP request with its SQL commands and outgoing calls, without changing the application.',
+        puces: [
+          'Flame graph, call tree and hot spots',
+          'Live ASP.NET Core requests, SQL included',
+          'AI analysis of the profile, on request',
+        ],
+        legende:
+          'The CPU profiler on the Contoso.Shop API: the flame graph of a three-second recording.',
+      },
+    ],
+  },
 };

@@ -6,7 +6,7 @@
 
 <p align="center">
   Le site vitrine de la suite Bestiaire et la page de téléchargement de ses applications.<br />
-  Gitsune · Datanuki · Loginu · Makeneko · Snapitachi · Galerisu · Kodama · Kagiryu · Inkoi
+  Gitsune · Datanuki · Loginu · Makeneko · Snapitachi · Galerisu · Kodama · Kagiryu · Inkoi · Baku
 </p>
 
 ---
@@ -24,7 +24,9 @@ Netlify, un NAS, un partage IIS…), à la racine d'un domaine ou dans un sous-d
   écran), points forts, téléchargement adapté au système du visiteur.
 - **Notes de version** (`#/gitsune/notes`…) : la frise de toutes les versions publiées d'une
   application, tirée automatiquement du texte de ses releases GitHub ; les nouveautés de la
-  dernière version figurent aussi sur la page de l'application.
+  dernière version figurent aussi sur la page de l'application. Les notes sont affichées
+  dans la langue du visiteur quand l'application les traduit (« Notes de version
+  traduites »), sinon dans leur langue d'origine, signalée par un bandeau.
 - **Téléchargements** (`#/telechargements`, `#/telechargements/loginu`) : les fichiers de
   la dernière version de chaque application, leurs empreintes SHA-256, les notes et les
   versions précédentes.
@@ -55,6 +57,30 @@ Vérifications :
 ```sh
 npm run format:check && npm run lint && npm run typecheck && npm test
 ```
+
+## Notes de version traduites
+
+Les notes d'une release sont dans la langue de l'application (le français, sauf indication
+contraire). Ses traductions sont lues dans son dépôt, sur sa branche par défaut, par
+`npm run releases` : un fichier Markdown par langue du site, une section `## <version>` par
+version, au format des changelogs traduits de Baku (`src/help/changelog/<langue>.md`) ; les
+commentaires et les versions restées à traduire (rien que des titres) sont ignorés. Elles vont
+dans `historique.json` (`traductions` de chaque version) puis dans le manifeste, avec la langue
+d'origine (`langueNotes`).
+
+Réglage : `scripts/notes-traduites.json` (logique testée dans
+`scripts/lib/notes-traduites.mjs`).
+
+```json
+{
+  "langueParDefaut": "fr",
+  "fichiers": "src/help/changelog/{langue}.md",
+  "applications": { "baku": { "langue": "en" }, "inkoi": { "fichiers": false } }
+}
+```
+
+Une application sans fichier de traduction garde ses notes d'origine ; une traduction ajoutée
+après la release apparaît à la publication suivante du site.
 
 ## Publier ou masquer une application
 

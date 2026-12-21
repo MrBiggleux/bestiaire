@@ -4,8 +4,37 @@ import { IconeApp } from '../components/IconeApp';
 import { Lien } from '../components/Lien';
 import { NotesVersion } from '../components/NotesVersion';
 import type { Application } from '../data/applications';
-import { useLangue, useLocale, useT } from '../i18n';
-import { chargerManifeste, formaterDate, historiqueDe, versionsDe } from '../lib/telechargements';
+import { useLangue, useLocale, useT, type CleMessage, type Langue } from '../i18n';
+import {
+  chargerManifeste,
+  formaterDate,
+  historiqueDe,
+  langueDesNotes,
+  notesDans,
+  versionsDe,
+  type NotesAffichees,
+} from '../lib/telechargements';
+
+const REDIGEES: Record<Langue, CleMessage> = {
+  fr: 'notes.redigeesFr',
+  en: 'notes.redigeesEn',
+  sr: 'notes.redigeesSr',
+};
+const NON_TRADUITES: Record<Langue, CleMessage> = {
+  fr: 'notes.nonTraduitesFr',
+  en: 'notes.nonTraduitesEn',
+  sr: 'notes.nonTraduitesSr',
+};
+
+/**
+ * Bandeau de langue : aucun si toutes les notes sont dans la langue du visiteur ; sinon, la
+ * langue des notes (aucune traduite) ou celle des notes restées sans traduction.
+ */
+function cleBandeau(affichees: (NotesAffichees | null)[], originale: Langue): CleMessage | null {
+  const presentes = affichees.filter((a) => a !== null);
+  if (!presentes.some((a) => a.nonTraduites)) return null;
+  return presentes.some((a) => !a.nonTraduites) ? NON_TRADUITES[originale] : REDIGEES[originale];
+}
 
 /** Identifiant d'ancre d'une version : `version-1-0-0-beta-1`. */
 const ancre = (version: string) => `version-${version.replace(/[^0-9A-Za-z]+/g, '-')}`;
@@ -13,7 +42,6 @@ const ancre = (version: string) => `version-${version.replace(/[^0-9A-Za-z]+/g, 
 /** Page « Notes de version » d'une application (`#/gitsune/notes`). */
 export function PageNotes({ app }: { app: Application }) {
   const t = useT();
-  const langue = useLangue();
 
   return (
     <article className="page-notes" data-app={app.id}>
@@ -29,11 +57,6 @@ export function PageNotes({ app }: { app: Application }) {
           </div>
         </div>
         <p className="notes-intro">{t('notes.intro', { nom: app.nom })}</p>
-        {langue !== 'fr' && (
-          <p className="notes-langue" lang={langue}>
-            <Languages size={16} aria-hidden /> {t('notes.langueOriginale')}
-          </p>
-        )}
       </header>
       <Suspense fallback={<div className="panneau-chargement" />}>
         <Historique app={app} />
@@ -45,14 +68,24 @@ export function PageNotes({ app }: { app: Application }) {
 function Historique({ app }: { app: Application }) {
   const t = useT();
   const locale = useLocale();
+  const langue = useLangue();
   const manifeste = use(chargerManifeste());
   const historique = historiqueDe(manifeste, app.id);
   const telechargeables = new Set(versionsDe(manifeste, app.id).map((v) => v.version));
+  const affichees = historique.map((note) =>
+    notesDans(manifeste, app.id, note.version, langue, note.notes),
+  );
+  const bandeau = cleBandeau(affichees, langueDesNotes(manifeste, app.id));
 
   if (historique.length === 0) return <p className="notes-aucune">{t('notes.aucune')}</p>;
 
   return (
     <div className="notes-corps">
+      {bandeau && (
+        <p className="notes-langue">
+          <Languages size={16} aria-hidden /> {t(bandeau)}
+        </p>
+      )}
       {historique.length > 1 && (
         <nav className="notes-index" aria-label={t('notes.versions')}>
           {historique.map((note) => (
@@ -73,7 +106,7 @@ function Historique({ app }: { app: Application }) {
         </nav>
       )}
       <ol className="chronologie">
-        {historique.map((note) => (
+        {historique.map((note, i) => (
           <li key={note.version} id={ancre(note.version)} className="note">
             <header className="note-tete">
               <h2>{t('notes.version', { version: note.version })}</h2>
@@ -85,8 +118,8 @@ function Historique({ app }: { app: Application }) {
                 </Lien>
               )}
             </header>
-            {note.notes ? (
-              <NotesVersion texte={note.notes} />
+            {affichees[i] ? (
+              <NotesVersion texte={affichees[i].texte} langue={affichees[i].langue} />
             ) : (
               <p className="note-vide">{t('notes.vide')}</p>
             )}

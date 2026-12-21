@@ -1,7 +1,7 @@
 # Bestiaire — notes pour les agents
 
 Site vitrine de la suite Bestiaire (Gitsune, Datanuki, Loginu, Makeneko, Snapitachi,
-Galerisu, Kodama, Kagiryu, Inkoi) et page de téléchargement de ses applications : React 19 /
+Galerisu, Kodama, Kagiryu, Inkoi, Baku) et page de téléchargement de ses applications : React 19 /
 TypeScript (Vite), site statique, aucune ressource extérieure chargée à l'exécution. Voir
 README.md. Le dépôt porte aussi le code partagé des applications (le « kit », voir la
 dernière section).
@@ -35,7 +35,10 @@ dernière section).
   Pages (1 Go au plus : `MAX_VERSIONS`). Notes de version : texte des releases nettoyé
   (`nettoyerNotes`), historique de toutes les releases (`<app>/historique.json` → manifeste
   `historique`), rendu par `src/lib/markdown.ts` (testé) + `NotesVersion` ; page
-  `#/<app>/notes` (`PageNotes`). Pas d'autre déclencheur sans demande. Publication depuis une application (`npm run publication`
+  `#/<app>/notes` (`PageNotes`). Notes traduites : changelogs traduits du dépôt de chaque
+  application (`scripts/notes-traduites.json`, `scripts/lib/notes-traduites.mjs`, testé) →
+  `traductions` de l'historique, choisies par `notesDans` (repli sur la langue d'origine,
+  `langueNotes`). Pas d'autre déclencheur sans demande. Publication depuis une application (`npm run publication`
   de chacune, `--release` ou `--sortie`) : versions sans release jamais retirées par
   `recuperer-releases.mjs`, historiques fusionnés (`completerHistorique`, testé).
   Hébergeur : déploiement SFTP ou FTPS incrémental

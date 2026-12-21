@@ -951,4 +951,116 @@ export const applicationsSr: TextesApplications = {
       },
     ],
   },
+  baku: {
+    traduction: 'proždirač košmara',
+    embleme: 'Okrugli, pospani baku s kratkom surlom, pod mladim mesecom.',
+    categorie: 'Razvojno okruženje',
+    accroche:
+      'Jokai koji proždire košmare. Ovde proždire bagove: besplatan, lokalni IDE za .NET i veb.',
+    description:
+      'Baku je brzo razvojno okruženje za C#, ASP.NET, Angular, React i TypeScript, bez pretplate, bez naloga, bez telemetrije. Razvoj prve verzije je u toku.',
+    points: [
+      {
+        titre: 'Besplatno i lokalno',
+        texte:
+          'Bez pretplate, bez naloga, bez telemetrije: radni prostori, podešavanja i raspored panela ostaju na vašem računaru.',
+      },
+      {
+        titre: 'Potpun C# i TypeScript',
+        texte:
+          'Roslyn jezički server za C#, TypeScript server za veb i Angular: dopunjavanje, opisi, dijagnostika, akcije nad kodom i preimenovanje.',
+      },
+      {
+        titre: 'Debagovanje .NET-a i veba',
+        texte:
+          '.NET aplikacije sa netcoredbg, Node.js i pregledač sa vscode-js-debug, dva slobodna debagera; složene sesije i povezivanje s procesom.',
+      },
+      {
+        titre: 'Testovi i pokrivenost',
+        texte:
+          'xUnit, NUnit i MSTest, Vitest, Jest, Karma i Playwright u jednom panelu, pokrenuti ili debagovani, s pokrivenošću linija i grana.',
+      },
+      {
+        titre: 'Git, bez ostatka',
+        texte:
+          'Stanje fajlova, blame, istorija fajla i aktivna grana; komitovi, spajanja i udaljeni repozitorijumi ostaju u Gitsune-u, na jedan klik.',
+      },
+      {
+        titre: 'Opciona veštačka inteligencija',
+        texte:
+          'Asistent koji razgovara o vašem kodu sa dobavljačem po vašem izboru, podrazumevano isključen: ništa se ne šalje dok ga ne uključite.',
+      },
+    ],
+    legendes: [
+      'Angular komponenta otvorena u editoru, pored rešenja Contoso.Shop u pregledaču.',
+      'Roslyn dopunjavanje za C# u ASP.NET Core kontroleru, s dokumentacijom izabrane metode.',
+      'NuGet menadžer rešenja: paket, njegove verzije i projekti koji ga koriste.',
+    ],
+    presentation: [
+      'Baku je namenjen .NET i veb programerima koji žele potpuno okruženje bez pretplate i naloga: Visual Studio rešenje, Angular projekat ili običan folder otvara se u svojoj kartici, s pregledačem rešenja, zavisnostima koje čita MSBuild, NuGet-om, terminalom i zadacima.',
+      'Svakodnevno pišete uz pomoć jezičkih servera za C# i TypeScript, gradite, pokrećete početni projekat s njegovim skupovima argumenata, debagujete i ponovo pokrećete neuspele testove. Teži alati, profajler, Entity Framework ili pokrivenost, učitavaju se samo na zahtev, pa pokretanje ostaje brzo.',
+      'Baku je još u razvoju: još nema objavljenu verziju. Deo je paketa Bestiaire: Git je prepušten Gitsune-u, a konektori za Jiru, Confluence i GitHub dele se s ostalim aplikacijama.',
+    ],
+    fonctions: [
+      {
+        titre: 'Debagovanje korak po korak',
+        texte:
+          'Pokrenite početni projekat pod debagerom ili se povežite s pokrenutim procesom. Tačke prekida, promenljive, stek poziva i izlaz aplikacije ostaju pred očima, a konfiguracije pokretanja dele se s timom.',
+        puces: [
+          'Uslovne tačke prekida i tačke beleženja',
+          'Podešavanja izuzetaka i „Samo moj kod”',
+          'Fajl .baku/launch.json koji se komituje s kodom',
+        ],
+        legende:
+          'Sesija zaustavljena u OrdersController-u: lokalne promenljive, stek poziva i izlaz API-ja.',
+      },
+      {
+        titre: 'Svi testovi u jednom panelu',
+        texte:
+          'Testovi radnog prostora kao stablo, od projekta do slučajeva parametrizovanog testa, sa stanjem i trajanjem. Pokrenite ili debagujte test, grupu ili ceo projekat; neuspeh prikazuje poruku, upoređene vrednosti i stek.',
+        puces: [
+          'xUnit, NUnit, MSTest, Vitest, Jest, Karma, Playwright',
+          'Teorije, TestCase i DataRow detaljno',
+          'Pokretanje i debagovanje iz editora',
+        ],
+        legende:
+          'Panel Testovi: Total_sums_the_lines ne prolazi, s očekivanom vrednošću, dobijenom vrednošću i stekom.',
+      },
+      {
+        titre: 'Pokrivenost koda',
+        texte:
+          'Pokrenite testove s pokrivenošću: svaki fajl prikazuje pokrivene linije i grane, a editor ih boji. Baku koristi kolektor koji projekat već ima i nikad mu ne dodaje paket.',
+        puces: [
+          'Linije i grane, po projektu i po fajlu',
+          'Pokrivenost linija izmenjenih na grani',
+          'Boje na margini editora',
+        ],
+        legende:
+          'Panel Pokrivenost posle testova Contoso.Shop: pokrivene linije i grane, fajl po fajl.',
+      },
+      {
+        titre: 'Entity Framework',
+        texte:
+          'Panel Entity Framework navodi DbContext klase, njihove entitete i migracije, za EF Core 6 i novije kao i za EF6. Model se crta kao dijagram, a generisanje iz baze drži niz za povezivanje van komandne linije.',
+        puces: [
+          'Dijagram entiteta, sačuvani položaji',
+          'Migracije dodate, primenjene ili uklonjene',
+          'Uključujući .edmx fajlove',
+        ],
+        legende: 'Dijagram ShopDbContext-a: entiteti, svojstva i veze.',
+      },
+      {
+        titre: '.NET profajler',
+        texte:
+          'Izaberite pokrenutu .NET aplikaciju: profajler beleži gde odlazi njeno procesorsko vreme, prati memoriju i prikazuje svaki HTTP zahtev s njegovim SQL komandama i odlaznim pozivima, bez izmene aplikacije.',
+        puces: [
+          'Plameni graf, stablo poziva i vruće tačke',
+          'ASP.NET Core zahtevi uživo, uključujući SQL',
+          'Analiza profila veštačkom inteligencijom, na zahtev',
+        ],
+        legende:
+          'Procesorski profajler na API-ju Contoso.Shop: plameni graf snimka od tri sekunde.',
+      },
+    ],
+  },
 };

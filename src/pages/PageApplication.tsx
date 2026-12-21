@@ -11,12 +11,13 @@ import { NotesVersion } from '../components/NotesVersion';
 import { PanneauTelechargement } from '../components/PanneauTelechargement';
 import type { Application } from '../data/applications';
 import { useRevele } from '../hooks/useRevele';
-import { useCatalogue, useLocale, useT } from '../i18n';
+import { useCatalogue, useLangue, useLocale, useT } from '../i18n';
 import {
   NOMS_SYSTEMES,
   chargerManifeste,
   formaterDate,
   historiqueDe,
+  notesDans,
 } from '../lib/telechargements';
 
 export function PageApplication({ app }: { app: Application }) {
@@ -145,8 +146,11 @@ function Nouveautes({ app }: { app: Application }) {
   const t = useT();
   const locale = useLocale();
   const ref = useRevele<HTMLDivElement>();
-  const derniere = historiqueDe(use(chargerManifeste()), app.id)[0];
+  const langue = useLangue();
+  const manifeste = use(chargerManifeste());
+  const derniere = historiqueDe(manifeste, app.id)[0];
   if (!derniere) return null;
+  const notes = notesDans(manifeste, app.id, derniere.version, langue, derniere.notes);
 
   return (
     <section className="section">
@@ -164,8 +168,8 @@ function Nouveautes({ app }: { app: Application }) {
           </div>
         </header>
         <div className="nouveautes-texte">
-          {derniere.notes ? (
-            <NotesVersion texte={derniere.notes} />
+          {notes ? (
+            <NotesVersion texte={notes.texte} langue={notes.langue} />
           ) : (
             <p className="note-vide">{t('notes.vide')}</p>
           )}

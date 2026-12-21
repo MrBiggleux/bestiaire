@@ -20,7 +20,10 @@
  *   `.app.tar.gz` et les signatures `.sig` ; `freshness.json` et `freshness.json.sig`, s'ils
  *   sont joints à une release (la plus récente qui en a), vont dans `<application>/`, tels
  *   quels et toujours retéléchargés (petits, et signés de nouveau sans changer de taille).
- * - Notes de version : celles de toutes les releases publiées, dans `<application>/historique.json`.
+ * - Notes de version : celles de toutes les releases publiées, dans `<application>/historique.json`,
+ *   avec leurs traductions (`traductions` de chaque version), lues dans le dépôt de l'application
+ *   à l'emplacement que donne scripts/notes-traduites.json (branche par défaut : une traduction
+ *   ajoutée après la release est reprise à la publication suivante du site).
  *
  * Seules les applications publiées (publication.json) sont récupérées.
  *
@@ -36,6 +39,12 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { MOTIF_VERSION } from './lib/fichiers.mjs';
 import { FICHIERS_FRAICHEUR, lireMisesAJour } from './lib/mises-a-jour.mjs';
+import {
+  avecTraductions,
+  lireNotesTraduites,
+  notesDeLApplication,
+  traductionsDuChangelog,
+} from './lib/notes-traduites.mjs';
 import { estPubliee, lirePublication } from './lib/publication.mjs';
 import {
   choisirReleases,
@@ -96,6 +105,44 @@ async function releasesDe(depot) {
     if (lot.length < 100) break;
   }
   return toutes;
+}
+
+/**
+ * Texte d'un fichier du dépôt (branche par défaut) ; `null` s'il n'existe pas.
+ */
+async function fichierDuDepot(depot, chemin) {
+  const adresse = `${API}/repos/${depot}/contents/${chemin.split('/').map(encodeURIComponent).join('/')}`;
+  const reponse = await fetch(adresse, { headers: entetes('application/vnd.github.raw+json') });
+  if (reponse.status === 404) return null;
+  if (!reponse.ok) throw new Error(`${chemin} : ${reponse.status} ${reponse.statusText}`);
+  return reponse.text();
+}
+
+/**
+ * Traductions des notes d'une application, par langue (`Map` version → notes). Une traduction
+ * illisible (réseau, droits) garde celles de l'historique précédent : rien ne disparaît du site
+ * sur une erreur passagère.
+ */
+async function traductionsDe(app, depot, reglage, precedent) {
+  const parLangue = {};
+  const resume = [];
+  for (const [langue, chemin] of Object.entries(notesDeLApplication(reglage, app).fichiers)) {
+    try {
+      const texte = await fichierDuDepot(depot, chemin);
+      if (texte === null) continue;
+      parLangue[langue] = traductionsDuChangelog(texte);
+      resume.push(`${langue} ${parLangue[langue].size}`);
+    } catch (erreur) {
+      avertir(`${app} : traduction ${langue} illisible, gardée telle quelle — ${erreur.message}`);
+      parLangue[langue] = new Map(
+        precedent
+          .filter((entree) => entree?.traductions?.[langue])
+          .map((entree) => [entree.version, entree.traductions[langue]]),
+      );
+    }
+  }
+  if (resume.length) console.log(`  notes traduites : ${resume.join(', ')} version(s)`);
+  return parLangue;
 }
 
 /**
@@ -214,6 +261,7 @@ async function main() {
   }
   const aRecuperer = demandees.filter((app) => estPubliee(publication, app));
   const misesAJour = await lireMisesAJour();
+  const notesTraduites = await lireNotesTraduites();
 
   let lues = 0;
   let telecharges = 0;
@@ -252,9 +300,10 @@ async function main() {
     const locales = await readFile(cheminHistorique, 'utf8')
       .then((texte) => JSON.parse(texte))
       .catch(() => []);
-    const historique = completerHistorique(
-      historiqueDepuisReleases(releases),
-      Array.isArray(locales) ? locales : [],
+    const precedent = Array.isArray(locales) ? locales : [];
+    const historique = avecTraductions(
+      completerHistorique(historiqueDepuisReleases(releases), precedent),
+      await traductionsDe(app, depot, notesTraduites, precedent),
     );
     if (historique.length) {
       await mkdir(dossierApp, { recursive: true });
