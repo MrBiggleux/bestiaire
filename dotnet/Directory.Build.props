@@ -1,5 +1,5 @@
 <Project>
-  <!-- Réglages communs aux projets .NET du kit du Bestiaire (docs/KIT.md, section « .NET »). -->
+  <!-- Réglages communs aux projets .NET du kit du Bestiaire (docs/KIT.md, section « .NET library »). -->
   <PropertyGroup>
     <LangVersion>latest</LangVersion>
     <Nullable>enable</Nullable>

@@ -1,5 +1,5 @@
 {
-  "$commentaire": "Langue des notes de version de chaque application (celle de ses releases GitHub) et emplacement, dans son dépôt, de leurs traductions : un fichier Markdown par langue, une section « ## <version> » par version (format des changelogs traduits de Baku, src/help/changelog/<langue>.md). Une application absente de « applications » a des notes en « langueParDefaut » et ses traductions, si elle en a, à l'emplacement par défaut. Voir README.md, « Notes de version traduites ».",
+  "$commentaire": "Langue des notes de version de chaque application (celle de ses releases GitHub) et emplacement, dans son dépôt, de leurs traductions : un fichier Markdown par langue, une section « ## <version> » par version (format des changelogs traduits de Baku, src/help/changelog/<langue>.md). Une application absente de « applications » a des notes en « langueParDefaut » et ses traductions, si elle en a, à l'emplacement par défaut. Voir README.md, « Translated release notes ».",
   "langueParDefaut": "fr",
   "fichiers": "src/help/changelog/{langue}.md",
   "applications": {

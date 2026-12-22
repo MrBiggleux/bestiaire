@@ -1,98 +1,97 @@
-# Couche IA : comparaison des quatre copies
+# AI layer: comparison of the four copies
 
-Préalable à `bestiaire-ai` et `@bestiaire/ai` (issue #10). Copies lues le 3 novembre 2026 :
+Groundwork for `bestiaire-ai` and `@bestiaire/ai` (issue #10). Copies read on 3 November 2026:
 
-| Application | Commit    | Fichiers                                                                                          |
+| Application | Commit    | Files                                                                                             |
 | ----------- | --------- | ------------------------------------------------------------------------------------------------- |
-| Gitsune     | `d1e8270` | `src-tauri/src/ai.rs` (1 876 lignes), `copilot.rs`, `commands.rs` (`ai_*`), `src/lib/assist.ts`   |
+| Gitsune     | `d1e8270` | `src-tauri/src/ai.rs` (1,876 lines), `copilot.rs`, `commands.rs` (`ai_*`), `src/lib/assist.ts`    |
 | Loginu      | `6e6cf01` | `src-tauri/src/ai.rs`, `copilot.rs`, `assist.rs`, `keystore.rs`, `src/lib/redact.ts`, `assist.ts` |
 | Makeneko    | `2d13ff7` | `src-tauri/src/ai.rs`, `copilot.rs`, `assist.rs`, `makeneko-core` (`keystore`, `secrets.rs`)      |
 | Inkoi       | `a7a2fc0` | `crates/bestiaire-ai` (`lib.rs`, `copilot.rs`, `error.rs`), `src/lib/ai/`                         |
 
-Les quatre partent du même code (Gitsune 0.5.0, `ae2c599`) : six fournisseurs, une consigne et un
-message, texte en flux, Copilot par sa CLI. Aucune ne gère de conversation ni d'appel d'outil.
-Inkoi en a fait un crate sans Tauri (transport seulement, mêmes codes d'erreur que Gitsune).
+All four start from the same code (Gitsune 0.5.0, `ae2c599`): six providers, one instruction and one
+message, streamed text, Copilot through its CLI. None handles conversations or tool calls. Inkoi made
+it a crate without Tauri (transport only, same error codes as Gitsune).
 
 ## Transport (`ai.rs`)
 
-| Point                               | Gitsune / Inkoi                                  | Loginu / Makeneko                                | Gardé dans le kit                                                 |
-| ----------------------------------- | ------------------------------------------------ | ------------------------------------------------ | ----------------------------------------------------------------- |
-| Codes d'erreur                      | `providerApi`, `network`, `timeout`              | `aiProvider` ; Loginu : `aiTimeout`, `aiNetwork` | `aiProvider` (propre à l'IA), `network` / `timeout` comme le kit  |
-| `check_key` pour Copilot ou local   | la clé partirait chez Anthropic (code mort)      | refusé avant l'envoi                             | refusé (`invalidInput`), Loginu / Makeneko                        |
-| Budget du contexte                  | `patch_budget` / `input_budget`                  | `budget`, constantes publiques                   | `Provider::input_budget`, `LOCAL_BUDGET`, `DEFAULT_BUDGET`        |
-| TLS                                 | aws-lc (reqwest par défaut)                      | `install_tls` : `ring`                           | celui de `bestiaire-net` (rustls, aws-lc), plus rien à installer  |
-| Client                              | `reqwest::Client` fait par l'application         | idem                                             | trois clients `bestiaire-net` (`cloud`, `custom`, `local`)        |
-| Délai d'une réponse                 | 300 s au total (une longue réponse est coupée)   | idem                                             | attente bornée de la réponse puis entre deux morceaux, sans total |
-| Annulation                          | drapeau lu à chaque morceau reçu                 | idem                                             | `Cancel` réveille aussi l'attente (modèle qui se charge, reprise) |
-| 429 / 503 / 529                     | erreur `aiBusy` immédiate                        | idem                                             | reprises avant le flux (`Retry-After`), sauf quota épuisé         |
-| Flux coupé avant la fin             | réponse partielle prise pour complète            | idem                                             | `network` (« flux interrompu ») pour Claude, OpenAI, Gemini       |
-| Dernier évènement sans ligne vide   | perdu                                            | perdu                                            | lu (`SseDecoder::finish`) ; `\r\r` reconnu                        |
-| Demande trop longue, modèle inconnu | reconnus pour le modèle local seulement          | idem                                             | aussi pour Claude, OpenAI, Gemini (400 / 404 et leurs messages)   |
-| Sujet des erreurs du local          | « modèle local » (texte français dans le moteur) | idem                                             | hôte de l'adresse (`localhost:1234`), aucun texte                 |
-| Tests de bout en bout               | serveur local (Gitsune, Inkoi)                   | + point d'accès compatible (Makeneko)            | faux serveur pour les six fournisseurs, flux enregistrés          |
+| Point                            | Gitsune / Inkoi                            | Loginu / Makeneko                              | Kept in the kit                                                              |
+| -------------------------------- | ------------------------------------------ | ---------------------------------------------- | ---------------------------------------------------------------------------- |
+| Error codes                      | `providerApi`, `network`, `timeout`        | `aiProvider`; Loginu: `aiTimeout`, `aiNetwork` | `aiProvider` (specific to AI), `network` / `timeout` like the kit            |
+| `check_key` for Copilot or local | the key would go to Anthropic (dead code)  | refused before sending                         | refused (`invalidInput`), Loginu / Makeneko                                  |
+| Context budget                   | `patch_budget` / `input_budget`            | `budget`, public constants                     | `Provider::input_budget`, `LOCAL_BUDGET`, `DEFAULT_BUDGET`                   |
+| TLS                              | aws-lc (reqwest's default)                 | `install_tls`: `ring`                          | that of `bestiaire-net` (rustls, aws-lc), nothing left to install            |
+| Client                           | `reqwest::Client` made by the application  | same                                           | three `bestiaire-net` clients (`cloud`, `custom`, `local`)                   |
+| Response timeout                 | 300 s in total (a long response is cut)    | same                                           | bounded wait for the response then between two chunks, no total              |
+| Cancellation                     | flag read at each received chunk           | same                                           | `Cancel` also wakes the wait (model loading, retry)                          |
+| 429 / 503 / 529                  | immediate `aiBusy` error                   | same                                           | retries before the stream (`Retry-After`), except on an exhausted quota      |
+| Stream cut before the end        | partial response taken as complete         | same                                           | `network` ("flux interrompu", stream interrupted) for Claude, OpenAI, Gemini |
+| Last event without an empty line | lost                                       | lost                                           | read (`SseDecoder::finish`); `\r\r` recognised                               |
+| Request too long, unknown model  | recognised for the local model only        | same                                           | also for Claude, OpenAI, Gemini (400 / 404 and their messages)               |
+| Subject of local errors          | "modèle local" (French text in the engine) | same                                           | host of the address (`localhost:1234`), no text                              |
+| End-to-end tests                 | local server (Gitsune, Inkoi)              | + compatible endpoint (Makeneko)               | fake server for all six providers, recorded streams                          |
 
-Corps des requêtes, versions d'API (`anthropic-version: 2026-10-21`, repli côté serveur des
-modèles qui l'acceptent), lecture des évènements de chaque API, réflexion ignorée, liste des
-modèles d'un serveur local : identiques dans les quatre copies, repris tels quels.
+Request bodies, API versions (`anthropic-version: 2026-10-21`, server-side fallback for the models that
+accept it), reading of each API's events, thinking ignored, model list of a local server: identical in
+the four copies, taken as they are.
 
 ## GitHub Copilot (`copilot.rs`)
 
-| Point                                     | Gitsune / Inkoi                           | Loginu               | Makeneko                           | Kit                  |
-| ----------------------------------------- | ----------------------------------------- | -------------------- | ---------------------------------- | -------------------- |
-| Dossier de travail de la CLI              | `tempfile`, propre à la demande, supprimé | dossier fixe partagé | dossier fixe partagé               | Gitsune              |
-| Délai de connexion                        | 300 s                                     | 300 s                | 900 s (validité du code de GitHub) | Makeneko             |
-| CLI antérieure à `--device-code` (1.0.77) | échec                                     | échec                | relancée sans l'option             | Makeneko             |
-| Sortie de `login` coupée dans un accent   | caractère remplacé                        | idem                 | `take_text` (UTF-8 gardé)          | Makeneko             |
-| `device_code`                             | privé                                     | privé                | public                             | public               |
-| Codes d'erreur                            | `commandFailed`, `io`, `task`             | tout en `aiProvider` | `processFailed`, `io`, `internal`  | Makeneko             |
-| CLI arrêtée dont un enfant garde le tube  | la demande attend la fin de l'enfant      | idem                 | idem                               | corrigé (ci-dessous) |
+| Point                                    | Gitsune / Inkoi                        | Loginu                     | Makeneko                          | Kit           |
+| ---------------------------------------- | -------------------------------------- | -------------------------- | --------------------------------- | ------------- |
+| The CLI's working folder                 | `tempfile`, one per request, deleted   | shared fixed folder        | shared fixed folder               | Gitsune       |
+| Sign-in timeout                          | 300 s                                  | 300 s                      | 900 s (validity of GitHub's code) | Makeneko      |
+| CLI older than `--device-code` (1.0.77)  | failure                                | failure                    | started again without the option  | Makeneko      |
+| `login` output cut inside an accent      | character replaced                     | same                       | `take_text` (UTF-8 kept)          | Makeneko      |
+| `device_code`                            | private                                | private                    | public                            | public        |
+| Error codes                              | `commandFailed`, `io`, `task`          | everything as `aiProvider` | `processFailed`, `io`, `internal` | Makeneko      |
+| CLI stopped while a child keeps the pipe | the request waits for the child to end | same                       | same                              | fixed (below) |
 
-Écarts propres au kit : lecture de la sortie dans un fil, la demande se termine dès l'arrêt de la
-CLI (lanceur `.cmd` de npm sous Windows, qui lance `node` : arbre arrêté par `taskkill /T`) ;
-programme choisi (`Cli::at`, réglage ou tests) ; conversation envoyée entière (tours précédents
-entre balises) ; les outils sont refusés (la CLI tourne sans outils).
+Differences specific to the kit: the output is read in a thread, the request ends as soon as the CLI
+stops (npm's `.cmd` launcher on Windows, which starts `node`: tree stopped by `taskkill /T`); chosen
+program (`Cli::at`, setting or tests); the whole conversation is sent (previous turns between tags);
+tools are refused (the CLI runs without tools).
 
-Aucune copie n'échange elle-même de jeton GitHub contre un jeton Copilot : la CLI le fait, et
-l'application ne voit jamais aucun jeton. Le kit garde ce choix (connexion par code de la CLI,
-`login`, `status`) ; l'échange d'un jeton par l'application passerait par une API interne de
-GitHub, sans accord pour une application tierce.
+No copy exchanges a GitHub token for a Copilot token itself: the CLI does it, and the application never
+sees any token. The kit keeps this choice (sign-in with the CLI's code, `login`, `status`); a token
+exchange by the application would go through an internal GitHub API, without an agreement for a
+third-party application.
 
-## Commandes (`assist.rs`, `commands.rs`)
+## Commands (`assist.rs`, `commands.rs`)
 
-- Règle du poste (`LOGINU_AI`, `MAKENEKO_AI` : `off`, `local`) : Loginu et Makeneko seulement.
-  Loginu refuse aussi la liste des modèles d'un point d'accès compatible en mode `local`,
-  Makeneko non (sa clé partait alors hors de la machine) : `Ai::models` applique la règle.
-  Sujet de l'erreur : `LOGINU_AI` (Loginu), `(MAKENEKO_AI)` (Makeneko) ; kit : le nom seul.
-- Aiguillage entre fournisseurs (`ai_stream`) : même code dans les trois applications ; kit :
-  `AiClient::stream`, et `Ai` pour la règle, la clé du trousseau et l'identifiant de la demande.
-- Code de connexion de Copilot : évènement (Gitsune, Loginu, Inkoi) ou `Channel` Tauri
-  (Makeneko) ; le kit rend le code par une fonction, l'application choisit.
+- Workstation rule (`LOGINU_AI`, `MAKENEKO_AI`: `off`, `local`): Loginu and Makeneko only. Loginu also
+  refuses the model list of a compatible endpoint in `local` mode, Makeneko doesn't (its key then left
+  the machine): `Ai::models` applies the rule. Subject of the error: `LOGINU_AI` (Loginu),
+  `(MAKENEKO_AI)` (Makeneko); kit: the name alone.
+- Dispatching between providers (`ai_stream`): same code in the three applications; kit:
+  `AiClient::stream`, and `Ai` for the rule, the keyring's key and the request's identifier.
+- Copilot sign-in code: event (Gitsune, Loginu, Inkoi) or Tauri `Channel` (Makeneko); the kit gives the
+  code through a function, the application chooses.
 
-## Clés (`keystore.rs`)
+## Keys (`keystore.rs`)
 
-Gitsune et Inkoi : `SecretStore` (Inkoi : `bestiaire-secrets`) ; Loginu : `keyring` direct,
-service `loginu`, code `aiKeystore` ; Makeneko : `makeneko_core::keystore`. Mêmes noms
-(`ai:anthropic`, `ai:openai`, `ai:gemini`, `ai:compatible`). Kit : `bestiaire-secrets`, mêmes
-noms (les clés déjà enregistrées restent lues), `aiKeystore`.
+Gitsune and Inkoi: `SecretStore` (Inkoi: `bestiaire-secrets`); Loginu: `keyring` directly, service
+`loginu`, code `aiKeystore`; Makeneko: `makeneko_core::keystore`. Same names (`ai:anthropic`,
+`ai:openai`, `ai:gemini`, `ai:compatible`). Kit: `bestiaire-secrets`, same names (keys already saved are
+still read), `aiKeystore`.
 
-## Masquage
+## Masking
 
-- Loginu `src/lib/redact.ts` : secrets reconnus à leur forme, dans l'interface. Repris en Rust
-  (`redact`) et en TypeScript (`@bestiaire/ai`), cas communs (`redact.cases.json`).
-- Makeneko `secrets.rs` / `macros.ts` (`mask`) : valeurs connues (macros secrètes, 3 caractères
-  au moins, les plus longues d'abord), `url_credentials`. Repris : `Redactor`, `maskValues`,
-  `createRedactor`, `urlCredentials`.
-- Gitsune et Inkoi : rien (seul ce que l'utilisateur choisit est envoyé).
+- Loginu `src/lib/redact.ts`: secrets recognised by their shape, in the interface. Taken over in Rust
+  (`redact`) and in TypeScript (`@bestiaire/ai`), shared cases (`redact.cases.json`).
+- Makeneko `secrets.rs` / `macros.ts` (`mask`): known values (secret macros, at least 3 characters,
+  longest first), `url_credentials`. Taken over: `Redactor`, `maskValues`, `createRedactor`,
+  `urlCredentials`.
+- Gitsune and Inkoi: nothing (only what the user chooses is sent).
 
 ## Interface (TypeScript)
 
-- `src/lib/assist.ts` : même catalogue dans Gitsune, Loginu et Makeneko (modèles, prix, serveurs
-  locaux, exemples d'adresses, `withoutThinking`, `withoutFence`), Inkoi `providers.ts` le
-  recopie avec des noms en français écrits en dur. Écarts : ordre des fournisseurs de Loginu
-  (Copilot en deuxième), `promptLanguage` de Loginu sans le serbe (réponse en anglais pour une
-  interface en serbe). Kit : catalogue unique en Rust, copie générée `catalog.json`, prix en
-  nombres mis en forme par `formatPrice` dans la langue de l'interface.
-- Propre à chaque application, laissé en place : `store/assist.ts` (états et réglages),
-  réglages et panneaux (`AiSettings`, `AiWritePanel`…), logos (`aiLogos.ts`, identiques, mais
-  avec les autres logos de l'application), lecture propre à une aide (`splitCommitMessage`,
-  `parseAiResolutions`, `conditionOf`…).
+- `src/lib/assist.ts`: same catalogue in Gitsune, Loginu and Makeneko (models, prices, local servers,
+  sample addresses, `withoutThinking`, `withoutFence`), Inkoi's `providers.ts` copies it with hard-coded
+  French names. Differences: Loginu's provider order (Copilot second), Loginu's `promptLanguage` without
+  Serbian (reply in English for an interface in Serbian). Kit: a single catalogue in Rust, generated copy
+  `catalog.json`, prices as numbers formatted by `formatPrice` in the interface's language.
+- Specific to each application, left in place: `store/assist.ts` (states and settings), settings and
+  panels (`AiSettings`, `AiWritePanel`…), logos (`aiLogos.ts`, identical, but with the application's other
+  logos), reading specific to an AI feature (`splitCommitMessage`, `parseAiResolutions`,
+  `conditionOf`…).

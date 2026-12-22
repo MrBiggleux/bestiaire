@@ -57,8 +57,9 @@ dernière section).
   applications) ; une clé ou un texte manquant ne compile pas, `i18n.test.ts` vérifie le
   reste. Tout nouveau texte visible : les trois langues. Lecture : `useT()`, `useCatalogue()`,
   `useLocale()` (nombres et dates).
-- Textes, commentaires et docs en français. Quelques « astuce React : … » en commentaire sont
-  bienvenus (l'auteur apprend React).
+- Docs (`*.md` : README, `docs/`, README des dossiers) en anglais par défaut ; ce fichier et les
+  commentaires du code en français ; textes du site dans les trois langues (voir Langues). Quelques
+  « astuce React : … » en commentaire sont bienvenus (l'auteur apprend React).
 - Titres de PR / commits en Conventional Commits.
 
 ## Kit : code partagé de la suite (docs/KIT.md)

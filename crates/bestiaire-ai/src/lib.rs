@@ -4,7 +4,7 @@
 //! `copilot.rs`, Loginu et Makeneko `ai.rs`, `copilot.rs`, `assist.rs`, Inkoi
 //! `crates/bestiaire-ai`), complétée des appels d'outils, des conversations et de reprises plus
 //! sûres. Comparaison des copies : `docs/ai-comparaison.md` ; adoption par chaque application :
-//! section « bestiaire-ai » de `docs/KIT.md`.
+//! section « AI layer » de `docs/KIT.md`.
 //!
 //! - Fournisseurs ([`Provider`]) : Claude (API Messages), OpenAI (API Responses), Gemini (API
 //!   Gemini) en HTTP direct ; GitHub Copilot par la CLI de l'utilisateur ([`copilot`]) ; modèle

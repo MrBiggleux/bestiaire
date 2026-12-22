@@ -1,20 +1,20 @@
-# Téléchargements
+# Downloads
 
-Les installateurs proposés par le site. **Rien ici n'est suivi par Git** (sauf ce fichier) :
-les installateurs sont trop lourds pour un dépôt, et les dépôts des applications sont privés,
-donc leurs releases GitHub ne sont pas téléchargeables par les visiteurs.
+The installers offered by the site. **Nothing here is tracked by Git** (except this file): installers are too
+heavy for a repository, and the applications' repositories are private, so visitors can't download from their
+GitHub releases.
 
-## Arborescence
+## Layout
 
 ```
 telechargements/
-├── manifeste.json                     produit par `npm run manifeste` (ne pas modifier)
+├── manifeste.json                     produced by `npm run manifeste` (do not edit)
 ├── gitsune/
-│   ├── historique.json                notes de toutes les releases (`npm run releases`)
+│   ├── historique.json                notes of all the releases (`npm run releases`)
 │   ├── 0.3.0/
-│   │   ├── notes.md                   notes de version (facultatif, Markdown simple)
+│   │   ├── notes.md                   release notes (optional, simple Markdown)
 │   │   ├── Gitsune_0.3.0_x64-setup.exe
-│   │   ├── Gitsune_0.3.0_x64-setup.exe.sig  signature minisign (facultatif)
+│   │   ├── Gitsune_0.3.0_x64-setup.exe.sig  minisign signature (optional)
 │   │   ├── Gitsune_0.3.0_x64_fr-FR.msi
 │   │   ├── Gitsune_0.3.0_aarch64.dmg
 │   │   ├── Gitsune_0.3.0_amd64.AppImage
@@ -29,50 +29,45 @@ telechargements/
 ├── galerisu/<version>/…
 ├── kodama/<version>/…
 ├── kagiryu/
-│   ├── updates/stable.json            manifestes de mise à jour (`npm run manifeste`),
-│   ├── updates/beta.json              voir « Mises à jour automatiques »
-│   ├── freshness.json                 fichier de fraîcheur signé par l'application,
-│   ├── freshness.json.sig             recopié tel quel (`npm run releases`)
-│   └── <version>/…                    installateurs, `*.sig`, `*.app.tar.gz`
+│   ├── updates/stable.json            update manifests (`npm run manifeste`),
+│   ├── updates/beta.json              see "Automatic updates"
+│   ├── freshness.json                 freshness file signed by the application,
+│   ├── freshness.json.sig             copied as is (`npm run releases`)
+│   └── <version>/…                    installers, `*.sig`, `*.app.tar.gz`
 └── inkoi/<version>/…
 ```
 
-- **Dossier d'application** : l'identifiant de `src/data/applications.ts` (`gitsune`,
-  `datanuki`, `loginu`, `makeneko`, `snapitachi`, `galerisu`, `kodama`, `kagiryu`,
-  `inkoi`).
-- **Dossier de version** : `1.2.3` ou `1.2.3-beta.1` (sans `v`). Le site propose la plus
-  récente version finale, et à défaut la plus récente préversion ; les autres sont listées dans
-  « Versions précédentes ».
-- **Fichiers** : tels que Tauri les produit (`src-tauri/target/release/bundle/…` ou les
-  releases GitHub). Système, architecture et format sont lus dans le nom :
+- **Application folder**: the identifier from `src/data/applications.ts` (`gitsune`, `datanuki`, `loginu`,
+  `makeneko`, `snapitachi`, `galerisu`, `kodama`, `kagiryu`, `inkoi`).
+- **Version folder**: `1.2.3` or `1.2.3-beta.1` (without `v`). The site offers the most recent final version
+  and, failing that, the most recent pre-release; the others are listed under "Previous versions".
+- **Files**: as Tauri produces them (`src-tauri/target/release/bundle/…` or the GitHub releases). System,
+  architecture and format are read from the name:
 
-  | Fichier                        | Reconnu comme                     |
+  | File                           | Recognised as                     |
   | ------------------------------ | --------------------------------- |
-  | `*-setup.exe`, `*.msi`         | Windows, installateur             |
-  | `*.exe` (sans `setup`)         | Windows, exécutable portable      |
+  | `*-setup.exe`, `*.msi`         | Windows, installer                |
+  | `*.exe` (without `setup`)      | Windows, portable executable      |
   | `*.dmg`, `*.pkg`               | macOS                             |
   | `*.AppImage`, `*.deb`, `*.rpm` | Linux                             |
-  | `*.zip`, `*.tar.gz`, `*.7z`    | archive ; `portable` ou `server` dans le nom en font une version portable ou un serveur |
+  | `*.zip`, `*.tar.gz`, `*.7z`    | archive; `portable` or `server` in the name makes it a portable version or a server |
 
-  Une version portable sans système dans son nom (`PixManager-0.3.0-portable.zip`) est
-  rangée sous Windows. Toute autre archive doit nommer son système (`Galerisu_0.3.0_windows_x64-portable.zip`,
-  `…-linux-x64.tar.gz`) ou être rangée dans un sous-dossier `windows/`, `macos/` ou `linux/`.
-  Architectures : `x64` / `amd64` / `x86_64`, `aarch64` / `arm64`, `universal`.
-- **Signatures** : `<fichier>.sig`, signature minisign d'un installateur faite par
-  `tauri signer sign`, à côté de lui (voir ci-dessous). Une signature orpheline (fichier absent
-  ou ignoré, comme `*.app.tar.gz.sig`) est ignorée.
-- **Ignorés** : `*.app.tar.gz`, `*.md`, `*.txt`, `*.json`, fichiers cachés. Les archives
-  `.app.tar.gz` et leurs signatures servent aux mises à jour automatiques (plus bas), jamais au
-  téléchargement.
+  A portable version without a system in its name (`PixManager-0.3.0-portable.zip`) is filed under Windows.
+  Any other archive must name its system (`Galerisu_0.3.0_windows_x64-portable.zip`, `…-linux-x64.tar.gz`) or
+  be placed in a `windows/`, `macos/` or `linux/` sub-folder. Architectures: `x64` / `amd64` / `x86_64`,
+  `aarch64` / `arm64`, `universal`.
+- **Signatures**: `<file>.sig`, minisign signature of an installer made by `tauri signer sign`, next to it
+  (see below). An orphan signature (file missing or ignored, like `*.app.tar.gz.sig`) is ignored.
+- **Ignored**: `*.app.tar.gz`, `*.md`, `*.txt`, `*.json`, hidden files. The `.app.tar.gz` archives and their
+  signatures are used for automatic updates (below), never for downloading.
 
-## Signatures des mises à jour
+## Update signatures
 
-Les applications de la suite (Gitsune, Baku…) se mettent à jour depuis ce site : elles lisent
-`manifeste.json`, téléchargent l'installateur de leur système, vérifient sa taille et son
-empreinte SHA-256 et, quand une clé publique minisign est compilée (`GITSUNE_UPDATE_PUBKEY`,
-`BAKU_UPDATE_PUBKEY`…), sa signature : un fichier non signé est alors refusé.
+The suite's applications (Gitsune, Baku…) update themselves from this site: they read `manifeste.json`, download
+their system's installer, check its size and SHA-256 checksum and, when a minisign public key is compiled in
+(`GITSUNE_UPDATE_PUBKEY`, `BAKU_UPDATE_PUBKEY`…), its signature: an unsigned file is then refused.
 
-La signature d'un installateur est une **entrée à part** de `fichiers`, servie à côté de lui :
+An installer's signature is a **separate entry** of `fichiers`, served next to it:
 
 ```json
 { "nom": "Gitsune_0.3.0_x64-setup.exe", "chemin": "gitsune/0.3.0/Gitsune_0.3.0_x64-setup.exe",
@@ -81,121 +76,107 @@ La signature d'un installateur est une **entrée à part** de `fichiers`, servie
   "os": "windows", "arch": "x64", "format": "sig", "nature": "signature", "taille": 420, … }
 ```
 
-- **Nom** : celui de l'installateur suivi de `.sig` ; c'est ainsi que le programme de mise à jour
-  des applications la trouve (`pick_file` de `src-tauri/src/updater.rs`), puis la lit à son
-  `chemin` (contenu tel que `tauri signer sign` l'écrit : texte en base64).
-- **Nature** `signature`, format `sig`, système et architecture de l'installateur : jamais
-  confondue avec un installateur, et jamais proposée par le site (`sansSignatures` de
-  `src/lib/telechargements.ts`).
-- Un installateur sans `.sig` n'a pas d'entrée de signature : les applications sans clé
-  compilée le prennent, celles qui en ont une le refusent.
+- **Name** (`nom`): the installer's followed by `.sig`; this is how the applications' updater finds it
+  (`pick_file` in `src-tauri/src/updater.rs`), then reads it at its `chemin` (contents as written by
+  `tauri signer sign`: base64 text).
+- **Kind** (`nature`) `signature`, format `sig`, system and architecture of the installer: never confused with an
+  installer, and never offered by the site (`sansSignatures` in `src/lib/telechargements.ts`).
+- An installer without a `.sig` has no signature entry: applications without a compiled-in key accept it, those
+  that have one refuse it.
 
-Ce format est celui que les applications lisaient déjà (plutôt que le contenu de la signature
-dans l'entrée de l'installateur, comme le `latest.json` de Tauri) : elles n'ont rien à changer
-pour vérifier les signatures, seulement leur clé publique à compiler. Une signature pèse
-quelques centaines d'octets : rien à côté des installateurs dans la taille du site (GitHub
-Pages, `MAX_VERSIONS`).
+This is the format the applications were already reading (rather than the contents of the signature in the
+installer's entry, like Tauri's `latest.json`): they have nothing to change to verify the signatures, only their
+public key to compile in. A signature weighs a few hundred bytes: nothing next to the installers in the size of
+the site (GitHub Pages, `MAX_VERSIONS`).
 
-## Publier une version
+## Publishing a version
 
-Automatiquement : le workflow de publication (README.md à la racine, « Publication »)
-recopie les installateurs des releases GitHub de chaque application, avec leurs signatures
-`.sig` (`scripts/recuperer-releases.mjs`, le texte nettoyé de la release devient `notes.md`) et
-écrit `historique.json`, les notes de **toutes** ses releases (même celles dont les
-installateurs ne sont plus gardés), puis construit et déploie le site. Ces notes s'affichent
-sur la page de l'application (« Nouveautés ») et sur sa page « Notes de version »
-(`#/<application>/notes`), traduites quand le dépôt de l'application fournit la traduction
-(`traductions` de chaque entrée : README.md à la racine, « Notes de version traduites »).
+Automatically: the publishing workflow (README.md at the root, "Publishing (GitHub Pages)") copies the installers
+from each application's GitHub releases, with their `.sig` signatures (`scripts/recuperer-releases.mjs`, the
+cleaned-up text of the release becomes `notes.md`) and writes `historique.json`, the notes of **all** its releases
+(even those whose installers are no longer kept), then builds and deploys the site. These notes are shown on the
+application's page ("What's new") and on its "Release notes" page (`#/<application>/notes`), translated when the
+application's repository provides the translation (`traductions` of each entry: README.md at the root, "Translated
+release notes").
 
-Depuis une application, sans compilation sur GitHub Actions : chaque application de la suite
-a `npm run publication` (son README, « Publier une version soi-même »), qui compile sur le
-poste et écrit `<version>/notes.md`, les installateurs et `historique.json` :
+From an application, without building on GitHub Actions: every application of the suite has
+`npm run publication` (its README, "Publier une version soi-même"), which builds on the workstation and writes
+`<version>/notes.md`, the installers and `historique.json`:
 
-- avec `--release`, il publie aussi la release GitHub de l'application (installateurs
-  compilés sur le poste) et prévient ce site, qui se republie : c'est la voie pour le site
-  déployé sur GitHub Pages ;
-- avec `--sortie ../bestiaire/public/telechargements/<application>`, il écrit directement
-  ici (site servi depuis ce poste ou copié sur un serveur).
+- with `--release`, it also publishes the application's GitHub release (installers built on the workstation) and
+  notifies this site, which publishes itself again: this is the way for the site deployed on GitHub Pages;
+- with `--sortie ../bestiaire/public/telechargements/<application>`, it writes directly here (site served from
+  this workstation or copied to a server).
 
-Une version déposée ainsi sans release n'est jamais retirée par `npm run releases`, et son
-entrée de `historique.json` est gardée à côté de celles des releases.
+A version put here this way without a release is never removed by `npm run releases`, and its entry in
+`historique.json` is kept alongside those of the releases.
 
-À la main :
+By hand:
 
-1. Copier les installateurs dans `telechargements/<application>/<version>/`, avec leurs
-   signatures `<installateur>.sig` (et, si l'on veut, un `notes.md`).
-2. Mettre à jour le manifeste : `npm run manifeste` (empreintes SHA-256 calculées pour les
-   nouveaux fichiers seulement). `npm run dev` et `npm run build` le font aussi. Les notes
-   de version viennent de `historique.json`, complété des `notes.md` des versions qui n'y
-   sont pas.
+1. Copy the installers into `telechargements/<application>/<version>/`, with their `<installer>.sig`
+   signatures (and, if you like, a `notes.md`).
+2. Update the manifest: `npm run manifeste` (SHA-256 checksums computed for new files only). `npm run dev` and
+   `npm run build` do it too. The release notes come from `historique.json`, completed by the `notes.md` of the
+   versions that are not in it.
 
-Sur un site déjà déployé, inutile de reconstruire : copier les fichiers dans le dossier
-`telechargements/` du serveur, puis `node scripts/manifeste.mjs /chemin/vers/telechargements`.
-Le site lit le manifeste à chaque visite.
+On a site that is already deployed, there is no need to rebuild: copy the files into the server's
+`telechargements/` folder, then `node scripts/manifeste.mjs /path/to/telechargements`. The site reads the
+manifest at every visit.
 
-## Mises à jour automatiques
+## Automatic updates
 
-Les applications listées dans `scripts/mises-a-jour.json` (pour l'instant Kagiryu) se mettent à
-jour depuis ce site avec `tauri-plugin-updater`. Le site sert pour elles, dans
-`telechargements/<application>/` :
+The applications listed in `scripts/mises-a-jour.json` (Kagiryu for now) update themselves from this site with
+`tauri-plugin-updater`. For them, the site serves, in `telechargements/<application>/`:
 
-- **`updates/stable.json`** et **`updates/beta.json`** : manifestes statiques du programme de
-  mise à jour, écrits par `npm run manifeste` (donc aussi par `npm run dev` et
-  `npm run build`) d'après les dossiers de version, logique dans
-  `scripts/lib/mises-a-jour.mjs` :
+- **`updates/stable.json`** and **`updates/beta.json`**: static manifests for the updater, written by
+  `npm run manifeste` (so also by `npm run dev` and `npm run build`) from the version folders, logic in
+  `scripts/lib/mises-a-jour.mjs`:
 
   ```json
   {
     "version": "0.2.0",
-    "notes": "contenu de notes.md",
+    "notes": "contents of notes.md",
     "pub_date": "2026-10-28T00:00:00Z",
     "platforms": {
-      "windows-x86_64": { "signature": "contenu du .sig", "url": "https://…/Kagiryu_0.2.0_x64-setup.exe" }
+      "windows-x86_64": { "signature": "contents of the .sig", "url": "https://…/Kagiryu_0.2.0_x64-setup.exe" }
     }
   }
   ```
 
-  `beta.json` décrit la version la plus récente, finale ou préversion, qui a au moins un
-  artefact signé ; `stable.json`, la version **finale** la plus récente qui en a un (une release
-  marquée préversion sur GitHub compte comme préversion). Sans version qui convienne, le fichier
-  est retiré. `pub_date` : la date de la release (`historique.json`), sinon celle du dossier de
-  la version.
-- **Artefacts signés** : un artefact est signé quand `<artefact>.sig` est à côté de lui, dans
-  le dossier de la version. Plateformes servies :
+  `beta.json` describes the most recent version, final or pre-release, that has at least one signed artifact;
+  `stable.json`, the most recent **final** version that has one (a release marked as a pre-release on GitHub
+  counts as a pre-release). Without a suitable version, the file is removed. `pub_date`: the date of the release
+  (`historique.json`), otherwise that of the version's folder.
+- **Signed artifacts**: an artifact is signed when `<artifact>.sig` is next to it, in the version's folder.
+  Platforms served:
 
-  | Artefact                 | Plateformes                                             |
+  | Artifact                 | Platforms                                               |
   | ------------------------ | ------------------------------------------------------- |
   | `*_x64-setup.exe`        | `windows-x86_64-nsis`, `windows-x86_64`                 |
   | `*_x64_*.msi`            | `windows-x86_64-msi`                                    |
   | `*_aarch64.app.tar.gz`   | `darwin-aarch64-app`, `darwin-aarch64`                  |
   | `*_x64.app.tar.gz`       | `darwin-x86_64-app`, `darwin-x86_64`                    |
-  | `*_universal.app.tar.gz` | les quatre plateformes macOS, à défaut d'archive propre |
+  | `*_universal.app.tar.gz` | all four macOS platforms, for lack of a specific archive |
   | `*_amd64.AppImage`       | `linux-x86_64-appimage`, `linux-x86_64`                 |
   | `*_amd64.deb`            | `linux-x86_64-deb`                                      |
   | `*.x86_64.rpm`           | `linux-x86_64-rpm`                                      |
 
-  La plateforme simple `<os>-<arch>` désigne l'installateur NSIS, l'archive `.app` ou
-  l'AppImage : le programme de mise à jour s'y rabat quand la variante propre à son
-  installation manque.
-- **Adresses** : absolues, `<site>/telechargements/<application>/<version>/<fichier>`, chaque
-  segment encodé. `<site>` vient de `scripts/mises-a-jour.json`
-  (`https://bestiaire-apps.runasp.net`) ; la variable d'environnement `BESTIAIRE_URL` le
-  remplace pour un autre hébergement (sous-dossier compris, sans barre oblique finale).
-- **`freshness.json`** et **`freshness.json.sig`** : produits et signés par l'application, joints
-  à ses releases ; `npm run releases` recopie ceux de la release la plus récente qui en a. Le site
-  ne les modifie ni ne les régénère jamais : il les déploie tels quels.
+  The plain platform `<os>-<arch>` refers to the NSIS installer, the `.app` archive or the AppImage: the updater
+  falls back to it when the variant matching its installation is missing.
+- **Addresses**: absolute, `<site>/telechargements/<application>/<version>/<file>`, each segment encoded.
+  `<site>` comes from `scripts/mises-a-jour.json` (`https://bestiaire-apps.runasp.net`); the `BESTIAIRE_URL`
+  environment variable replaces it for another hosting (sub-folder included, without a trailing slash).
+- **`freshness.json`** and **`freshness.json.sig`**: produced and signed by the application, attached to its
+  releases; `npm run releases` copies those of the most recent release that has them. The site never modifies or
+  regenerates them: it deploys them as they are.
 
-`npm run releases` recopie aussi, pour ces applications seulement, les archives
-`*.app.tar.gz` et leurs signatures `*.sig` (celles des installateurs sont recopiées pour toutes
-les applications, voir « Signatures des mises à jour »). Ces fichiers ne sont jamais proposés
-au téléchargement par le site. Le déploiement (`npm run deployer`, `npm run paquet`) les envoie
-avec le reste, et les garde en ligne comme les installateurs (supprimés seulement avec
-`--elaguer`).
+`npm run releases` also copies, for these applications only, the `*.app.tar.gz` archives and their `*.sig`
+signatures (those of the installers are copied for all applications, see "Update signatures"). These files are
+never offered for download by the site. The deployment (`npm run deployer`, `npm run paquet`) sends them with the
+rest, and keeps them online like the installers (deleted only with `--elaguer`).
 
-Une application masquée (`false` dans `publication.json`) n'a rien de tout cela : ni
-récupération, ni manifestes, ni déploiement. Les fichiers de mise à jour de Kagiryu ne seront
-donc en ligne qu'une fois Kagiryu publiée.
+A hidden application (`false` in `publication.json`) has none of this: no fetching, no manifests, no deployment.
+Kagiryu's update files will therefore only be online once Kagiryu is published.
 
-Par la suite, à la main : déposer les artefacts et leurs `.sig` dans le dossier de la version,
-`freshness.json` et sa signature dans le dossier de l'application, puis `npm run manifeste`.
-
+Afterwards, by hand: put the artifacts and their `.sig` files in the version's folder, `freshness.json` and its
+signature in the application's folder, then `npm run manifeste`.

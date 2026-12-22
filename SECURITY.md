@@ -1,13 +1,12 @@
-# Sécurité
+# Security
 
-Ce dépôt porte le site du Bestiaire et le code partagé (le « kit ») des applications de la suite.
-Seule la dernière version publiée est suivie.
+This repository holds the Bestiaire website and the code shared by the suite's applications (the
+"kit"). Only the latest published version is maintained.
 
-## Signaler une faille
+## Reporting a vulnerability
 
-**N'ouvrez pas d'issue publique.** Utilisez le signalement privé de GitHub : onglet
-**Security › Report a vulnerability** de ce dépôt. Décrivez le problème, la version concernée
-et, si possible, les étapes pour le reproduire.
+**Don't open a public issue.** Use GitHub's private reporting: the **Security › Report a
+vulnerability** tab of this repository. Describe the problem, the version concerned and, if possible,
+the steps to reproduce it.
 
-Le signalement est lu par l'auteur seul ; la correction est publiée avec une note de version
-une fois disponible.
+The report is read by the author alone; the fix is published with a release note once it is available.

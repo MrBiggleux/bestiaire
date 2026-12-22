@@ -6,14 +6,14 @@
 # Déclenchée par un tag de version du site (`v1.2.0`), à la main (onglet Actions), ou par une
 # application qui vient de publier une release (événement `release-publiee`, voir README.md).
 #
-# Réglages du dépôt (une seule fois, voir README.md, « Publication ») :
+# Réglages du dépôt (une seule fois, voir README.md, « Publishing (GitHub Pages) ») :
 # - Settings → Pages → Source : « GitHub Actions » ;
 # - Settings → Environments → github-pages : autoriser les tags `v*` à déployer ;
 # - secret RELEASES_TOKEN : jeton à grain fin, lecture du contenu des dépôts des applications ;
 # - variable MAX_VERSIONS (facultative) : versions gardées par application, 1 par défaut
 #   (GitHub Pages refuse un site de plus de 1 Go).
 #
-# Hébergeur (facultatif, voir README.md, « Publication chez un hébergeur ») : déploiement SFTP
+# Hébergeur (facultatif, voir README.md, « Publishing to a web host ») : déploiement SFTP
 # ou FTPS incrémental (scripts/deployer.mjs) dès que la variable FTP_SERVEUR existe ;
 # - variables FTP_SERVEUR (`sftp://…` ou `ftp.…`), FTP_DOSSIER (`www`, `public_html`…),
 #   FTP_EMPREINTE (SFTP : clé du serveur), FTP_TLS (FTP, facultative) ;
@@ -73,7 +73,7 @@ jobs:
           MAX_VERSIONS: ${{ inputs.versions || vars.MAX_VERSIONS || '1' }}
         run: |
           if [ -z "$GH_TOKEN" ]; then
-            echo "::error::Secret RELEASES_TOKEN absent : les dépôts des applications sont privés (voir README.md, « Publication »)."
+            echo "::error::Secret RELEASES_TOKEN absent : les dépôts des applications sont privés (voir README.md, « Publishing (GitHub Pages) »)."
             exit 1
           fi
           node scripts/recuperer-releases.mjs

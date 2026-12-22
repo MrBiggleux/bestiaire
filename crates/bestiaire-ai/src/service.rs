@@ -1,6 +1,6 @@
 //! Service IA d'une application : client, clés au trousseau, demandes en cours et règle du
 //! poste. C'est l'état que chaque application garde (`AiState`) ; ses commandes Tauri n'ont
-//! plus qu'à transmettre (voir « Adoption » dans docs/KIT.md).
+//! plus qu'à transmettre (voir « AI layer » dans docs/KIT.md).
 //!
 //! Repris de Loginu et Makeneko `src-tauri/src/assist.rs` (règle `LOGINU_AI` /
 //! `MAKENEKO_AI`, clés `ai:<fournisseur>`, état des clés, aiguillage entre les fournisseurs),
