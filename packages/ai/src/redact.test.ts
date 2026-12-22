@@ -8,6 +8,12 @@ describe('redact', () => {
     expect(redact(input)).toBe(expected);
   });
 
+  // Assemblée ici, pas dans les cas communs : la protection de GitHub prend une clé factice
+  // écrite d'un trait pour une vraie.
+  it.each(['sk_live_', 'rk_live_', 'sk_test_'])('clé Stripe %s', (prefix) => {
+    expect(redact(`charge ${prefix}${'A'.repeat(24)} done`)).toBe(`charge ${MASK} done`);
+  });
+
   it('garde le reste du texte', () => {
     const line = '2026-10-25 10:02:11 ERROR Connection refused to db:5432 (timeout 30s)';
     expect(redact(line)).toBe(line);
