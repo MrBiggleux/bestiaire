@@ -24,7 +24,7 @@ pub const MASK: &str = "••••••";
 pub const MIN_LENGTH: usize = 3;
 
 /// Noms de champs dont la valeur est secrète (`Password=`, `"api_key":`, `token:`…).
-const SECRET_KEYS: &str = "(?:password|passwd|pwd|pass|secret|client[_-]?secret|token|access[_-]?token|refresh[_-]?token|id[_-]?token|api[_-]?key|apikey|access[_-]?key|secret[_-]?key|private[_-]?key|authorization|credentials?|cookie|set-cookie|session[_-]?id|sas|sig|signature)";
+const SECRET_KEYS: &str = "(?:password|passwd|pwd|pass|secret|client[_-]?secret|token|access[_-]?token|refresh[_-]?token|id[_-]?token|api[_-]?key|apikey|access[_-]?key|secret[_-]?key|private[_-]?key|authorization|credentials?|cookie|set-cookie|session[_-]?id|sas|sig|signature|auth[_-]?token|_auth|clear[_-]?text[_-]?password|account[_-]?key|shared[_-]?access[_-]?key|shared[_-]?access[_-]?signature)";
 
 /// Limite de mot ASCII, comme `\b` en JavaScript.
 const B: &str = r"(?-u:\b)";
@@ -34,8 +34,10 @@ struct Rules {
     scheme: Regex,
     jwt: Regex,
     userinfo: Regex,
+    xml: Regex,
     json: Regex,
     pair: Regex,
+    slack_hook: Regex,
     prefixed: Regex,
     email: Regex,
     bare_scheme: Regex,
@@ -52,12 +54,18 @@ static RULES: LazyLock<Rules> = LazyLock::new(|| {
             r"{B}eyJ[A-Za-z0-9_-]{{5,}}\.eyJ[A-Za-z0-9_-]{{5,}}\.[A-Za-z0-9_-]*"
         )),
         userinfo: re(&format!(r"(?i){B}([a-z][a-z0-9+.-]*://[^\s:/@]+):[^\s@/]+@")),
+        xml: re(&format!(
+            r#"(?i)({B}(?:key|name)\s*=\s*["'][^"'<>]*{SECRET_KEYS}["']\s+value\s*=\s*)("[^"]*"|'[^']*')"#
+        )),
         json: re(&format!(r#"(?i)("{SECRET_KEYS}"\s*:\s*)"(?:[^"\\]|\\.)*""#)),
         pair: re(&format!(
-            r#"(?i)({B}{SECRET_KEYS}{B}["']?\s*[=:]\s*)("[^"]*"|'[^']*'|[^\s;,&"'}}\])]+)"#
+            r#"(?i)((?:{B}|_){SECRET_KEYS}{B}["']?\s*[=:]\s*)("[^"]*"|'[^']*'|[^\s;,&"'}}\])]+)"#
+        )),
+        slack_hook: re(&format!(
+            r"(?i)({B}hooks\.slack\.com/(?:services|workflows|triggers)/)[A-Za-z0-9/_-]+"
         )),
         prefixed: re(&format!(
-            r"{B}(?:sk-(?:ant-)?[A-Za-z0-9_-]{{16,}}|gh[pousr]_[A-Za-z0-9]{{20,}}|github_pat_[A-Za-z0-9_]{{20,}}|xox[abprs]-[A-Za-z0-9-]{{10,}}|AKIA[0-9A-Z]{{16}}|AIza[0-9A-Za-z_-]{{30,}}){B}"
+            r"{B}(?:sk-(?:ant-)?[A-Za-z0-9_-]{{16,}}|gh[pousr]_[A-Za-z0-9]{{20,}}|github_pat_[A-Za-z0-9_]{{20,}}|xox[abprs]-[A-Za-z0-9-]{{10,}}|AKIA[0-9A-Z]{{16}}|AIza[0-9A-Za-z_-]{{30,}}|glpat-[A-Za-z0-9_-]{{16,}}|npm_[A-Za-z0-9]{{30,}}|xapp-[A-Za-z0-9-]{{10,}}|[sr]k_(?:live|test)_[A-Za-z0-9]{{16,}}){B}"
         )),
         email: re(&format!(
             r"{B}[A-Za-z0-9._%+-]+@([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{{2,}}){B}"
@@ -77,6 +85,8 @@ pub fn redact(text: &str) -> String {
     let out = r.scheme.replace_all(&out, format!("$1 {MASK}"));
     let out = r.jwt.replace_all(&out, MASK);
     let out = r.userinfo.replace_all(&out, format!("$1:{MASK}@"));
+    // XML des fichiers .NET : `<add key="ClearTextPassword" value="…" />`.
+    let out = r.xml.replace_all(&out, |c: &Captures| format!("{}\"{MASK}\"", &c[1]));
     let out = r.json.replace_all(&out, |c: &Captures| format!("{}\"{MASK}\"", &c[1]));
     let out = r.pair.replace_all(&out, |c: &Captures| {
         let (key, value) = (&c[1], &c[2]);
@@ -88,6 +98,8 @@ pub fn redact(text: &str) -> String {
             format!("{key}{MASK}")
         }
     });
+    // Adresse d'un webhook Slack : le chemin est le secret.
+    let out = r.slack_hook.replace_all(&out, format!("${{1}}{MASK}"));
     let out = r.prefixed.replace_all(&out, MASK);
     // Adresses e-mail : la personne est masquée, le domaine gardé (utile au diagnostic).
     let out = r.email.replace_all(&out, format!("{MASK}@$1"));
@@ -169,6 +181,16 @@ mod tests {
         assert!(cases.len() > 10);
         for case in cases {
             assert_eq!(redact(&case.input), case.expected, "{}", case.name);
+        }
+    }
+
+    /// Assemblée ici, pas dans les cas communs : la protection de GitHub prend une clé factice
+    /// écrite d'un trait pour une vraie.
+    #[test]
+    fn cle_stripe() {
+        for prefix in ["sk_live_", "rk_live_", "sk_test_"] {
+            let key = format!("{prefix}{}", "A".repeat(24));
+            assert_eq!(redact(&format!("charge {key} done")), format!("charge {MASK} done"));
         }
     }
 

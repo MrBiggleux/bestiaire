@@ -121,6 +121,20 @@ describe('présentation', () => {
     expect(libelleFichier(FICHIERS[0], tSr)).toBe('Instalacioni program · .exe · 64-bitni');
   });
 
+  it('nomme le nœud de synchronisation de Kagiryu, sans jamais le recommander', () => {
+    const noeud = fichier('kagiryu-node_0.8.0_linux_aarch64.tar.gz', {
+      os: 'linux',
+      arch: 'arm64',
+      format: 'tar.gz',
+      nature: 'noeud',
+    });
+    expect(libelleFichier(noeud, tFr)).toBe('Nœud de synchronisation · .tar.gz · ARM64');
+    expect(libelleFichier(noeud, tEn)).toBe('Sync node · .tar.gz · ARM64');
+    expect(libelleFichier(noeud, tSr)).toBe('Čvor za sinhronizaciju · .tar.gz · ARM64');
+    // Ce n'est pas l'application : rien à mettre en avant pour Linux s'il est seul.
+    expect(fichierRecommande([noeud], 'linux')).toBeUndefined();
+  });
+
   it('formate les dates', () => {
     expect(formaterDate('2026-10-20', 'fr-FR')).toBe('20 octobre 2026');
     expect(formaterDate('2026-10-20', 'en-GB')).toBe('20 October 2026');

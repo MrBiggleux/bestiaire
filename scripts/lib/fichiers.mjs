@@ -89,7 +89,11 @@ export function decrireFichier(chemin) {
 
   let nature = connu.nature;
   if (!nature) {
-    if (motsNom.includes('server') || motsNom.includes('serveur')) nature = 'serveur';
+    // Le nœud de synchronisation de Kagiryu (`kagiryu-node_0.8.0_linux_x86_64.tar.gz`) : un
+    // programme à part, que l'on fait tourner soi-même. « node » passe avant « server », pour
+    // qu'un `kagiryu-node-server_…` soit bien un nœud.
+    if (motsNom.includes('node') || motsNom.includes('noeud')) nature = 'noeud';
+    else if (motsNom.includes('server') || motsNom.includes('serveur')) nature = 'serveur';
     else if (motsNom.includes('portable')) nature = 'portable';
     else if (connu.format === 'exe')
       nature = motsNom.some((m) => m === 'setup' || m === 'install' || m === 'installer')
@@ -168,6 +172,7 @@ const ORDRE_NATURE = {
   executable: 3,
   archive: 4,
   serveur: 5,
+  noeud: 5,
   signature: 6,
 };
 

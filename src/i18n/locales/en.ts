@@ -106,6 +106,7 @@ export const en: Messages = {
     executable: 'Executable',
     archive: 'Archive',
     serveur: 'Server',
+    noeud: 'Sync node',
     x64: '64-bit',
     x86: '32-bit',
     arm64: 'ARM64',

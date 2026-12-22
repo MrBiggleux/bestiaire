@@ -200,6 +200,42 @@ describe('noms réels des releases de la suite', () => {
     });
   });
 
+  it('reconnaît le nœud de synchronisation de Kagiryu', () => {
+    expect(decrireFichier('kagiryu-node_0.8.0_linux_x86_64.tar.gz')).toEqual({
+      os: 'linux',
+      arch: 'x64',
+      format: 'tar.gz',
+      nature: 'noeud',
+    });
+    expect(decrireFichier('kagiryu-node_0.8.0-beta.1_linux_aarch64.tar.gz')).toMatchObject({
+      os: 'linux',
+      arch: 'arm64',
+      nature: 'noeud',
+    });
+    // « node » passe avant « server » dans le nom.
+    expect(decrireFichier('kagiryu-node-server_0.8.0_linux_x86_64.tar.gz')).toMatchObject({
+      nature: 'noeud',
+    });
+    // Un mot qui contient « node » n'en fait pas un nœud.
+    expect(decrireFichier('nodejs-tools-linux-x64.tar.gz')).toMatchObject({ nature: 'archive' });
+  });
+
+  it('range le nœud après les installateurs de son système', () => {
+    const noms = [
+      'kagiryu-node_0.8.0_linux_aarch64.tar.gz',
+      'kagiryu-node_0.8.0_linux_x86_64.tar.gz',
+      'kagiryu_0.8.0_amd64.deb',
+      'Kagiryu_0.8.0_amd64.AppImage',
+    ];
+    const fichiers = noms.map((nom) => ({ nom, ...decrireFichier(nom) }));
+    expect(fichiers.sort(comparerFichiers).map((f) => f.nom)).toEqual([
+      'Kagiryu_0.8.0_amd64.AppImage',
+      'kagiryu_0.8.0_amd64.deb',
+      'kagiryu-node_0.8.0_linux_x86_64.tar.gz',
+      'kagiryu-node_0.8.0_linux_aarch64.tar.gz',
+    ]);
+  });
+
   it('propose Apple Silicon avant Intel sur Mac, puis le serveur en dernier', () => {
     const noms = [
       'loggy-server-aarch64-apple-darwin.tar.gz',
