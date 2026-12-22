@@ -110,6 +110,7 @@ export const fr = {
     executable: 'Exécutable',
     archive: 'Archive',
     serveur: 'Serveur',
+    noeud: 'Nœud de synchronisation',
     x64: '64 bits',
     x86: '32 bits',
     arm64: 'ARM64',
