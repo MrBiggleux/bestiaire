@@ -108,6 +108,7 @@ export const sr: Messages = {
     executable: 'Izvršni fajl',
     archive: 'Arhiva',
     serveur: 'Server',
+    noeud: 'Čvor za sinhronizaciju',
     x64: '64-bitni',
     x86: '32-bitni',
     arm64: 'ARM64',

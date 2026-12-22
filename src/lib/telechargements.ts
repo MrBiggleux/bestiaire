@@ -16,7 +16,8 @@ export type Nature =
   | 'portable'
   | 'executable'
   | 'archive'
-  | 'serveur';
+  | 'serveur'
+  | 'noeud';
 
 export interface Fichier {
   nom: string;
@@ -236,6 +237,7 @@ const NATURES: Record<Nature, CleMessage> = {
   executable: 'fichiers.executable',
   archive: 'fichiers.archive',
   serveur: 'fichiers.serveur',
+  noeud: 'fichiers.noeud',
 };
 
 const ARCHITECTURES: Record<NonNullable<Fichier['arch']>, CleMessage> = {

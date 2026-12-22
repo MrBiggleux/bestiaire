@@ -52,7 +52,7 @@ telechargements/
   | `*.exe` (sans `setup`)         | Windows, exécutable portable      |
   | `*.dmg`, `*.pkg`               | macOS                             |
   | `*.AppImage`, `*.deb`, `*.rpm` | Linux                             |
-  | `*.zip`, `*.tar.gz`, `*.7z`    | archive ; `portable` ou `server` dans le nom en font une version portable ou un serveur |
+  | `*.zip`, `*.tar.gz`, `*.7z`    | archive ; `portable`, `server` ou `node` dans le nom en font une version portable, un serveur ou un nœud de synchronisation |
 
   Une version portable sans système dans son nom (`PixManager-0.3.0-portable.zip`) est
   rangée sous Windows. Toute autre archive doit nommer son système (`Galerisu_0.3.0_windows_x64-portable.zip`,
