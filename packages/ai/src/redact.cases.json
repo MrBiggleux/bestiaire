@@ -83,5 +83,75 @@
     "name": "texte accentué gardé",
     "input": "Échec : délai dépassé après 30 s",
     "expected": "Échec : délai dépassé après 30 s"
+  },
+  {
+    "name": "jeton du .npmrc",
+    "input": "//registry.example.com/:_authToken=abc-123",
+    "expected": "//registry.example.com/:_authToken=••••••"
+  },
+  {
+    "name": "identifiants du .npmrc",
+    "input": "_auth=Zm9v\n//r.example.com/:_password=YmFy",
+    "expected": "_auth=••••••\n//r.example.com/:_password=••••••"
+  },
+  {
+    "name": "variable d'environnement préfixée",
+    "input": "export NPM_TOKEN=abc123 DB_PASSWORD='x y'",
+    "expected": "export NPM_TOKEN=•••••• DB_PASSWORD=••••••"
+  },
+  {
+    "name": "mot de passe de nuget.config",
+    "input": "<add key=\"ClearTextPassword\" value=\"hunter2\" />",
+    "expected": "<add key=\"ClearTextPassword\" value=\"••••••\" />"
+  },
+  {
+    "name": "réglage secret d'app.config",
+    "input": "<add key='Smtp:Password' value='hunter2'/>",
+    "expected": "<add key='Smtp:Password' value=\"••••••\"/>"
+  },
+  {
+    "name": "réglage ordinaire d'app.config",
+    "input": "<add key=\"PageSize\" value=\"20\" />",
+    "expected": "<add key=\"PageSize\" value=\"20\" />"
+  },
+  {
+    "name": "clé d'un compte de stockage Azure",
+    "input": "AccountName=shop;AccountKey=Zm9vYmFy==;EndpointSuffix=core.windows.net",
+    "expected": "AccountName=shop;AccountKey=••••••;EndpointSuffix=core.windows.net"
+  },
+  {
+    "name": "clé Service Bus",
+    "input": "SharedAccessKeyName=Root;SharedAccessKey=Zm9vYmFy=",
+    "expected": "SharedAccessKeyName=Root;SharedAccessKey=••••••"
+  },
+  {
+    "name": "signature d'accès partagé",
+    "input": "SharedAccessSignature=sv%3D2024",
+    "expected": "SharedAccessSignature=••••••"
+  },
+  {
+    "name": "jeton GitLab",
+    "input": "remote glpat-AAAAAAAAAAAAAAAAAAAA set",
+    "expected": "remote •••••• set"
+  },
+  {
+    "name": "jeton npm",
+    "input": "found npm_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA here",
+    "expected": "found •••••• here"
+  },
+  {
+    "name": "jeton d'application Slack",
+    "input": "using xapp-1-AAAA-0000-aaaa here",
+    "expected": "using •••••• here"
+  },
+  {
+    "name": "webhook Slack",
+    "input": "POST https://hooks.slack.com/services/TAAA/BAAA/aaaa ok",
+    "expected": "POST https://hooks.slack.com/services/•••••• ok"
+  },
+  {
+    "name": "mots qui contiennent une clé",
+    "input": "monkey_business=1 tokenizer=gpt PublicKeyName=x",
+    "expected": "monkey_business=1 tokenizer=gpt PublicKeyName=x"
   }
 ]
