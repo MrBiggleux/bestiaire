@@ -1,19 +1,18 @@
 # edmx-check
 
-Vérifie un EDMX produit par `@bestiaire/ef` avec Entity Framework 6 lui-même : modèle
-conceptuel (CSDL), modèle de stockage (SSDL, types du manifeste du fournisseur),
-correspondances (MSL), puis génération des vues de correspondance, comme Visual Studio à la
-compilation. Les modèles T4 lisent l'EDMX avec le même chargeur. Repris de Datanuki
-(`tools/edmx-check`) avec la bibliothèque EDMX.
+Checks an EDMX produced by `@bestiaire/ef` with Entity Framework 6 itself: conceptual model (CSDL), storage
+model (SSDL, types from the provider's manifest), mappings (MSL), then generation of the mapping views, as
+Visual Studio does when compiling. The T4 templates read the EDMX with the same loader. Taken from Datanuki
+(`tools/edmx-check`) with the EDMX library.
 
 ```sh
-# Exemples (SQL Server, PostgreSQL, mise à jour) écrits par les tests, depuis la racine du dépôt :
+# Samples (SQL Server, PostgreSQL, update) written by the tests, from the repository root:
 BESTIAIRE_EDMX_SAMPLES=/tmp/edmx npm run kit:test -- packages/ef/src/edmx
 dotnet run --project tools/edmx-check -- /tmp/edmx/*.edmx
 
-# Types connus d'un fournisseur (Npgsql 8.1.3, SqlServer 2012) :
+# Types known to a provider (Npgsql 8.1.3, SqlServer 2012):
 dotnet run --project tools/edmx-check -- --types Npgsql 8.1.3
 ```
 
-Fournisseurs pris en charge ici : `System.Data.SqlClient` et `Npgsql` (.NET 8). Exige le SDK
-.NET 8 ; les paquets NuGet sont téléchargés à la première exécution.
+Providers supported here: `System.Data.SqlClient` and `Npgsql` (.NET 8). Requires the .NET 8 SDK; the NuGet
+packages are downloaded on the first run.

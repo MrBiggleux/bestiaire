@@ -1,23 +1,22 @@
-# Lecteur de `.gcdump` (code tiers)
+# `.gcdump` reader (third-party code)
 
-Copie des sources de `dotnet-gcdump` ([dotnet/diagnostics](https://github.com/dotnet/diagnostics)
-**10.0.750501**, commit `ad724c4b`, `src/Tools/dotnet-gcdump/DotNetHeapDump/`), elles-mêmes
-copiées de [PerfView](https://github.com/microsoft/perfview) (`76dc28af`). Licence MIT,
-© .NET Foundation and Contributors (texte complet dans le README de `dotnet-gcdump`,
-reproduit ci-dessous).
+Copy of the sources of `dotnet-gcdump` ([dotnet/diagnostics](https://github.com/dotnet/diagnostics)
+**10.0.750501**, commit `ad724c4b`, `src/Tools/dotnet-gcdump/DotNetHeapDump/`), themselves copied from
+[PerfView](https://github.com/microsoft/perfview) (`76dc28af`). MIT licence, © .NET Foundation and
+Contributors (full text in the README of `dotnet-gcdump`, reproduced below).
 
-| Fichier                        | Rôle                                                                   |
-| ------------------------------ | ---------------------------------------------------------------------- |
-| `GCHeapDump.cs`                | Fichier `.gcdump` (FastSerialization) : lecture et écriture            |
-| `Graph.cs`, `MemoryGraph.cs`   | Graphe des objets (nœuds, types, tailles, histogramme par type)        |
-| `DotNetHeapInfo.cs`            | Segments et générations du tas                                         |
-| `DotNetHeapDumpGraphReader.cs` | Évènements `GCBulk*` d'EventPipe → graphe                              |
-| `EventPipeDotNetHeapDumper.cs` | Session EventPipe qui déclenche le GC du dump et en lit les évènements |
+| File                           | Role                                                               |
+| ------------------------------ | ------------------------------------------------------------------ |
+| `GCHeapDump.cs`                | `.gcdump` file (FastSerialization): reading and writing            |
+| `Graph.cs`, `MemoryGraph.cs`   | Object graph (nodes, types, sizes, histogram by type)              |
+| `DotNetHeapInfo.cs`            | Heap segments and generations                                      |
+| `DotNetHeapDumpGraphReader.cs` | EventPipe `GCBulk*` events → graph                                 |
+| `EventPipeDotNetHeapDumper.cs` | EventPipe session that triggers the dump's GC and reads its events |
 
-Différences, notées en tête de chaque fichier : types de premier niveau internes (la bibliothèque
-n'expose que `GcDumpReader` et `GcDumpCollector`) ; session sans port de diagnostic explicite ni
-dsrouter ; pas d'écriture sur la console. Ces fichiers restent hors des analyseurs du kit
-(`.editorconfig`) : une correction se fait d'abord en amont, puis se recopie ici.
+Differences, noted at the top of each file: internal top-level types (the library only exposes `GcDumpReader`
+and `GcDumpCollector`); session without an explicit diagnostic port or dsrouter; nothing written to the
+console. These files stay outside the kit's analyzers (`.editorconfig`): a fix is made upstream first, then
+copied here.
 
 ## Licence
 

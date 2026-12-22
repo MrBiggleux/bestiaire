@@ -1,4 +1,4 @@
-//! Kit Slint de la suite Bestiaire (docs/KIT.md, section « Kit Slint ») : composants,
+//! Kit Slint de la suite Bestiaire (docs/KIT.md, section « Slint kit ») : composants,
 //! jetons de thème et icônes en `.slint`, repris de Vigil, plus les aides Rust qui vont
 //! avec (tracés des graphiques).
 //!
