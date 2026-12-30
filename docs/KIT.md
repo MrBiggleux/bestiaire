@@ -1018,7 +1018,8 @@ The kit follows the application's version of Slint (1.18 here): it doesn't pin i
 | `icon.slint`, `focus.slint`                       | `Icon` (tint), `Kbd`, `FocusRing`                                                                                                                                          |
 
 **Texts.** The kit contains none: labels, help and tooltips come in through the properties, translated
-by the application (`@tr`). Only symbols are hard-coded (✓, ✕, ●).
+by the application (`@tr`). Symbols are icons, never characters: many fonts lack ✕, □ or ❚, which then
+show as a square or not at all (Vigil on Windows).
 
 **Theme.** `Theme` (global) holds the dark and light tokens under the same names (backgrounds,
 surfaces, borders, texts, states `calm` / `busy` / `hot` / `info`, chart series, radii). `Theme.dark`
@@ -1040,7 +1041,8 @@ Colours specific to an application (measures, categories) stay with it, in its o
 `VigilTheme`).
 
 **Icons.** `Icons` (global): single-colour 24 × 24 line icons, from Vigil (`check`, `chevron`,
-`chevron-down`, `chevron-up`, `close`, `external`, `info`, `plus`, `search`, `settings`, `sliders`,
+`chevron-down`, `chevron-up`, `close`, `external`, `info`, `maximize`, `plus`, `restore`, `search`,
+`settings`, `sliders`,
 `sparkle`, `shield`, `calendar`, `bulb`), tinted by
 `Icon { source: Icons.search; tint: Theme.text-3; }`. Icons specific to an application (navigation,
 categories) stay with it.
@@ -1075,8 +1077,9 @@ machines, remote desktops) has limits that caused real defects. Rules:
 10. _No large rounded rectangle._ A rectangle with `border-radius` taller than about 32,000 physical
     pixels makes Slint panic (`Overflow` in `draw_rounded_rectangle_line`) as soon as it is partly
     visible: 16,000 px on a Retina screen, less than 11,000 at 300%. A card holding a long list gets
-    there quickly (Vigil crash on macOS). `Card` and `Panel` only round two small bands and draw a
-    straight middle: any rounded background that can grow with a list is a `Panel` (or a `Card`),
+    there quickly (Vigil crash on macOS, then on Windows). It happens even when the rectangle is
+    transparent and has no border. `Card` and `Panel` only round two small bands and draw a straight
+    middle, in pieces of 8,000 px (`tests/grandes_cartes.rs` draws a 44,000 px card): any rounded background that can grow with a list is a `Panel` (or a `Card`),
     never a rounded `Rectangle`.
 11. _Always a `y` (or an `x`) on elements placed by hand._ Without a position, Slint centres an element
     in its parent: a band that should stick to the top (`height` alone) is drawn in the middle. It

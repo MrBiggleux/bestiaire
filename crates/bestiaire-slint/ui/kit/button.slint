@@ -104,6 +104,8 @@ export component Button inherits Rectangle {
 
 // Un petit bouton carré avec une icône seule (en-tête de dialogue : agrandir, fermer).
 export component IconButton inherits Rectangle {
+    // Une icône du kit, ou un caractère. Préférer l'icône : beaucoup de symboles (✕, □, ❚)
+    // manquent dans les polices de Windows et s'affichent comme un carré, ou pas du tout.
     in property <image> icon;
     in property <string> glyph;
     callback clicked();
@@ -111,7 +113,15 @@ export component IconButton inherits Rectangle {
     height: 28px;
     border-radius: 7px;
     background: ta.has-hover ? Theme.surface-hover : transparent;
-    Text {
+    if root.icon.width > 0: Icon {
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        width: 16px;
+        height: 16px;
+        source: root.icon;
+        tint: ta.has-hover ? Theme.text : Theme.text-2;
+    }
+    if root.glyph != "": Text {
         text: root.glyph;
         color: ta.has-hover ? Theme.text : Theme.text-2;
         font-size: 14px;
