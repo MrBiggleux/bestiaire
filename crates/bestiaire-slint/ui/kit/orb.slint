@@ -6,13 +6,15 @@
 // inscrit (à 70,7 % du chemin vers les coins) dessine tout de même un disque net :
 // les coins du carré sont simplement transparents.
 import { Theme } from "../theme.slint";
+import { Icons } from "../icons.slint";
+import { Icon } from "icon.slint";
 
 export component StatusOrb inherits Rectangle {
     in property <color> tone;
     // 0–1, l'horloge lente partagée (ondes, respiration) ; figée à l'arrêt.
     in property <float> pulse;
     in property <length> core: 44px;
-    // Un signe au centre (✓, !, ✕), ou rien.
+    // Un signe au centre, ou rien. ✓ et ✕ sont dessinés en icônes : des polices ne les ont pas.
     in property <string> glyph;
     in property <bool> ripples: true;
     width: 72px;
@@ -72,7 +74,15 @@ export component StatusOrb inherits Rectangle {
         y: (parent.height - root.size) / 2 + root.size * 0.0;
         background: @radial-gradient(circle, #ffffff73 0%, #ffffff33 35%, #ffffff00 70.7%);
     }
-    if root.glyph != "": Text {
+    if root.glyph == "✓" || root.glyph == "✕": Icon {
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        width: root.core * 0.56;
+        height: self.width;
+        source: root.glyph == "✓" ? Icons.check : Icons.close;
+        tint: #1a1205;
+    }
+    if root.glyph != "" && root.glyph != "✓" && root.glyph != "✕": Text {
         text: root.glyph;
         color: #1a1205;
         font-size: root.core * 0.42;

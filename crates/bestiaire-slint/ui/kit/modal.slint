@@ -4,6 +4,7 @@
 // Astuce Slint : `changed open` s'exécute quand la propriété change ; le dialogue
 // prend ainsi le focus clavier dès qu'il apparaît (Échap l'atteint alors).
 import { Theme } from "../theme.slint";
+import { Icons } from "../icons.slint";
 import { Icon } from "icon.slint";
 import { IconButton } from "button.slint";
 
@@ -123,8 +124,8 @@ export component Dialog inherits Rectangle {
                         spacing: 10px;
                         Icon { y: (parent.height - self.height) / 2; source: root.icon; tint: Theme.accent; }
                         Text { text: root.title; color: Theme.text; font-size: 15px; font-weight: 600; vertical-alignment: center; horizontal-stretch: 1; }
-                        IconButton { y: (parent.height - self.height) / 2; glyph: root.maximized ? "❐" : "□"; clicked => { root.maximized = !root.maximized; } }
-                        IconButton { y: (parent.height - self.height) / 2; glyph: "✕"; clicked => { root.close(); } }
+                        IconButton { y: (parent.height - self.height) / 2; icon: root.maximized ? Icons.restore : Icons.maximize; clicked => { root.maximized = !root.maximized; } }
+                        IconButton { y: (parent.height - self.height) / 2; icon: Icons.close; clicked => { root.close(); } }
                     }
                     Rectangle { y: parent.height - 1px; height: 1px; background: Theme.border; }
                 }

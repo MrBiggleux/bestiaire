@@ -98,12 +98,15 @@ export component Select inherits Rectangle {
                         padding-left: 6px;
                         padding-right: 10px;
                         spacing: 8px;
-                        Text {
+                        Rectangle {
                             width: 14px;
-                            text: i == root.current ? "✓" : "";
-                            color: Theme.accent;
-                            horizontal-alignment: center;
-                            vertical-alignment: center;
+                            if i == root.current: Icon {
+                                y: (parent.height - self.height) / 2;
+                                width: 14px;
+                                height: 14px;
+                                source: Icons.check;
+                                tint: Theme.accent;
+                            }
                         }
                         Text {
                             text: item;

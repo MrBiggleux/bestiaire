@@ -13,7 +13,16 @@ export component StatusChip inherits Rectangle {
         x: 8px;
         width: self.preferred-width;
         spacing: 5px;
-        Text { text: "●"; color: root.tone; font-size: 9px; vertical-alignment: center; }
+        Rectangle {
+            width: 7px;
+            Rectangle {
+                y: (parent.height - self.height) / 2;
+                width: 7px;
+                height: 7px;
+                border-radius: 3.5px;
+                background: root.tone;
+            }
+        }
         Text {
             text: root.text;
             color: Theme.text;

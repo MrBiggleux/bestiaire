@@ -15,7 +15,8 @@ import { CornerMask } from "shape.slint";
 // physiques (16 000 px sur un écran Retina, moins de 11 000 à 300 %) fait paniquer Slint
 // (« Overflow » dans draw_rounded_rectangle_line) dès qu'il est en partie visible : une
 // longue liste dans une carte suffit. Ici, seules deux petites bandes sont arrondies,
-// le milieu est un rectangle droit.
+// le milieu est fait de rectangles droits, par morceaux de 8 000 px (24 000 pixels
+// physiques à 300 % : toujours sous la limite des entiers 16 bits du rendu).
 export component Panel inherits Rectangle {
     in property <length> radius: Theme.radius;
     in property <brush> surface: Theme.surface;
@@ -38,9 +39,10 @@ export component Panel inherits Rectangle {
             border-color: root.stroke;
         }
     }
-    if root.height > root.cap * 2: Rectangle {
-        y: root.cap;
-        height: root.height - root.cap * 2;
+    property <length> middle: max(0px, root.height - root.cap * 2);
+    for i in Math.ceil(root.middle / 8000px): Rectangle {
+        y: root.cap + i * 8000px;
+        height: min(8000px, root.middle - i * 8000px);
         background: root.surface;
         Rectangle { x: 0; width: root.stroke-width; background: root.stroke; }
         Rectangle { x: parent.width - root.stroke-width; width: root.stroke-width; background: root.stroke; }
@@ -75,9 +77,10 @@ export component Card inherits Rectangle {
     // Lu par les morceaux du fond : une carte peut changer sa bordure (`border-color: …`).
     border-color: Theme.border;
     border-width: 0;
-    // Pour l'ombre du rendu OpenGL, qui suit cet arrondi ; le rendu logiciel ne dessine
-    // pas d'ombre, et rien n'est dessiné ici (fond transparent, bordure nulle).
-    border-radius: Theme.radius;
+    // Pour l'ombre du rendu OpenGL, qui suit cet arrondi. Le rendu logiciel parcourt ce
+    // rectangle même transparent et sans bordure : pas d'arrondi au-delà de 8 000 px, sinon
+    // il panique (voir Panel).
+    border-radius: root.height > 8000px ? 0 : Theme.radius;
     drop-shadow-blur: Theme.shadow-blur;
     drop-shadow-offset-y: Theme.shadow-y;
     drop-shadow-color: Theme.shadow;

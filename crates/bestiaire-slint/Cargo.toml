@@ -18,3 +18,7 @@ slint-interpreter = { version = "1.18", default-features = false, features = [
   "backend-winit",
   "renderer-software",
 ] }
+# Fenêtre en mémoire du rendu logiciel (tests/grandes_cartes.rs), sans écran. Paquets internes de
+# Slint : même version exacte que l'interpréteur, à monter avec lui.
+i-slint-core = "=1.18.1"
+i-slint-renderer-software = "=1.18.1"

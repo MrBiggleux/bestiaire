@@ -1,6 +1,7 @@
 // Messages dans une page : un bandeau teinté avec un titre, une ligne de texte et
 // de la place pour des boutons (`@children`), et un avis sur une ligne.
 import { Theme } from "../theme.slint";
+import { Icons } from "../icons.slint";
 import { Icon } from "icon.slint";
 
 export component Banner inherits Rectangle {
@@ -52,11 +53,15 @@ export component Notice inherits Rectangle {
         padding-right: 10px;
         spacing: 10px;
         Text { text: root.text; color: root.error ? Theme.text : Theme.text-2; font-size: 12.5px; wrap: word-wrap; horizontal-stretch: 1; }
-        if root.dismissable: Text {
-            text: "✕";
-            color: dt.has-hover ? Theme.text : Theme.text-3;
-            font-size: 12px;
-            vertical-alignment: center;
+        if root.dismissable: Rectangle {
+            width: 14px;
+            Icon {
+                y: (parent.height - self.height) / 2;
+                width: 14px;
+                height: 14px;
+                source: Icons.close;
+                tint: dt.has-hover ? Theme.text : Theme.text-3;
+            }
             dt := TouchArea { mouse-cursor: pointer; clicked => { root.dismiss(); } }
         }
     }
