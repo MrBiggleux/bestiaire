@@ -146,19 +146,52 @@ export function decrireFichiers(chemins) {
   return resultat;
 }
 
+/** Noyau (`1.0.0`) et préversion (`rc-1`, `beta.2`) d'une version ; les métadonnées `+…` ne comptent pas. */
+function decouperVersion(version) {
+  const sansMeta = version.split('+', 1)[0];
+  // Au premier tiret seulement : une préversion peut en contenir (`1.0.0-rc-1`).
+  const tiret = sansMeta.indexOf('-');
+  return tiret === -1
+    ? { noyau: sansMeta, pre: null }
+    : { noyau: sansMeta.slice(0, tiret), pre: sansMeta.slice(tiret + 1) };
+}
+
+/**
+ * Compare deux préversions selon semver (§ 11) : identifiants séparés par des points, comparés
+ * un à un ; deux nombres par leur valeur (`beta.2` < `beta.10`), un nombre avant un texte, deux
+ * textes dans l'ordre ASCII (`rc-1` < `rc-2`) ; à préfixe égal, la plus courte passe avant.
+ */
+function comparerPreversions(a, b) {
+  const ia = a.split('.');
+  const ib = b.split('.');
+  for (let i = 0; i < Math.min(ia.length, ib.length); i++) {
+    if (ia[i] === ib[i]) continue;
+    const na = /^\d+$/.test(ia[i]);
+    const nb = /^\d+$/.test(ib[i]);
+    if (na && nb) {
+      const ecart = Number(ia[i]) - Number(ib[i]);
+      if (ecart !== 0) return ecart;
+      continue; // `01` et `1` : même valeur
+    }
+    if (na !== nb) return na ? -1 : 1;
+    return ia[i] < ib[i] ? -1 : 1;
+  }
+  return ia.length - ib.length;
+}
+
 /** Compare deux versions semver (`0.10.0` > `0.9.2`, `1.0.0` > `1.0.0-beta.2`). */
 export function comparerVersions(a, b) {
-  const [noyauA, preA] = a.split('-', 2);
-  const [noyauB, preB] = b.split('-', 2);
-  const na = noyauA.split('.').map(Number);
-  const nb = noyauB.split('.').map(Number);
+  const va = decouperVersion(a);
+  const vb = decouperVersion(b);
+  const na = va.noyau.split('.').map(Number);
+  const nb = vb.noyau.split('.').map(Number);
   for (let i = 0; i < 3; i++) {
     if (na[i] !== nb[i]) return na[i] - nb[i];
   }
-  if (preA === preB) return 0;
-  if (preA === undefined) return 1; // une version finale passe devant ses préversions
-  if (preB === undefined) return -1;
-  return preA.localeCompare(preB, 'en', { numeric: true });
+  if (va.pre === vb.pre) return 0;
+  if (va.pre === null) return 1; // une version finale passe devant ses préversions
+  if (vb.pre === null) return -1;
+  return comparerPreversions(va.pre, vb.pre);
 }
 
 /** Ordre d'affichage : système, puis format préféré (installateur avant archive…). */
