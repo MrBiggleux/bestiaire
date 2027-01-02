@@ -531,7 +531,8 @@ on_text)` → `AiText`; `check_key` (Claude, OpenAI, Gemini: model list, one pag
     (`fr` → `French`), `system_prompt(intro, rules)`, `tagged`, `bounded`, `tail`,
     `bounded_lines`, `os_name`, `MASK_RULE`.
   - Masking: `redact` (same patterns as Loginu's `redact.ts`: `key=value`, compound key names
-    such as `dbPassword`, JSON, `Bearer`, JWT, whole `Authorization` / `Cookie` header values,
+    such as `dbPassword` (but not `cancellationToken`, paging cursors such as `nextPageToken`,
+    nor the values `true`, `false`, `null`, `default`…), JSON, `Bearer`, JWT, whole `Authorization` / `Cookie` header values,
     credentials in an address, prefixes `sk-`, `ghp_`, `AKIA`, `AIza`…, Slack and Discord
     webhooks, PEM and PGP private keys, even truncated, e-mails), `Redactor`
     (values known to the application, at least 3 characters, longest first, then `redact`),

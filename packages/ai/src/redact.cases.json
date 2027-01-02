@@ -243,5 +243,20 @@
     "name": "adresses e-mail entourées de ponctuation",
     "input": "<jane.doe@example.com>, -bob+tag@mail.example.org.",
     "expected": "<••••••@example.com>, ••••••@mail.example.org."
+  },
+  {
+    "name": "jeton d'annulation et curseur de page : pas des secrets",
+    "input": "Task RunAsync(CancellationToken cancellationToken = default);\nawait f(cancellationToken: ct);\n\"nextPageToken\": \"CAESBQ\", continuation_token=abc123; page-token: xyz",
+    "expected": "Task RunAsync(CancellationToken cancellationToken = default);\nawait f(cancellationToken: ct);\n\"nextPageToken\": \"CAESBQ\", continuation_token=abc123; page-token: xyz"
+  },
+  {
+    "name": "booléens et valeurs vides jamais masqués",
+    "input": "withCredentials: true, \"useToken\": \"false\", password=null; secret = undefined",
+    "expected": "withCredentials: true, \"useToken\": \"false\", password=null; secret = undefined"
+  },
+  {
+    "name": "nom composé qui reste un secret",
+    "input": "accessToken = abc123def; githubToken: ghx, \"pageApiToken\": \"zzz\", dbPassword=true1",
+    "expected": "accessToken = ••••••; githubToken: ••••••, \"pageApiToken\": \"••••••\", dbPassword=••••••"
   }
 ]

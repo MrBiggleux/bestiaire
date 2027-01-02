@@ -25,10 +25,47 @@ const WHOLE_KEYS = '(?:pass|sas|sig|_auth)';
 /** Nom d'un champ secret écrit `clé=valeur` : nom composé, ou mot entier (après `_` compris). */
 const PAIR_KEY = `(?:${SECRET_KEYS}|(?:\\b|_)${WHOLE_KEYS})\\b`;
 
+/**
+ * Mots qui, devant `token`, désignent autre chose qu'un secret : jeton d'annulation d'une tâche
+ * (`cancellationToken` de .NET), curseur de pagination (`nextPageToken`, `continuationToken`).
+ */
+const HARMLESS_BEFORE_TOKEN = ['cancellation', 'continuation', 'page'];
+
+/** Caractères relus devant une correspondance pour retrouver le début du nom du champ. */
+const LOOK_BACK = 64;
+
+/** Valeurs qui ne sont jamais un secret (`withCredentials: true`, `cancellationToken = default`). */
+const HARMLESS_VALUES = ['true', 'false', 'null', 'none', 'nil', 'undefined', 'default'];
+
+/**
+ * Le champ trouvé n'est-il qu'un homonyme sans secret ? `before` : le texte qui précède, `key` : le
+ * début de la correspondance (fin du nom, séparateur), `value` : sa valeur. Sans cela, le code
+ * envoyé à un modèle perdait ses `cancellationToken` et ses booléens.
+ */
+function harmless(before: string, key: string, value: string): boolean {
+  const bare = value
+    .trim()
+    .replace(/^["']+|["';]+$/g, '')
+    .toLowerCase();
+  if (HARMLESS_VALUES.includes(bare)) return true;
+  const start = /[A-Za-z0-9_-]*$/.exec(before)?.[0] ?? '';
+  const end = /^["']?([A-Za-z0-9_.:-]*)/.exec(key)?.[1] ?? '';
+  const name = (start + end).toLowerCase().replace(/[^a-z0-9]/g, '');
+  if (!name.endsWith('token')) return false;
+  const prefix = name.slice(0, -'token'.length);
+  return HARMLESS_BEFORE_TOKEN.some((word) => prefix.endsWith(word));
+}
+
 /** Schéma d'authentification dont le jeton est déjà masqué (`Bearer ••••••`). */
 const MASKED_SCHEME = new RegExp(`^(?:Bearer|Basic|Digest|Negotiate) ${MASK}`, 'i');
 
-const RULES: [RegExp, string | ((...groups: string[]) => string)][] = [
+/**
+ * Remplacement calculé : la correspondance, ses deux groupes (début et valeur), puis sa position
+ * et le texte entier. Les motifs qui en ont un ont tous exactement deux groupes.
+ */
+type Replacer = (match: string, key: string, value: string, offset: number, text: string) => string;
+
+const RULES: [RegExp, string | Replacer][] = [
   // Clés privées PEM ou PGP, en entier ; sans ligne de fin (texte tronqué), jusqu'au bout du texte.
   [
     /-----BEGIN [A-Z ]*PRIVATE KEY(?: BLOCK)?-----[\s\S]*?(?:-----END [A-Z ]*PRIVATE KEY(?: BLOCK)?-----|$)/g,
@@ -64,20 +101,27 @@ const RULES: [RegExp, string | ((...groups: string[]) => string)][] = [
   // JSON et YAML : `"password": "…"`, `password: …`.
   [
     new RegExp(
-      `("(?:[A-Za-z0-9_.:-]*${SECRET_KEYS}|${WHOLE_KEYS})"\\s*:\\s*)"(?:[^"\\\\]|\\\\.)*"`,
+      `("(?:[A-Za-z0-9_.:-]*${SECRET_KEYS}|${WHOLE_KEYS})"\\s*:\\s*)("(?:[^"\\\\]|\\\\.)*")`,
       'gi',
     ),
-    (_match, key: string) => `${key}"${MASK}"`,
+    (match, key: string, value: string) => (harmless('', key, value) ? match : `${key}"${MASK}"`),
   ],
   // Chaîne de connexion `clé=valeur;` : la valeur peut contenir des espaces, jusqu'au `;`.
-  [new RegExp(`(${PAIR_KEY}[ \\t]*=[ \\t]*)[^\\s;"'=][^;\\r\\n"'=]*;`, 'gi'), `$1${MASK};`],
+  [
+    new RegExp(`(${PAIR_KEY}[ \\t]*=[ \\t]*)([^\\s;"'=][^;\\r\\n"'=]*);`, 'gi'),
+    (match, key: string, value: string, offset: number, text: string) =>
+      harmless(text.slice(Math.max(0, offset - LOOK_BACK), offset), key, value)
+        ? match
+        : `${key}${MASK};`,
+  ],
   // `clé=valeur` (chaînes de connexion, paramètres d'URL, en-têtes, logfmt).
   [
     new RegExp(`(${PAIR_KEY}["']?\\s*[=:]\\s*)("[^"]*"|'[^']*'|[^\\s;,&"'}\\])]+)`, 'gi'),
-    (_match, key: string, value: string) =>
-      // Déjà masquée (JSON ci-dessus, jeton `Bearer`) : gardée telle quelle.
+    (_match, key: string, value: string, offset: number, text: string) =>
+      // Déjà masquée (JSON ci-dessus, jeton `Bearer`), ou homonyme sans secret : gardée.
       value.replace(/^["']+|["']+$/g, '') === MASK ||
-      /^(Bearer|Basic|Digest|Negotiate)$/i.test(value)
+      /^(Bearer|Basic|Digest|Negotiate)$/i.test(value) ||
+      harmless(text.slice(Math.max(0, offset - LOOK_BACK), offset), key, value)
         ? `${key}${value}`
         : `${key}${MASK}`,
   ],
@@ -104,8 +148,12 @@ const RULES: [RegExp, string | ((...groups: string[]) => string)][] = [
 /** Texte sans ses secrets reconnaissables (voir l'en-tête du module). */
 export function redact(text: string): string {
   let out = text;
+  // Deux appels distincts : `replace` n'a pas de signature commune au texte et à la fonction.
   for (const [pattern, replacement] of RULES)
-    out = out.replace(pattern, replacement as (substring: string, ...args: string[]) => string);
+    out =
+      typeof replacement === 'string'
+        ? out.replace(pattern, replacement)
+        : out.replace(pattern, replacement);
   return out;
 }
 

@@ -33,6 +33,45 @@ const WHOLE_KEYS: &str = "(?:pass|sas|sig|_auth)";
 /// Limite de mot ASCII, comme `\b` en JavaScript.
 const B: &str = r"(?-u:\b)";
 
+/// Mots qui, devant `token`, désignent autre chose qu'un secret : jeton d'annulation d'une
+/// tâche (`cancellationToken` de .NET), curseur de pagination (`nextPageToken`,
+/// `continuationToken`).
+const HARMLESS_BEFORE_TOKEN: [&str; 3] = ["cancellation", "continuation", "page"];
+
+/// Caractères relus devant une correspondance pour retrouver le début du nom du champ.
+const LOOK_BACK: usize = 64;
+
+/// Valeurs qui ne sont jamais un secret (`withCredentials: true`, `cancellationToken = default`).
+const HARMLESS_VALUES: [&str; 7] = ["true", "false", "null", "none", "nil", "undefined", "default"];
+
+/// Le champ trouvé n'est-il qu'un homonyme sans secret ? `before` : le texte qui précède, `key` :
+/// le début de la correspondance (fin du nom, séparateur), `value` : sa valeur. Sans cela, le
+/// code envoyé à un modèle perdait ses `cancellationToken` et ses booléens.
+fn harmless(before: &str, key: &str, value: &str) -> bool {
+    let bare = value
+        .trim()
+        .trim_start_matches(['"', '\''])
+        .trim_end_matches(['"', '\'', ';'])
+        .to_lowercase();
+    if HARMLESS_VALUES.contains(&bare.as_str()) {
+        return true;
+    }
+    let word = |c: char| c.is_ascii_alphanumeric() || c == '_' || c == '-';
+    let start = before.len() - before.chars().rev().take_while(|c| word(*c)).count();
+    let end = key.trim_start_matches(['"', '\'']);
+    let end = &end[..end
+        .find(|c: char| !(word(c) || c == '.' || c == ':'))
+        .unwrap_or(end.len())];
+    let name: String = before[start..]
+        .chars()
+        .chain(end.chars())
+        .filter(char::is_ascii_alphanumeric)
+        .collect::<String>()
+        .to_lowercase();
+    name.strip_suffix("token")
+        .is_some_and(|prefix| HARMLESS_BEFORE_TOKEN.iter().any(|word| prefix.ends_with(word)))
+}
+
 struct Rules {
     pem: Regex,
     scheme: Regex,
@@ -73,9 +112,9 @@ static RULES: LazyLock<Rules> = LazyLock::new(|| {
             r#"(?i)({B}(?:key|name)\s*=\s*["'][^"'<>]*(?:{SECRET_KEYS}|{WHOLE_KEYS})["']\s+value\s*=\s*)("[^"]*"|'[^']*')"#
         )),
         json: re(&format!(
-            r#"(?i)("(?:[A-Za-z0-9_.:-]*{SECRET_KEYS}|{WHOLE_KEYS})"\s*:\s*)"(?:[^"\\]|\\.)*""#
+            r#"(?i)("(?:[A-Za-z0-9_.:-]*{SECRET_KEYS}|{WHOLE_KEYS})"\s*:\s*)("(?:[^"\\]|\\.)*")"#
         )),
-        connection: re(&format!(r#"(?i)({pair_key}[ \t]*=[ \t]*)[^\s;"'=][^;\r\n"'=]*;"#)),
+        connection: re(&format!(r#"(?i)({pair_key}[ \t]*=[ \t]*)([^\s;"'=][^;\r\n"'=]*);"#)),
         pair: re(&format!(
             r#"(?i)({pair_key}["']?\s*[=:]\s*)("[^"]*"|'[^']*'|[^\s;,&"'}}\])]+)"#
         )),
@@ -120,14 +159,41 @@ pub fn redact(text: &str) -> String {
     });
     // XML des fichiers .NET : `<add key="ClearTextPassword" value="…" />`.
     let out = r.xml.replace_all(&out, |c: &Captures| format!("{}\"{MASK}\"", &c[1]));
-    let out = r.json.replace_all(&out, |c: &Captures| format!("{}\"{MASK}\"", &c[1]));
+    let out = r.json.replace_all(&out, |c: &Captures| {
+        if harmless("", &c[1], &c[2]) {
+            c[0].to_string()
+        } else {
+            format!("{}\"{MASK}\"", &c[1])
+        }
+    });
+    // Texte qui précède une correspondance (début du nom du champ), pour `harmless`.
+    let before = |text: &'_ str, c: &Captures| -> String {
+        let end = c.get(0).map_or(0, |m| m.start());
+        let mut start = end.saturating_sub(LOOK_BACK);
+        while !text.is_char_boundary(start) {
+            start += 1;
+        }
+        text[start..end].to_string()
+    };
     // Chaîne de connexion `clé=valeur;` : la valeur peut contenir des espaces, jusqu'au `;`.
-    let out = r.connection.replace_all(&out, format!("${{1}}{MASK};"));
-    let out = r.pair.replace_all(&out, |c: &Captures| {
+    let out = {
+        let text: &str = &out;
+        r.connection
+            .replace_all(text, |c: &Captures| {
+                if harmless(&before(text, c), &c[1], &c[2]) {
+                    c[0].to_string()
+                } else {
+                    format!("{}{MASK};", &c[1])
+                }
+            })
+            .into_owned()
+    };
+    let text: &str = &out;
+    let out = r.pair.replace_all(text, |c: &Captures| {
         let (key, value) = (&c[1], &c[2]);
         let bare = value.trim_matches(|ch| ch == '"' || ch == '\'');
-        // Déjà masquée (JSON ci-dessus, jeton `Bearer`) : gardée telle quelle.
-        if bare == MASK || r.bare_scheme.is_match(value) {
+        // Déjà masquée (JSON ci-dessus, jeton `Bearer`), ou homonyme sans secret : gardée.
+        if bare == MASK || r.bare_scheme.is_match(value) || harmless(&before(text, c), key, value) {
             format!("{key}{value}")
         } else {
             format!("{key}{MASK}")
