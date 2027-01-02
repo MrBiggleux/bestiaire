@@ -6,8 +6,15 @@
 //! **Sûreté** : rien n'écoute tant que l'application ne le demande ([`IngestConfig`] vide par
 //! défaut) ; [`IngestPorts`] n'ouvre que la boucle locale (`127.0.0.1`) sauf `network`. Tailles
 //! bornées : [`MAX_BODY`] par envoi HTTP, [`otlp::MAX_INFLATED`] décompressé, un datagramme UDP
-//! (64 Kio), [`syslog::MAX_MESSAGE`] par message TCP sans fin de ligne, et chaque flux en
-//! mémoire ([`crate::stream::set_max_bytes`]).
+//! (64 Kio), [`syslog::MAX_MESSAGE`] par message TCP sans fin de ligne, chaque flux en
+//! mémoire ([`crate::stream::set_max_bytes`]) et le nombre de flux
+//! ([`crate::stream::set_max_streams`] : au-delà, `429` en HTTP, envoi ignoré ailleurs), comme
+//! celui des connexions syslog TCP ([`syslog::MAX_CONNECTIONS`]).
+//!
+//! Une page web ne doit pas pouvoir écrire dans les flux du poste : toute requête HTTP qui
+//! porte un en-tête `Origin` est refusée (`403` ; un émetteur de logs n'en envoie pas, un
+//! navigateur en met un à chaque `POST`), et un port ouvert sur la boucle locale n'accepte
+//! que les requêtes adressées à elle (en-tête `Host`, contre le « DNS rebinding »).
 //!
 //! - **HTTP** : `POST /ingest` (ou `/ingest/{source}`) reçoit des évènements JSON : un objet,
 //!   un tableau, `{"events": [...]}` ou une ligne JSON par évènement (Serilog CLEF, pino…).
@@ -24,9 +31,10 @@
 use std::net::{IpAddr, Ipv4Addr, SocketAddr};
 
 use axum::body::Bytes;
-use axum::extract::{ConnectInfo, DefaultBodyLimit, Path, Query};
-use axum::http::{HeaderMap, StatusCode};
-use axum::response::IntoResponse;
+use axum::extract::{ConnectInfo, DefaultBodyLimit, Path, Query, Request};
+use axum::http::{HeaderMap, StatusCode, header};
+use axum::middleware::{self, Next};
+use axum::response::{IntoResponse, Response};
 use axum::routing::post;
 use axum::{Json, Router};
 use bestiaire_logparse::FormatKind;
@@ -287,7 +295,13 @@ async fn open(kind: Kind, addr: SocketAddr) -> Result<Part, Vec<OpenError>> {
                 .await
                 .map_err(|e| vec![open_error(kind, name, addr, &e)])?;
             let local = listener.local_addr().ok();
-            let app = router().into_make_service_with_connect_info::<SocketAddr>();
+            // Boucle locale : seules les requêtes qui lui sont adressées sont servies.
+            let app = if addr.ip().is_loopback() {
+                router().layer(middleware::from_fn(loopback_host_only))
+            } else {
+                router()
+            };
+            let app = app.into_make_service_with_connect_info::<SocketAddr>();
             let task = tokio::spawn(async move {
                 let _ = axum::serve(listener, app).await;
             });
@@ -334,7 +348,8 @@ pub async fn listen(config: &IngestConfig) -> Listener {
 }
 
 /// Routes HTTP d'ingestion, à fusionner dans un autre routeur (serveur Loginu). Le service
-/// doit fournir `ConnectInfo<SocketAddr>` (`into_make_service_with_connect_info`).
+/// doit fournir `ConnectInfo<SocketAddr>` (`into_make_service_with_connect_info`). Une requête
+/// qui porte un en-tête `Origin` (envoyée par une page web) est refusée par `403`.
 pub fn router() -> Router {
     Router::new()
         .route("/ingest", post(ingest))
@@ -343,6 +358,51 @@ pub fn router() -> Router {
         .route("/v1/traces", post(otlp::traces))
         .route("/v1/logs", post(otlp::logs))
         .layer(DefaultBodyLimit::max(MAX_BODY))
+        .layer(middleware::from_fn(no_web_page))
+}
+
+/// Refuse ce qu'envoie une page web : sans préparation (requête « simple », `no-cors`), un
+/// site quelconque pourrait sinon écrire dans les flux du poste. Un navigateur joint `Origin`
+/// à chaque `POST`, même de même origine ; un émetteur de logs n'en envoie pas.
+async fn no_web_page(request: Request, next: Next) -> Response {
+    if request.headers().contains_key(header::ORIGIN) {
+        return StatusCode::FORBIDDEN.into_response();
+    }
+    next.run(request).await
+}
+
+/// Port ouvert sur la boucle locale : l'en-tête `Host` doit la désigner. Un nom de domaine
+/// qu'un site fait pointer après coup vers `127.0.0.1` (« DNS rebinding ») est ainsi refusé.
+async fn loopback_host_only(request: Request, next: Next) -> Response {
+    let host = request.headers().get(header::HOST).and_then(|v| v.to_str().ok());
+    if !host.is_some_and(is_loopback_host) {
+        return StatusCode::FORBIDDEN.into_response();
+    }
+    next.run(request).await
+}
+
+/// Vrai si `host` (valeur de l'en-tête `Host`, port compris) désigne la boucle locale :
+/// `localhost`, un nom en `.localhost`, `127.0.0.0/8`, `[::1]`, ou le nom que les conteneurs
+/// du poste donnent à leur hôte (Docker Desktop, Podman), qu'aucun site ne peut porter.
+fn is_loopback_host(host: &str) -> bool {
+    let host = host.trim();
+    if let Some(rest) = host.strip_prefix('[') {
+        // `[::1]:5341`
+        return rest
+            .split_once(']')
+            .and_then(|(ip, _)| ip.parse::<std::net::Ipv6Addr>().ok())
+            .is_some_and(|ip| ip.is_loopback() || ip.to_ipv4_mapped().is_some_and(|v4| v4.is_loopback()));
+    }
+    let name = host.rsplit_once(':').map_or(host, |(name, _)| name);
+    let name = name.strip_suffix('.').unwrap_or(name).to_ascii_lowercase();
+    match name.parse::<Ipv4Addr>() {
+        Ok(ip) => ip.is_loopback(),
+        Err(_) => {
+            name == "localhost"
+                || name.ends_with(".localhost")
+                || matches!(name.as_str(), "host.docker.internal" | "host.containers.internal")
+        }
+    }
 }
 
 #[derive(Deserialize)]
@@ -409,7 +469,7 @@ fn accept(name: Option<String>, remote: IpAddr, body: &[u8]) -> (StatusCode, Jso
         .map(|n| sanitize_name(&n))
         .unwrap_or_else(|| sanitize_name(&format!("http-{remote}")));
     let (lines, events) = json_lines(body);
-    stream::append(
+    let stored = stream::append_bounded(
         &source,
         FormatKind::Json,
         "http",
@@ -417,12 +477,19 @@ fn accept(name: Option<String>, remote: IpAddr, body: &[u8]) -> (StatusCode, Jso
         &lines,
         events as u64,
     );
-    let status = if events == 0 {
+    (accepted_status(events, stored), Json(Accepted { events, source }))
+}
+
+/// Statut d'un envoi : `400` sans évènement, `429` si le flux n'a pas pu être créé (trop de
+/// flux, voir [`crate::stream::set_max_streams`]), `202` sinon.
+fn accepted_status(events: usize, stored: bool) -> StatusCode {
+    if events == 0 {
         StatusCode::BAD_REQUEST
+    } else if !stored {
+        StatusCode::TOO_MANY_REQUESTS
     } else {
         StatusCode::ACCEPTED
-    };
-    (status, Json(Accepted { events, source }))
+    }
 }
 
 /// Une ligne JSON par évènement, quel que soit l'envoi : objet, tableau, `{"events": […]}`,
@@ -478,7 +545,7 @@ async fn receive_udp(socket: UdpSocket) {
         if trimmed.starts_with('<') {
             let name = log4j_app(trimmed).unwrap_or_else(|| format!("udp-{}", remote.ip()));
             let events = trimmed.matches("<log4j:event").count().max(1);
-            stream::append(
+            stream::append_bounded(
                 &sanitize_name(&name),
                 FormatKind::Log4jXml,
                 "udp",
@@ -489,7 +556,7 @@ async fn receive_udp(socket: UdpSocket) {
         } else {
             let (lines, events) = json_lines(trimmed.as_bytes());
             let name = sanitize_name(&format!("udp-{}-json", remote.ip()));
-            stream::append(
+            stream::append_bounded(
                 &name,
                 FormatKind::Json,
                 "udp",
@@ -543,7 +610,7 @@ mod tests {
 
         let body = r#"{"@t":"2024-06-16T09:00:00Z","@m":"bonjour"}"#;
         let request = format!(
-            "POST /ingest?source=test-http HTTP/1.1\r\nHost: x\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+            "POST /ingest?source=test-http HTTP/1.1\r\nHost: localhost\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
             body.len()
         );
         let mut tcp = tokio::net::TcpStream::connect(status.http.unwrap()).await.unwrap();
@@ -580,8 +647,7 @@ mod tests {
     }
 
     async fn post_status(addr: SocketAddr) -> String {
-        let request =
-            "POST /ingest?source=test-restart HTTP/1.1\r\nHost: x\r\nContent-Length: 2\r\nConnection: close\r\n\r\n{}";
+        let request = "POST /ingest?source=test-restart HTTP/1.1\r\nHost: localhost\r\nContent-Length: 2\r\nConnection: close\r\n\r\n{}";
         let mut tcp = tokio::net::TcpStream::connect(addr).await.unwrap();
         tcp.write_all(request.as_bytes()).await.unwrap();
         let mut reply = String::new();
@@ -615,8 +681,7 @@ mod tests {
             assert!(status.error.is_none(), "{:?}", status.error);
             assert_eq!(status.udp, Some(udp));
         }
-        let request =
-            "POST /ingest?source=test-kept HTTP/1.1\r\nHost: x\r\nContent-Length: 2\r\nConnection: close\r\n\r\n{}";
+        let request = "POST /ingest?source=test-kept HTTP/1.1\r\nHost: localhost\r\nContent-Length: 2\r\nConnection: close\r\n\r\n{}";
         kept.write_all(request.as_bytes()).await.unwrap();
         let mut reply = String::new();
         kept.read_to_string(&mut reply).await.unwrap();
@@ -682,7 +747,7 @@ mod tests {
         .await;
         let body = r#"{"@m":"x"}"#;
         let request = format!(
-            "POST /api/events/raw HTTP/1.1\r\nHost: x\r\nx-log-source: test-entete\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+            "POST /api/events/raw HTTP/1.1\r\nHost: localhost\r\nx-log-source: test-entete\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
             body.len()
         );
         let mut tcp = tokio::net::TcpStream::connect(listener.status().http.unwrap())
@@ -694,6 +759,158 @@ mod tests {
         assert!(reply.starts_with("HTTP/1.1 201"), "{reply}");
         assert!(stream::list().iter().any(|s| s.name == "test-entete"));
         listener.shutdown().await;
+    }
+
+    /// Première ligne de la réponse à un `POST /ingest/{source}` muni des en-têtes donnés.
+    async fn post_with(addr: SocketAddr, source: &str, headers: &str) -> String {
+        let request =
+            format!("POST /ingest/{source} HTTP/1.1\r\n{headers}Content-Length: 2\r\nConnection: close\r\n\r\n{{}}");
+        let mut tcp = tokio::net::TcpStream::connect(addr).await.unwrap();
+        tcp.write_all(request.as_bytes()).await.unwrap();
+        let mut reply = String::new();
+        tcp.read_to_string(&mut reply).await.unwrap();
+        reply.lines().next().unwrap_or_default().to_owned()
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn refuses_web_pages_and_foreign_hosts() {
+        let listener = listen(&IngestConfig {
+            http: Some("127.0.0.1:0".parse().unwrap()),
+            ..Default::default()
+        })
+        .await;
+        let addr = listener.status().http.unwrap();
+        let port = addr.port();
+        let created = |name: &str| stream::list().iter().any(|s| s.name == name);
+
+        // Une page web (requête « simple », même sans lecture de la réponse) : refusée.
+        for origin in ["https://site.example", "null", &format!("http://localhost:{port}")] {
+            let headers = format!("Host: localhost:{port}\r\nOrigin: {origin}\r\nContent-Type: text/plain\r\n");
+            assert_eq!(
+                post_with(addr, "test-origine", &headers).await,
+                "HTTP/1.1 403 Forbidden",
+                "{origin}"
+            );
+        }
+        assert!(!created("test-origine"));
+
+        // Boucle locale : un nom qui ne la désigne pas (« DNS rebinding »), ou aucun, est refusé.
+        for host in [
+            format!("Host: site.example:{port}\r\n"),
+            "Host: 192.168.1.10\r\n".into(),
+            String::new(),
+        ] {
+            assert_eq!(
+                post_with(addr, "test-hote", &host).await,
+                "HTTP/1.1 403 Forbidden",
+                "{host}"
+            );
+        }
+        assert!(!created("test-hote"));
+
+        // Un émetteur de logs du poste : reçu.
+        for host in [
+            format!("localhost:{port}"),
+            format!("127.0.0.1:{port}"),
+            format!("[::1]:{port}"),
+        ] {
+            let headers = format!("Host: {host}\r\n");
+            assert_eq!(
+                post_with(addr, "test-local", &headers).await,
+                "HTTP/1.1 202 Accepted",
+                "{host}"
+            );
+        }
+        assert!(created("test-local"));
+        listener.shutdown().await;
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn network_listener_accepts_any_host_but_no_web_page() {
+        // Toutes les interfaces (`network`) : d'autres machines l'appellent par son nom.
+        let listener = listen(&IngestConfig {
+            http: Some("0.0.0.0:0".parse().unwrap()),
+            ..Default::default()
+        })
+        .await;
+        let addr = SocketAddr::from((Ipv4Addr::LOCALHOST, listener.status().http.unwrap().port()));
+        let host = "Host: logs.exemple.fr:5341\r\n";
+        assert_eq!(post_with(addr, "test-reseau", host).await, "HTTP/1.1 202 Accepted");
+        let page = format!("{host}Origin: https://site.example\r\n");
+        assert_eq!(post_with(addr, "test-reseau", &page).await, "HTTP/1.1 403 Forbidden");
+        listener.shutdown().await;
+    }
+
+    #[test]
+    fn recognizes_loopback_hosts() {
+        for host in [
+            "localhost",
+            "LOCALHOST:5341",
+            "localhost.",
+            "api.localhost:5341",
+            "127.0.0.1",
+            "127.0.0.1:5341",
+            "127.8.9.10:80",
+            "[::1]",
+            "[::1]:5341",
+            "[::ffff:127.0.0.1]:5341",
+            "host.docker.internal:5341",
+            "host.containers.internal",
+        ] {
+            assert!(is_loopback_host(host), "{host}");
+        }
+        for host in [
+            "",
+            "site.example",
+            "site.example:5341",
+            "localhost.site.example",
+            "127.0.0.1.site.example",
+            "notlocalhost",
+            "0.0.0.0:5341",
+            "192.168.1.10",
+            "[::]",
+            "[2606:4700::1111]:5341",
+            "::1",
+        ] {
+            assert!(!is_loopback_host(host), "{host}");
+        }
+    }
+
+    #[test]
+    fn too_many_streams_is_a_429() {
+        assert_eq!(accepted_status(0, true), StatusCode::BAD_REQUEST);
+        assert_eq!(accepted_status(2, true), StatusCode::ACCEPTED);
+        assert_eq!(accepted_status(2, false), StatusCode::TOO_MANY_REQUESTS);
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn bounds_syslog_tcp_connections() {
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        let task = tokio::spawn(syslog::accept_tcp_within(listener, 1));
+        // Fermée par le serveur (lecture : fin de flux) ou toujours ouverte après 200 ms ?
+        async fn closed(tcp: &mut tokio::net::TcpStream) -> bool {
+            let mut byte = [0u8; 1];
+            let read = tokio::time::timeout(std::time::Duration::from_millis(200), tcp.read(&mut byte)).await;
+            matches!(read, Ok(Ok(0)) | Ok(Err(_)))
+        }
+        // Aucun message n'est envoyé : le flux `syslog-127.0.0.1` reste au test ci-dessus.
+        let mut first = tokio::net::TcpStream::connect(addr).await.unwrap();
+        assert!(!closed(&mut first).await);
+        let mut second = tokio::net::TcpStream::connect(addr).await.unwrap();
+        assert!(closed(&mut second).await, "connexion de trop gardée");
+        // La première fermée, sa place est rendue.
+        drop(first);
+        let mut kept = false;
+        for _ in 0..50 {
+            let mut next = tokio::net::TcpStream::connect(addr).await.unwrap();
+            if !closed(&mut next).await {
+                kept = true;
+                break;
+            }
+        }
+        assert!(kept, "place jamais rendue");
+        task.abort();
     }
 
     #[tokio::test(flavor = "multi_thread")]

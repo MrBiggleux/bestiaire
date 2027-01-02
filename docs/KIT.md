@@ -190,7 +190,13 @@ generation, position)`), each one bounded (`set_max_bytes`, 32 MiB by default: t
     default (empty `IngestConfig`); `IngestPorts { http, udp, syslog, otlp, network }` gives
     loopback addresses, all interfaces only with `network`; bounded submissions (`MAX_BODY`
     16 MiB, `otlp::MAX_INFLATED` 64 MiB decompressed, one datagram, `syslog::MAX_MESSAGE` 256 KiB
-    without a line ending). Opening failures as text (`IngestStatus.error`, Loginu's) and coded
+    without a line ending); bounded number of streams created by the network
+    (`stream::set_max_streams`, 64 by default: beyond it HTTP and OTLP answer `429`, UDP and
+    syslog drop the submission; `stream::append` for the application's own streams is not
+    bounded) and of syslog TCP connections (`syslog::MAX_CONNECTIONS`). A web page cannot write
+    to the streams: an HTTP request with an `Origin` header gets `403` (`router()` included),
+    and a port opened on the loopback only serves requests whose `Host` names it (`localhost`,
+    `127.0.0.1`, `[::1]`, `host.docker.internal`…; DNS rebinding). Opening failures as text (`IngestStatus.error`, Loginu's) and coded
     (`failures`: protocol, address, `inUse`, `denied`). Suggested ports: 5341 (Seq), 7071 (UDP),
     5514 (syslog, 514 requires privileges), 4318 (OTLP).
 

@@ -3,15 +3,21 @@
 //! l'envoient. Un flux par émetteur (`syslog-<ip>`), lu avec le format « Syslog ».
 
 use std::net::SocketAddr;
+use std::sync::Arc;
 
 use bestiaire_logparse::FormatKind;
 
 use crate::stream::{self, sanitize_name};
 use tokio::io::AsyncReadExt;
 use tokio::net::{TcpListener, TcpStream, UdpSocket};
+use tokio::sync::Semaphore;
 
 /// Taille au-delà de laquelle un message TCP sans fin de ligne est coupé.
 pub const MAX_MESSAGE: usize = 256 * 1024;
+
+/// Connexions TCP servies en même temps : au-delà, une nouvelle connexion est fermée aussitôt
+/// (chacune garde une tâche, un socket et un tampon).
+pub const MAX_CONNECTIONS: usize = 64;
 
 /// UDP (RFC 5426) : un message par datagramme. Certains émetteurs en regroupent
 /// plusieurs, un par ligne : une ligne qui ne commence pas par `<` prolonge la précédente.
@@ -35,11 +41,22 @@ pub(crate) async fn receive_udp(socket: UdpSocket) {
     }
 }
 
-/// TCP (RFC 6587) : une tâche par connexion.
+/// TCP (RFC 6587) : une tâche par connexion, [`MAX_CONNECTIONS`] au plus.
 pub(crate) async fn accept_tcp(listener: TcpListener) {
+    accept_tcp_within(listener, MAX_CONNECTIONS).await;
+}
+
+pub(crate) async fn accept_tcp_within(listener: TcpListener, connections: usize) {
+    let slots = Arc::new(Semaphore::new(connections));
     loop {
         if let Ok((socket, remote)) = listener.accept().await {
-            tokio::spawn(read_tcp(socket, remote));
+            // Plus de place : `socket` est lâché ici, la connexion est fermée.
+            if let Ok(slot) = slots.clone().try_acquire_owned() {
+                tokio::spawn(async move {
+                    read_tcp(socket, remote).await;
+                    drop(slot);
+                });
+            }
         }
     }
 }
@@ -124,7 +141,7 @@ fn append(messages: &[Vec<u8>], remote: SocketAddr, protocol: &str) {
         events += 1;
     }
     if events > 0 {
-        stream::append(
+        stream::append_bounded(
             &sanitize_name(&format!("syslog-{}", remote.ip())),
             FormatKind::Syslog5424,
             protocol,

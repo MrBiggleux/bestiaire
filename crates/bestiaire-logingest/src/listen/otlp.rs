@@ -249,7 +249,10 @@ fn receive(
     let Some(events) = decode(body, json) else {
         return StatusCode::BAD_REQUEST.into_response();
     };
-    append(events, remote);
+    if !append(events, remote) {
+        // Statut qu'un exportateur OTLP reprend plus tard.
+        return StatusCode::TOO_MANY_REQUESTS.into_response();
+    }
     if json {
         ([(header::CONTENT_TYPE, "application/json")], "{}").into_response()
     } else {
@@ -262,9 +265,11 @@ fn receive(
 type Order = (u64, Reverse<u64>);
 
 /// Une ligne JSON par évènement, dans le flux de son service, par ordre de début : un span
-/// est exporté à sa fin, donc après ses enfants.
-fn append(mut events: Vec<(String, Order, Value)>, remote: SocketAddr) {
+/// est exporté à sa fin, donc après ses enfants. Rend `false` si rien n'a pu être gardé (trop
+/// de flux, voir [`crate::stream::set_max_streams`]).
+fn append(mut events: Vec<(String, Order, Value)>, remote: SocketAddr) -> bool {
     events.sort_by(|a, b| a.0.cmp(&b.0).then(a.1.cmp(&b.1)));
+    let mut stored = events.is_empty();
     for group in events.chunk_by(|a, b| a.0 == b.0) {
         let mut lines = Vec::new();
         for (_, _, event) in group {
@@ -272,7 +277,7 @@ fn append(mut events: Vec<(String, Order, Value)>, remote: SocketAddr) {
                 lines.push(b'\n');
             }
         }
-        stream::append(
+        stored |= stream::append_bounded(
             &sanitize_name(&format!("otel-{}", group[0].0)),
             FormatKind::Json,
             "otlp",
@@ -281,6 +286,7 @@ fn append(mut events: Vec<(String, Order, Value)>, remote: SocketAddr) {
             group.len() as u64,
         );
     }
+    stored
 }
 
 // --- Conversion en lignes JSON ------------------------------------------------------
@@ -1038,7 +1044,7 @@ mod tests {
         gzip.write_all(&traces("otlp-test-http").encode_to_vec()).unwrap();
         let body = gzip.finish().unwrap();
         let mut request = format!(
-            "POST /v1/traces HTTP/1.1\r\nHost: x\r\nContent-Type: application/x-protobuf\r\n\
+            "POST /v1/traces HTTP/1.1\r\nHost: 127.0.0.1:4318\r\nContent-Type: application/x-protobuf\r\n\
              Content-Encoding: gzip\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
             body.len()
         )
@@ -1057,7 +1063,7 @@ mod tests {
         assert_eq!(info.protocol, "otlp");
 
         // Corps illisible : refusé.
-        let request = "POST /v1/logs HTTP/1.1\r\nHost: x\r\nContent-Type: application/json\r\n\
+        let request = "POST /v1/logs HTTP/1.1\r\nHost: 127.0.0.1:4318\r\nContent-Type: application/json\r\n\
              Content-Length: 3\r\nConnection: close\r\n\r\n{x}";
         let mut tcp = tokio::net::TcpStream::connect(addr).await.unwrap();
         tcp.write_all(request.as_bytes()).await.unwrap();

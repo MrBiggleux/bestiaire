@@ -6,7 +6,9 @@
 //! de l'application y lisent. Chaque flux est borné : au-delà de la taille maximale, sa
 //! première moitié est oubliée (à une frontière d'évènement) et les sources qui le lisent
 //! repartent de zéro, comme après la rotation d'un fichier. [`revision`] change à chaque envoi :
-//! une vue qui suit des flux n'a rien à relire tant qu'elle ne bouge pas.
+//! une vue qui suit des flux n'a rien à relire tant qu'elle ne bouge pas. Le nombre de flux
+//! créés par le réseau est borné lui aussi ([`append_bounded`], [`set_max_streams`]) : le nom
+//! d'un flux vient de l'émetteur, qui en créerait sinon autant qu'il veut.
 
 use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
@@ -22,6 +24,9 @@ pub const STREAM_SCHEME: &str = "stream://";
 
 /// Taille maximale d'un flux par défaut (octets).
 pub const DEFAULT_MAX_BYTES: usize = 32 * 1024 * 1024;
+
+/// Nombre maximal de flux par défaut, au-delà duquel le réseau n'en crée plus.
+pub const DEFAULT_MAX_STREAMS: usize = 64;
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -52,6 +57,7 @@ struct Stream {
 
 static STREAMS: LazyLock<Mutex<BTreeMap<String, Stream>>> = LazyLock::new(Mutex::default);
 static MAX_BYTES: AtomicUsize = AtomicUsize::new(DEFAULT_MAX_BYTES);
+static MAX_STREAMS: AtomicUsize = AtomicUsize::new(DEFAULT_MAX_STREAMS);
 static REVISION: AtomicU64 = AtomicU64::new(0);
 
 fn streams() -> MutexGuard<'static, BTreeMap<String, Stream>> {
@@ -73,6 +79,16 @@ pub fn set_max_bytes(bytes: usize) {
     MAX_BYTES.store(bytes.max(64 * 1024), Ordering::Relaxed);
 }
 
+/// Nombre maximal de flux que le réseau peut créer (au moins 1) ; [`remove`] libère une place.
+pub fn set_max_streams(streams: usize) {
+    MAX_STREAMS.store(streams.max(1), Ordering::Relaxed);
+}
+
+/// Nombre maximal de flux en vigueur ([`set_max_streams`]).
+pub fn max_streams() -> usize {
+    MAX_STREAMS.load(Ordering::Relaxed)
+}
+
 /// Nom de flux utilisable dans un chemin : lettres, chiffres, `-`, `_` et `.`.
 pub fn sanitize_name(name: &str) -> String {
     let clean: String = name
@@ -92,13 +108,37 @@ pub fn sanitize_name(name: &str) -> String {
 }
 
 /// Ajoute des évènements à un flux (créé au premier envoi). `data` contient des
-/// évènements complets dans le format du flux.
+/// évènements complets dans le format du flux. Pour les flux de l'application elle-même : ce
+/// qui vient du réseau passe par [`append_bounded`].
 pub fn append(name: &str, format: FormatKind, protocol: &str, remote: &str, data: &[u8], events: u64) {
+    append_within(None, name, format, protocol, remote, data, events);
+}
+
+/// Comme [`append`], pour ce qui vient du réseau : un flux qui existe reçoit toujours, mais
+/// aucun n'est créé au-delà de [`max_streams`]. Rend `false` si l'envoi est refusé pour cette
+/// raison (rien n'est gardé).
+pub fn append_bounded(name: &str, format: FormatKind, protocol: &str, remote: &str, data: &[u8], events: u64) -> bool {
+    append_within(Some(max_streams()), name, format, protocol, remote, data, events)
+}
+
+/// `limit` : nombre de flux au-delà duquel aucun n'est créé (`None` : sans borne).
+pub(crate) fn append_within(
+    limit: Option<usize>,
+    name: &str,
+    format: FormatKind,
+    protocol: &str,
+    remote: &str,
+    data: &[u8],
+    events: u64,
+) -> bool {
     if data.is_empty() {
-        return;
+        return true;
     }
     let now = chrono::Utc::now().timestamp_millis();
     let mut streams = streams();
+    if limit.is_some_and(|max| streams.len() >= max) && !streams.contains_key(name) {
+        return false;
+    }
     let stream = streams.entry(name.to_owned()).or_insert_with(|| Stream {
         info: StreamInfo {
             name: name.to_owned(),
@@ -130,6 +170,7 @@ pub fn append(name: &str, format: FormatKind, protocol: &str, remote: &str, data
     }
     stream.info.bytes = stream.data.len();
     REVISION.fetch_add(1, Ordering::AcqRel);
+    true
 }
 
 /// Premier début d'évènement à partir de `from` ; jamais au-delà du dernier évènement,
@@ -217,5 +258,46 @@ mod tests {
         assert!(revision() > before);
         assert!(read(name, 0, 0).is_none());
         assert_eq!(sanitize_name(" mon api/1 "), "mon-api-1");
+    }
+
+    #[test]
+    fn refuses_new_streams_beyond_the_limit() {
+        // Borne passée en paramètre : le registre est commun aux tests, qui tournent ensemble.
+        let name = "test-plafond";
+        let event = b"{\"a\":1}\n";
+        assert!(!append_within(
+            Some(0),
+            name,
+            FormatKind::Json,
+            "http",
+            "127.0.0.1",
+            event,
+            1
+        ));
+        assert!(read(name, 0, 0).is_none());
+        // Un flux qui existe reçoit toujours, même la borne atteinte.
+        append(name, FormatKind::Json, "http", "127.0.0.1", event, 1);
+        assert!(append_within(
+            Some(0),
+            name,
+            FormatKind::Json,
+            "http",
+            "127.0.0.1",
+            event,
+            1
+        ));
+        assert_eq!(read(name, 0, 0).unwrap().data.len(), 2 * event.len());
+        // Sous la borne, ou sans borne : créé.
+        assert!(append_within(
+            Some(usize::MAX),
+            "test-plafond-2",
+            FormatKind::Json,
+            "http",
+            "127.0.0.1",
+            event,
+            1
+        ));
+        assert!(remove(name) && remove("test-plafond-2"));
+        assert_eq!(max_streams(), DEFAULT_MAX_STREAMS);
     }
 }
