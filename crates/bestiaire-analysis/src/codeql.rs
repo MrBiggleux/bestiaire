@@ -381,7 +381,9 @@ impl CodeqlCli {
 }
 
 /// Programme `name` dans les dossiers de `path` (valeur de `PATH`) ; sous Windows, avec les
-/// extensions de `PATHEXT` (`.exe`, `.cmd`…).
+/// extensions de `PATHEXT` (`.exe`, `.cmd`…). Une entrée relative (`.`, `bin`, une entrée
+/// vide) est ignorée : elle se lirait depuis le dossier courant, qui peut être le dépôt
+/// analysé, et un `codeql` posé là serait lancé à la place du vrai.
 pub fn find_in_path(name: &str, path: Option<&OsStr>) -> Option<PathBuf> {
     let path = path?;
     let extensions: Vec<String> = if cfg!(windows) {
@@ -394,7 +396,9 @@ pub fn find_in_path(name: &str, path: Option<&OsStr>) -> Option<PathBuf> {
     } else {
         Vec::new()
     };
-    std::env::split_paths(path).find_map(|dir| executable_in(&dir, name, &extensions))
+    std::env::split_paths(path)
+        .filter(|dir| dir.is_absolute())
+        .find_map(|dir| executable_in(&dir, name, &extensions))
 }
 
 fn executable_in(dir: &Path, name: &str, extensions: &[String]) -> Option<PathBuf> {
@@ -588,5 +592,21 @@ mod tests {
         assert!(found[0].is_gh());
         assert!(candidates(Some(Path::new("")), None).is_empty());
         std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn entrees_relatives_du_path_ignorees() {
+        // Le dossier courant des tests est celui du crate : `.` et `src` y mènent à des fichiers.
+        let manifest = Path::new(env!("CARGO_MANIFEST_DIR"));
+        assert!(Path::new("Cargo.toml").is_file() && Path::new("src").join("lib.rs").is_file());
+        let relative = std::env::join_paths([Path::new("."), Path::new("src"), Path::new("")]).unwrap();
+        assert_eq!(find_in_path("Cargo.toml", Some(&relative)), None);
+        assert_eq!(find_in_path("lib.rs", Some(&relative)), None);
+        // Une entrée absolue, après une relative : trouvée.
+        let mixed = std::env::join_paths([Path::new("."), manifest]).unwrap();
+        assert_eq!(
+            find_in_path("Cargo.toml", Some(&mixed)),
+            Some(manifest.join("Cargo.toml"))
+        );
     }
 }

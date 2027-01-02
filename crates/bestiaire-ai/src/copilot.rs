@@ -76,12 +76,17 @@ fn extra_dirs() -> Vec<PathBuf> {
     dirs
 }
 
-/// PATH donné à la CLI : celui de l'application, complété des dossiers usuels (la version
-/// npm de la CLI a besoin de `node`, souvent rangé à côté).
+/// Dossiers d'une valeur de `PATH`, absolus seulement : une entrée relative (`.`, `bin`, une
+/// entrée vide) se lit depuis le dossier courant, qui peut être un dépôt inconnu ; un
+/// programme posé là serait lancé à la place de la vraie CLI.
+fn absolute_dirs(path: &std::ffi::OsStr) -> Vec<PathBuf> {
+    std::env::split_paths(path).filter(|dir| dir.is_absolute()).collect()
+}
+
+/// PATH donné à la CLI : celui de l'application sans ses entrées relatives, complété des
+/// dossiers usuels (la version npm de la CLI a besoin de `node`, souvent rangé à côté).
 pub fn search_path() -> Vec<PathBuf> {
-    let mut dirs: Vec<PathBuf> = std::env::var_os("PATH")
-        .map(|p| std::env::split_paths(&p).collect())
-        .unwrap_or_default();
+    let mut dirs: Vec<PathBuf> = std::env::var_os("PATH").map(|p| absolute_dirs(&p)).unwrap_or_default();
     for dir in extra_dirs() {
         if !dirs.contains(&dir) {
             dirs.push(dir);
@@ -746,6 +751,23 @@ mod tests {
         assert_eq!(take_text(&mut pending, &[b'a', bytes[0]]), "a");
         assert_eq!(take_text(&mut pending, &bytes[1..]), "é");
         assert!(pending.is_empty());
+    }
+
+    #[test]
+    fn entrees_relatives_du_path_ignorees() {
+        let root = std::env::temp_dir();
+        assert!(root.is_absolute());
+        let entries = [
+            PathBuf::from("."),
+            PathBuf::from("bin"),
+            root.join("a"),
+            PathBuf::from("node_modules").join(".bin"),
+            PathBuf::new(),
+            root.join("b"),
+        ];
+        let path = std::env::join_paths(&entries).unwrap();
+        assert_eq!(absolute_dirs(&path), [root.join("a"), root.join("b")]);
+        assert!(search_path().iter().all(|dir| dir.is_absolute()));
     }
 
     #[test]

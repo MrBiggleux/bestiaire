@@ -37,9 +37,9 @@ pub struct AgentStatus {
     pub version: Option<String>,
 }
 
-/// Dossiers où chercher les CLI : ceux de Copilot CLI (PATH, npm, Homebrew…) et
-/// l'installation locale de Claude Code (`~/.claude/local`, `~/.local/bin`). Donné aussi
-/// comme PATH aux agents (la version npm a besoin de `node`).
+/// Dossiers où chercher les CLI : ceux de Copilot CLI (PATH sans ses entrées relatives, npm,
+/// Homebrew…) et l'installation locale de Claude Code (`~/.claude/local`, `~/.local/bin`).
+/// Donné aussi comme PATH aux agents (la version npm a besoin de `node`).
 pub fn search_path() -> Vec<PathBuf> {
     let mut dirs = bestiaire_ai::copilot::search_path();
     let home = std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" }).map(PathBuf::from);
@@ -109,5 +109,12 @@ mod tests {
         assert_eq!(version_in("1.0.42 (Claude Code)").as_deref(), Some("1.0.42"));
         assert_eq!(version_in("GitHub Copilot CLI 0.0.400.").as_deref(), Some("0.0.400"));
         assert_eq!(version_in("aucune"), None);
+    }
+
+    /// Les entrées relatives du PATH (`.`, `node_modules/.bin`) sont retirées par
+    /// `bestiaire_ai::copilot::search_path` : une CLI du dossier courant n'est jamais prise.
+    #[test]
+    fn dossiers_de_recherche_absolus() {
+        assert!(search_path().iter().all(|dir| dir.is_absolute()));
     }
 }

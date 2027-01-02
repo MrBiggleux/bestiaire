@@ -581,7 +581,9 @@ on_text)` → `AiText`; `check_key` (Claude, OpenAI, Gemini: model list, one pag
   - `shells`: `system_shells()` (Windows: PowerShell 7, Windows PowerShell, cmd, Git Bash; macOS
     and Linux: zsh, bash, fish, sh, as login shells on macOS; the default first: `$SHELL`,
     otherwise PowerShell), `find_program` / `find_program_or` (`PATH`, then the usual places;
-    `PATHEXT` on Windows). The interface asks for a profile, never a free-form command line.
+    `PATHEXT` on Windows; relative entries such as `.` are ignored, here as in the lookups of
+    `bestiaire-ai`, `bestiaire-agents` and `bestiaire-analysis`: a program lying in the working
+    folder, possibly an unknown repository, is never picked). The interface asks for a profile, never a free-form command line.
   - Errors `{ code, subject?, detail? }`: `pty`, `spawn` (subject: the program), `io`, `closed`.
     Real tests with `/bin/sh` (Unix): output, input, size, environment, prompt (and refusal when
     the echo stays on), program left in the background, registry.
