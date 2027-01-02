@@ -5,6 +5,7 @@ import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import publication from './publication.json' with { type: 'json' };
 import { avecPolitique } from './scripts/lib/csp.mjs';
+import { adressesDesLots, avecLots } from './scripts/lib/lots.mjs';
 
 /**
  * Retire du site construit ce qui ne doit pas être publié : Vite copie tout public/, y compris
@@ -31,6 +32,31 @@ function sansApplicationsMasquees(): Plugin {
 }
 
 /**
+ * Écrit dans la page construite l'adresse du lot de textes de chaque langue
+ * (scripts/lib/lots.mjs) : le script en ligne d'index.html précharge ainsi celui de la langue du
+ * visiteur en même temps que le script du site, au lieu d'attendre que celui-ci le demande.
+ */
+function lotsDeLangue(): Plugin {
+  let base = './';
+  return {
+    name: 'lots-de-langue',
+    apply: 'build',
+    configResolved(config) {
+      base = config.base;
+    },
+    transformIndexHtml: {
+      // Après les transformations de Vite, une fois les fichiers nommés (`bundle`).
+      order: 'post',
+      handler: (html, contexte) =>
+        avecLots(html, adressesDesLots(contexte.bundle ?? {}), {
+          base,
+          langues: ['fr', 'en', 'sr'],
+        }),
+    },
+  };
+}
+
+/**
  * Pose la Content-Security-Policy du site dans la page construite (scripts/lib/csp.mjs) : une
  * balise <meta> qui n'accepte que les fichiers du site, et le script du thème par son empreinte.
  * À la construction seulement (`apply: 'build'`) : `npm run dev` a besoin des scripts et styles
@@ -52,7 +78,9 @@ function politiqueDeContenu(): Plugin {
 // sous-dossier (GitHub Pages, NAS, simple dossier ouvert par un serveur statique).
 export default defineConfig({
   base: './',
-  plugins: [react(), sansApplicationsMasquees(), politiqueDeContenu()],
+  // `politiqueDeContenu` en dernier : l'empreinte du script en ligne se calcule une fois les
+  // adresses des lots écrites dedans.
+  plugins: [react(), sansApplicationsMasquees(), lotsDeLangue(), politiqueDeContenu()],
   test: {
     include: ['src/**/*.test.ts', 'scripts/**/*.test.mjs'],
   },

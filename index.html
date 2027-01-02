@@ -22,6 +22,35 @@
           (choix !== 'clair' && window.matchMedia('(prefers-color-scheme: dark)').matches);
         document.documentElement.dataset.kind = sombre ? 'dark' : 'light';
       })();
+      // Textes de la langue du visiteur demandés tout de suite, en même temps que le script du
+      // site, au lieu d'attendre qu'il soit arrivé (même choix que src/i18n/index.ts, `lireLangue`).
+      // L'adresse de chaque lot est écrite ici à la construction (vite.config.ts) ; sous
+      // `npm run dev`, la liste reste vide et rien n'est préchargé.
+      (function () {
+        var lots = /*LOTS_DE_LANGUE*/ {};
+        var langue = null;
+        try {
+          langue = localStorage.getItem('bestiaire-langue');
+        } catch (e) {}
+        if (langue !== 'fr' && langue !== 'en' && langue !== 'sr') {
+          langue = 'en';
+          var preferees = navigator.languages || [navigator.language];
+          for (var i = 0; i < preferees.length; i++) {
+            var code = String(preferees[i]).toLowerCase();
+            if (code.indexOf('fr') === 0) langue = 'fr';
+            else if (code.indexOf('en') === 0) langue = 'en';
+            else if (code.indexOf('sr') === 0 || code.indexOf('sh') === 0) langue = 'sr';
+            else continue;
+            break;
+          }
+        }
+        if (!lots[langue]) return;
+        var lien = document.createElement('link');
+        lien.rel = 'modulepreload';
+        lien.crossOrigin = '';
+        lien.href = lots[langue];
+        document.head.appendChild(lien);
+      })();
     </script>
   </head>
   <body>

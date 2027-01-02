@@ -13,7 +13,7 @@
  *
  * La langue est celle du navigateur, jusqu'à ce que le visiteur en choisisse une (mémorisée).
  */
-import { use, useCallback, useMemo, useSyncExternalStore } from 'react';
+import { useCallback, useMemo, useSyncExternalStore } from 'react';
 import {
   APPLICATIONS_VISIBLES,
   avecTextes,
@@ -105,8 +105,8 @@ let langueDemandee: Langue = langueCourante;
 let premierChargement: Promise<Textes> | null = null;
 
 /**
- * Les textes de la langue du premier affichage. main.tsx l'appelle avant le premier rendu, pour
- * que la demande parte au plus tôt ; `useTextes` lit ensuite la même promesse avec `use()`.
+ * Les textes de la langue du premier affichage. main.tsx l'appelle au démarrage et attend son
+ * arrivée avant le premier rendu : `useTextes` les trouve ensuite dans `charges`.
  */
 export function chargerLangueInitiale(): Promise<Textes> {
   premierChargement ??= chargerTextes(langueCourante);
@@ -163,21 +163,21 @@ export function useLangue(): Langue {
 }
 
 /**
- * Les textes de la langue courante.
+ * Les textes de la langue courante, lus dans `charges` : ils y sont toujours. Ceux du premier
+ * affichage, parce que main.tsx attend leur arrivée avant le premier rendu ; ceux d'une langue
+ * choisie ensuite, parce que `choisirLangue` attend leur lot avant de prévenir React.
  *
- * Astuce React : `use()` (React 19) lit une promesse. Tant que le lot de la langue du premier
- * affichage n'est pas arrivé, le composant est « suspendu » et React affiche le `fallback` du
- * <Suspense> le plus proche (celui de main.tsx) ; le lot étant demandé avant le premier rendu,
- * l'attente est brève. `use()` reçoit toujours cette même promesse : une fois résolue, elle ne
- * suspend plus rien. Les langues choisies ensuite ne passent pas par `use()` : `choisirLangue`
- * attend leur lot avant de prévenir React, elles sont donc déjà dans `charges`. (Appeler `use()`
- * seulement quand les textes manquent ne marche pas : React exige qu'un composant suspendu par
- * `use()` le rappelle à l'identique quand il reprend.)
+ * Astuce React : on aurait pu lire la promesse avec `use()` sous un <Suspense>, comme le
+ * manifeste des téléchargements. Mais tout le site dépend des textes : le premier rendu aurait
+ * toujours affiché le `fallback` (une page vide), que React ne remplace qu'après quelques
+ * centaines de millisecondes, même si les textes arrivent aussitôt (mesuré : environ 300 ms
+ * perdues au premier affichage). Attendre avant de rendre est ici plus simple et plus rapide.
  */
 function useTextes(): Textes {
   const langue = useLangue();
-  const initiaux = use(chargerLangueInitiale());
-  return charges.get(langue) ?? initiaux;
+  const textes = charges.get(langue);
+  if (!textes) throw new Error(`Textes « ${langue} » lus avant leur chargement (voir main.tsx).`);
+  return textes;
 }
 
 /**

@@ -1,4 +1,4 @@
-import { StrictMode, Suspense } from 'react';
+import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App';
 import { chargerLangueInitiale } from './i18n';
@@ -11,17 +11,20 @@ import './styles/site.css';
 // le lisent toujours avec `use(chargerManifeste())` sous un <Suspense> : c'est la même promesse.
 void chargerManifeste();
 
-// De même pour les textes : seule la langue du visiteur est chargée (un fichier par langue), et
-// sa demande part avant le premier rendu.
-void chargerLangueInitiale();
+// De même pour les textes : seule la langue du visiteur est chargée (un fichier par langue,
+// préchargé par le script d'index.html), et sa demande part tout de suite.
+const textes = chargerLangueInitiale();
 
-// Astuce React : <Suspense> affiche son `fallback` tant qu'un composant qu'il contient attend
-// une promesse lue par `use()` : ici, les textes de la langue, le temps que leur fichier arrive.
-// `null` : rien (le fond du thème est déjà là) plutôt qu'un texte dans une langue au hasard.
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <Suspense fallback={null}>
+const racine = createRoot(document.getElementById('root')!);
+
+// Le premier rendu attend les textes, dont tout le site dépend (voir `useTextes`, src/i18n) :
+// jusque-là, la page ne montre que le fond du thème, déjà posé par index.html, plutôt qu'un
+// texte dans une langue au hasard. Si le fichier des textes n'arrive pas (réseau coupé), rien
+// n'est rendu et l'erreur du navigateur reste dans la console.
+void textes.then(() =>
+  racine.render(
+    <StrictMode>
       <App />
-    </Suspense>
-  </StrictMode>,
+    </StrictMode>,
+  ),
 );
