@@ -14,7 +14,7 @@
 import { createHash } from 'node:crypto';
 
 /** Scripts en ligne (sans `src`) d'une page : leur texte exact, entre les balises. */
-function scriptsEnLigne(html) {
+export function scriptsEnLigne(html) {
   return [...html.matchAll(/<script\b(?![^>]*\bsrc\s*=)[^>]*>([\s\S]*?)<\/script\s*>/gi)].map(
     ([, code]) => code,
   );

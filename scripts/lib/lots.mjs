@@ -9,6 +9,8 @@
  * Module sans entrée-sortie, appelé par le plugin `lotsDeLangue` de vite.config.ts et testé.
  */
 
+import { scriptsEnLigne } from './csp.mjs';
+
 /** Ce que le script d'index.html contient avant la construction : une liste vide. */
 const REPERE = /\/\*LOTS_DE_LANGUE\*\/\s*\{\}/;
 
@@ -59,7 +61,11 @@ export function avecLots(html, lots, { base = './', langues = [] } = {}) {
   return html.replace(REPERE, () => JSON.stringify(adresses).replaceAll('<', '\\u003c'));
 }
 
-/** Le script en ligne d'index.html (le seul sans `src`), pour les tests. */
+/**
+ * Le script en ligne d'index.html (le seul sans `src`), pour les tests. Même lecture que celle
+ * qui calcule son empreinte pour la Content-Security-Policy (csp.mjs) : une seule façon de
+ * reconnaître une balise <script>, quelle que soit sa casse.
+ */
 export function scriptEnLigne(html) {
-  return /<script>([\s\S]*?)<\/script>/.exec(html)?.[1] ?? '';
+  return scriptsEnLigne(html)[0] ?? '';
 }
