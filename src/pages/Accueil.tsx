@@ -172,13 +172,11 @@ export function Accueil() {
             <LogoBestiaire taille={120} anime />
           </div>
           {applications.map((app, i) => (
-            <Lien
+            // L'orbite porte l'icône autour de l'emblème ; le lien tourne en sens inverse pour
+            // rester droit (voir site.css, « La ronde »).
+            <span
               key={app.id}
-              href={`#/${app.id}`}
-              className="ronde-icone"
-              data-app={app.id}
-              aria-label={`${app.nom}, ${app.categorie}`}
-              title={app.nom}
+              className="ronde-orbite"
               style={
                 {
                   '--angle': `${(i * 360) / applications.length - 90}deg`,
@@ -186,8 +184,16 @@ export function Accueil() {
                 } as CSSProperties
               }
             >
-              <IconeApp app={app} taille={76} />
-            </Lien>
+              <Lien
+                href={`#/${app.id}`}
+                className="ronde-icone"
+                data-app={app.id}
+                aria-label={`${app.nom}, ${app.categorie}`}
+                title={app.nom}
+              >
+                <IconeApp app={app} taille={76} />
+              </Lien>
+            </span>
           ))}
         </nav>
       </section>
