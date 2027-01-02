@@ -506,9 +506,15 @@ on_text)` → `AiText`; `check_key` (Claude, OpenAI, Gemini: model list, one pag
   - `Ai::new(AiClient, Arc<dyn SecretStore>)` (`.with_policy(Policy::from_env("LOGINU_AI"))`):
     `key`, `set_key` (empty: deletes), `key_status` → `KeyStatus` (booleans only),
     `check(provider, typed key?)`, `models(&Target, typed key?)`, `stream(op_id, …)`,
-    `complete(op_id, &Target, &Prompt, on_text)`, `cancel(op_id)`. Workstation rule (`Policy`:
-    `off`, `0`, `false`, `no`, `disabled`; `local`: the local model only, not the compatible
-    endpoint) applied to sending, checks and lists.
+    `complete(op_id, &Target, &Prompt, on_text)`, `cancel(op_id)`. Workstation rule (`Policy`)
+    applied to sending, checks and lists; it fails closed: unset, empty, `on`, `1`, `true`,
+    `yes`, `enabled` or `all` allow everything; `local`, `local-only` or `local_only` allow the
+    local model only (not the compatible endpoint), and only at an address of the computer or
+    of the local network (`Policy::check_target`, `bestiaire_net::ssrf::is_local_host`: a
+    loopback, private, link-local or unique-local IP address, `localhost`, a single-label name,
+    or a name in `.localhost`, `.local`, `.lan`, `.internal` or `.home.arpa`; no DNS lookup);
+    `off`, `0`, `false`, `no`, `disabled`, `disable`, `none` and any other value disable the
+    helpers (`aiDisabled`).
   - `copilot`: CLI searched in the PATH and the usual folders (`program`, `Cli::locate`) or chosen
     (`Cli::at`, `AiClient::with_copilot`); `status` (version, account: variable, `copilot login`,
     `gh`, without networking), `login(on_code)` (code from `copilot login --device-code`, an older

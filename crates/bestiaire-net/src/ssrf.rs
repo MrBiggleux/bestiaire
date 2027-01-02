@@ -192,6 +192,42 @@ fn embedded_v4(ip: Ipv6Addr) -> Option<Ipv4Addr> {
     }
 }
 
+/// Vrai si l'hôte de `url` désigne l'ordinateur ou le réseau local, d'après son écriture seule
+/// (aucune résolution DNS) : adresse IP de bouclage, privée, de lien local ou locale unique ;
+/// `localhost` ; nom sans point (`serveur-ia`) ; nom en `.localhost`, `.local`, `.lan`,
+/// `.internal` ou `.home.arpa`. Pour les règles « rien ne quitte le réseau local » (règle
+/// `local` de `bestiaire-ai`) : tout le reste est tenu pour extérieur, y compris l'espace
+/// partagé `100.64.0.0/10` et les adresses IPv6 de traduction ou de tunnel.
+pub fn is_local_host(url: &Url) -> bool {
+    let local = |category| {
+        matches!(
+            category,
+            Some(
+                AddressCategory::Loopback
+                    | AddressCategory::Private
+                    | AddressCategory::LinkLocal
+                    | AddressCategory::UniqueLocal
+            )
+        )
+    };
+    match url.host() {
+        Some(Host::Ipv4(ip)) => local(category_v4(ip)),
+        Some(Host::Ipv6(ip)) => match ip.to_ipv4_mapped() {
+            Some(v4) => local(category_v4(v4)),
+            None => embedded_v4(ip).is_none() && local(category_v6(ip)),
+        },
+        Some(Host::Domain(name)) => {
+            let name = name.strip_suffix('.').unwrap_or(name).to_ascii_lowercase();
+            !name.is_empty()
+                && (!name.contains('.')
+                    || [".localhost", ".local", ".lan", ".internal", ".home.arpa"]
+                        .iter()
+                        .any(|suffix| name.ends_with(suffix)))
+        }
+        None => false,
+    }
+}
+
 /// Adresse refusée et sa catégorie.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct RefusedAddress {
@@ -454,6 +490,47 @@ mod tests {
             "2001:db8::1",
         ] {
             assert!(!is_public(ip(s)), "{s}");
+        }
+    }
+
+    #[test]
+    fn hotes_locaux_d_apres_leur_ecriture() {
+        for s in [
+            "http://localhost:11434/v1",
+            "http://LOCALHOST./v1",
+            "http://ollama.localhost/",
+            "http://127.0.0.1:1234/v1",
+            "http://2130706433/",
+            "http://[::1]:8080/",
+            "http://[::ffff:127.0.0.1]/",
+            "http://192.168.1.20/",
+            "https://10.0.0.5/v1",
+            "http://169.254.10.1/",
+            "http://[fd12:3456::1]/",
+            "http://[fe80::1]/",
+            "http://serveur-ia:8000/v1",
+            "http://gpu.local/",
+            "http://gpu.lan/",
+            "https://llm.corp.internal/v1",
+            "http://nas.home.arpa/",
+        ] {
+            assert!(is_local_host(&url(s)), "{s}");
+        }
+        for s in [
+            "https://relay.example.com/v1",
+            "https://localhost.example.com/v1",
+            "https://example.com./v1",
+            "http://localhost@example.com/v1",
+            "http://8.8.8.8/",
+            "http://100.64.0.1/",
+            "http://0.0.0.0:1234/",
+            "http://[2606:4700:4700::1111]/",
+            "http://[64:ff9b::7f00:1]/",
+            "http://[2002:7f00:1::1]/",
+            "http://evil.internal.example.com/",
+            "data:text/plain,localhost",
+        ] {
+            assert!(!is_local_host(&url(s)), "{s}");
         }
     }
 

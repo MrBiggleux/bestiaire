@@ -556,6 +556,37 @@ async fn service_cle_du_trousseau_et_annulation_par_identifiant() {
     assert_eq!(log.lock().unwrap().len(), 2);
 }
 
+#[tokio::test]
+async fn regle_locale_et_modele_local() {
+    let (base, log) = serve(vec![
+        ("POST /v1/chat/completions", vec![R::sse(CHAT_TEXT, 40, GAP)]),
+        ("GET /v1/models", vec![R::json(200, r#"{"data":[{"id":"qwen3-8b"}]}"#)]),
+    ])
+    .await;
+    let ai = Ai::new(client(&base), Arc::new(MemoryStore::default())).with_policy(Policy::parse(Some("local")));
+    // Le faux serveur écoute sur 127.0.0.1 : permis.
+    let local = Target::new(Provider::Local, "qwen3-8b").endpoint(format!("{base}/v1"));
+    assert_eq!(ai.models(&local, None).await.unwrap(), ["qwen3-8b"]);
+    let text = ai
+        .complete("op-1", &local, &Prompt::new("s", "u"), |_| {})
+        .await
+        .unwrap();
+    assert_eq!(text.text, "fix: corrige la reprise");
+    assert_eq!(log.lock().unwrap().len(), 2);
+    // « Modèle local » réglé sur un relais extérieur : refusé avant tout envoi.
+    let relay = Target::new(Provider::Local, "qwen3-8b").endpoint("https://relay.example.com/v1");
+    let error = ai
+        .complete("op-2", &relay, &Prompt::new("s", "u"), |_| {})
+        .await
+        .unwrap_err();
+    assert_eq!(
+        (error.code, error.detail.as_deref()),
+        (ErrorCode::AiDisabled, Some("relay.example.com"))
+    );
+    assert_eq!(ai.models(&relay, None).await.unwrap_err().code, ErrorCode::AiDisabled);
+    assert!(ai.jobs().is_empty());
+}
+
 /* ── GitHub Copilot CLI (simulée par un script) ─────────────────────────── */
 
 #[cfg(unix)]
