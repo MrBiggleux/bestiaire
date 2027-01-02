@@ -13,9 +13,13 @@
  * - Versions : les `--versions` plus récentes (3 par défaut, variable `MAX_VERSIONS`), dont
  *   toujours la dernière version finale ; les plus anciennes sont retirées du dossier.
  * - Fichiers : les installateurs et leurs signatures `<installateur>.sig` (voir
- *   scripts/lib/fichiers.mjs) ; un fichier déjà présent avec la même taille n'est pas
- *   retéléchargé. Le texte de la release, nettoyé
- *   (scripts/lib/releases.mjs, `nettoyerNotes`), devient `notes.md`.
+ *   scripts/lib/fichiers.mjs). Chaque fichier reçu est vérifié par l'empreinte SHA-256
+ *   qu'annonce la release (`digest`, absent des releases anciennes) : un fichier qui ne lui
+ *   correspond pas est refusé, et le script échoue. Un fichier déjà présent n'est gardé que
+ *   s'il a cette empreinte ; sans empreinte annoncée, un gros fichier est gardé s'il a la même
+ *   taille et si la release ne l'a pas remplacé depuis, un petit est toujours repris
+ *   (scripts/lib/releases.mjs, `estAJour`). Le texte de la release, nettoyé (`nettoyerNotes`),
+ *   devient `notes.md`.
  * - Mises à jour (applications de scripts/mises-a-jour.json) : aussi les archives macOS
  *   `.app.tar.gz` et les signatures `.sig` ; `freshness.json` et `freshness.json.sig`, s'ils
  *   sont joints à une release (la plus récente qui en a), vont dans `<application>/`, tels
@@ -30,7 +34,8 @@
  * Une application dont le dépôt est inaccessible est signalée et laissée telle quelle ; le
  * script n'échoue que si aucun dépôt n'a pu être lu.
  */
-import { createWriteStream } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { createReadStream, createWriteStream } from 'node:fs';
 import { mkdir, readdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { Readable } from 'node:stream';
@@ -49,6 +54,9 @@ import { estPubliee, lirePublication } from './lib/publication.mjs';
 import {
   choisirReleases,
   completerHistorique,
+  defautDuFichierRecu,
+  empreinteAnnoncee,
+  estAJour,
   fichiersUtiles,
   fraicheurDepuisReleases,
   historiqueDepuisReleases,
@@ -159,22 +167,47 @@ async function telecharger(depot, asset, destination) {
   if (!contenu.ok || !contenu.body)
     throw new Error(`${asset.name} : ${contenu.status} ${contenu.statusText}`);
 
+  // L'empreinte est calculée au fil de l'écriture : le fichier n'est pas relu ensuite.
   const partiel = `${destination}.partiel`;
-  await pipeline(Readable.fromWeb(contenu.body), createWriteStream(partiel));
-  const { size } = await stat(partiel);
-  if (size !== asset.size) {
+  const hachage = createHash('sha256');
+  try {
+    await pipeline(
+      Readable.fromWeb(contenu.body),
+      async function* (morceaux) {
+        for await (const morceau of morceaux) {
+          hachage.update(morceau);
+          yield morceau;
+        }
+      },
+      createWriteStream(partiel),
+    );
+    const { size } = await stat(partiel);
+    const defaut = defautDuFichierRecu(asset, { taille: size, sha256: hachage.digest('hex') });
+    if (defaut) throw new Error(defaut);
+    await rename(partiel, destination);
+  } catch (erreur) {
+    // Jamais de fichier incomplet ou refusé à la place d'un installateur.
     await rm(partiel, { force: true });
-    throw new Error(`${asset.name} : ${size} octets reçus sur ${asset.size}`);
+    throw erreur;
   }
-  await rename(partiel, destination);
 }
 
-async function tailleDe(chemin) {
-  try {
-    return (await stat(chemin)).size;
-  } catch {
-    return null;
-  }
+async function sha256De(chemin) {
+  const hachage = createHash('sha256');
+  await pipeline(createReadStream(chemin), hachage);
+  return hachage.digest('hex');
+}
+
+/**
+ * Ce que `estAJour` a besoin de savoir du fichier déjà présent ; `null` s'il manque. L'empreinte
+ * n'est calculée que si elle sert : même taille, et la release en annonce une.
+ */
+async function etatLocal(chemin, asset) {
+  const infos = await stat(chemin).catch(() => null);
+  if (!infos?.isFile()) return null;
+  const etat = { taille: infos.size, modifie: infos.mtimeMs };
+  if (infos.size === asset.size && empreinteAnnoncee(asset)) etat.sha256 = await sha256De(chemin);
+  return etat;
 }
 
 async function contenuDe(dossierParent) {
@@ -194,7 +227,7 @@ async function synchroniserVersion(depot, dossierVersion, release, version, mise
 
   for (const asset of assets) {
     const destination = path.join(dossierVersion, asset.name);
-    if ((await tailleDe(destination)) === asset.size) continue;
+    if (estAJour(asset, await etatLocal(destination, asset))) continue;
     const taille =
       asset.size < 1e5
         ? `${(asset.size / 1e3).toFixed(1)} ko`
