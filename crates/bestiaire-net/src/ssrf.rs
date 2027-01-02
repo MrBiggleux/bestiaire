@@ -62,7 +62,8 @@ pub enum AddressCategory {
     /// `unique-local` : adresse locale unique IPv6 (`fc00::/7`).
     UniqueLocal,
     /// `reserved` : non routable ou réservée (adresse nulle, diffusion, multidiffusion,
-    /// documentation, `0.0.0.0/8`, `192.0.0.0/24`, `240.0.0.0/4`, forme `::a.b.c.d`).
+    /// documentation, `0.0.0.0/8`, `192.0.0.0/24`, `240.0.0.0/4`, forme `::a.b.c.d`, Teredo
+    /// `2001::/32`, NAT64 local `64:ff9b:1::/48`, ancien site local `fec0::/10`).
     Reserved,
 }
 
@@ -147,6 +148,12 @@ fn category_v4(ip: Ipv4Addr) -> Option<AddressCategory> {
 fn category_v6(ip: Ipv6Addr) -> Option<AddressCategory> {
     let segments = ip.segments();
     let first = segments[0];
+    // Plages qui portent une adresse IPv4 (traduction, tunnel) : classées d'après elle, sans quoi
+    // `64:ff9b::7f00:1` joindrait 127.0.0.1 en passant pour publique. Une adresse IPv4 publique
+    // reste publique : un réseau tout IPv6 ne joint l'internet IPv4 que par NAT64.
+    if let Some(v4) = embedded_v4(ip) {
+        return category_v4(v4);
+    }
     Some(if ip.is_loopback() {
         AddressCategory::Loopback
     } else if (first & 0xfe00) == 0xfc00 {
@@ -158,6 +165,9 @@ fn category_v6(ip: Ipv6Addr) -> Option<AddressCategory> {
     } else if ip.is_unspecified()
         || ip.is_multicast()
         || (first == 0x2001 && segments[1] == 0x0db8) // 2001:db8::/32, documentation
+        || (first == 0x2001 && segments[1] == 0) // 2001::/32, tunnel Teredo
+        || segments[..3] == [0x0064, 0xff9b, 0x0001] // 64:ff9b:1::/48, NAT64 d'usage local
+        || (first & 0xffc0) == 0xfec0 // fec0::/10, ancien site local
         // ::a.b.c.d, ancienne forme compatible IPv4
         || segments[..6] == [0, 0, 0, 0, 0, 0]
     {
@@ -165,6 +175,21 @@ fn category_v6(ip: Ipv6Addr) -> Option<AddressCategory> {
     } else {
         return None;
     })
+}
+
+/// Adresse IPv4 portée par une adresse IPv6 de traduction ou de tunnel : NAT64
+/// (`64:ff9b::/96`, RFC 6052, les 32 derniers bits) et 6to4 (`2002::/16`, RFC 3056, les 32 bits
+/// qui suivent le préfixe).
+fn embedded_v4(ip: Ipv6Addr) -> Option<Ipv4Addr> {
+    let s = ip.segments();
+    let v4 = |high: u16, low: u16| Ipv4Addr::from((u32::from(high) << 16) | u32::from(low));
+    if s[..6] == [0x0064, 0xff9b, 0, 0, 0, 0] {
+        Some(v4(s[6], s[7]))
+    } else if s[0] == 0x2002 {
+        Some(v4(s[1], s[2]))
+    } else {
+        None
+    }
 }
 
 /// Adresse refusée et sa catégorie.
@@ -367,9 +392,43 @@ mod tests {
 
     #[test]
     fn adresses_publiques() {
-        for s in ["1.1.1.1", "93.184.216.34", "2606:4700:4700::1111", "100.128.0.1"] {
+        for s in [
+            "1.1.1.1",
+            "93.184.216.34",
+            "2606:4700:4700::1111",
+            "100.128.0.1",
+            // Adresse IPv4 publique derrière un NAT64 ou un tunnel 6to4 : toujours publique.
+            "64:ff9b::808:808",
+            "2002:808:808::1",
+            // `2001:…` hors de la plage de Teredo.
+            "2001:4860:4860::8888",
+        ] {
             assert!(is_public(ip(s)), "{s}");
         }
+    }
+
+    #[test]
+    fn adresses_ipv4_portees_par_une_adresse_ipv6() {
+        for (s, category) in [
+            // NAT64 : classée comme l'adresse IPv4 des 32 derniers bits.
+            ("64:ff9b::7f00:1", AddressCategory::Loopback),
+            ("64:ff9b::a01:203", AddressCategory::Private),
+            ("64:ff9b::a9fe:a9fe", AddressCategory::LinkLocal),
+            // 6to4 : l'adresse IPv4 suit le préfixe.
+            ("2002:7f00:1::1", AddressCategory::Loopback),
+            ("2002:c0a8:101::1", AddressCategory::Private),
+            // Sans adresse IPv4 à juger : réservées.
+            ("64:ff9b:1::7f00:1", AddressCategory::Reserved),
+            ("64:ff9b:1:ffff::808:808", AddressCategory::Reserved),
+            ("2001:0:4136:e378:8000:63bf:3fff:fdd2", AddressCategory::Reserved),
+            ("fec0::1", AddressCategory::Reserved),
+            ("feff::1", AddressCategory::Reserved),
+        ] {
+            assert_eq!(address_category(ip(s)), Some(category), "{s}");
+        }
+        let e = check_url(&url("http://[64:ff9b::7f00:1]:8080/"), Scope::Public).unwrap_err();
+        assert_eq!(e.code, ErrorCode::Blocked);
+        assert_eq!(e.detail.as_deref(), Some("64:ff9b::7f00:1 loopback"));
     }
 
     #[test]

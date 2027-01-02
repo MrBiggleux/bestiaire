@@ -108,6 +108,10 @@ Tauri, no translated text: errors carry a code that each application's interface
   | `unique-local` | `fc00::/7`                                   | IPv6 local network                        |
   | `reserved`     | null, broadcast, documentation, `240/4`…     | non-routable address                      |
 
+  An IPv6 address that carries an IPv4 one (NAT64 `64:ff9b::/96`, 6to4 `2002::/16`) gets the
+  category of that IPv4 address, and stays public when it is public; Teredo `2001::/32`, the
+  local-use NAT64 prefix `64:ff9b:1::/48` and the former site-local `fec0::/10` are `reserved`.
+
   On the interface side, `parseBlockedAddresses` from `@bestiaire/connectors` reads this
   detail; for all these categories, the application can offer the site's "local network" option
   (`localNetwork` of a site, `allow_local_network()` of a client), the only way to lift the
