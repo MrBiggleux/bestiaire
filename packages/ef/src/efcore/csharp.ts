@@ -41,9 +41,21 @@ export function pascal(name: string): string {
   return /^\d/.test(out) ? `_${out}` : out;
 }
 
+/**
+ * Contenu d'une chaîne C# ordinaire : barre oblique inverse, guillemet et toutes les fins de
+ * ligne de C# échappés (U+0085, U+2028 et U+2029 compris : laissée telle quelle, l'une d'elles
+ * fermerait la chaîne).
+ */
+export const csEscape = (text: string) =>
+  text
+    .replace(/\\/g, '\\\\')
+    .replace(/"/g, '\\"')
+    .replace(/\n/g, '\\n')
+    .replace(/\r/g, '\\r')
+    .replace(/[\u0085\u2028\u2029]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`);
+
 /** Chaîne C# entre guillemets. */
-export const csString = (text: string) =>
-  `"${text.replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\n/g, '\\n').replace(/\r/g, '\\r')}"`;
+export const csString = (text: string) => `"${csEscape(text)}"`;
 
 export interface ClrType {
   /** Nom du type (« int », « string », « DateOnly », « byte[] »). */

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { DbColumn, DbRelation, DbTable } from '../schema';
-import { clrType, csIdentifier, pascal } from './csharp';
+import { clrType, csIdentifier, csString, pascal } from './csharp';
 import { scaffoldEfCore, type EfCoreOptions } from './scaffold';
 
 const col = (name: string, dataType: string, extra: Partial<DbColumn> = {}): DbColumn => ({
@@ -130,5 +130,47 @@ describe('code EF Core', () => {
     expect(functions).toContain('$"SELECT * FROM public.labels({p})"');
     expect(file(files, 'LabelsResult.cs')).toContain('[Column("label")]');
     expect(notes).toContainEqual({ kind: 'routine-skipped', name: 'count_rows', detail: 'out' });
+  });
+
+  it('nom à fin de ligne : ni le commentaire ni la chaîne ne sont fermés', () => {
+    // Nom venu de la base : une fin de ligne de C#, puis du code à faire passer.
+    const escapes: [string, string][] = [
+      ['\n', '\\n'],
+      ['\r', '\\r'],
+      ['\r\n', '\\r\\n'],
+      ['\u0085', '\\u0085'],
+      ['\u2028', '\\u2028'],
+      ['\u2029', '\\u2029'],
+    ];
+    for (const [eol, escaped] of escapes) {
+      const { files } = scaffoldEfCore(
+        [],
+        [],
+        [
+          {
+            schema: 'app',
+            name: `rows${eol}} public static class Pwned { }`,
+            kind: 'function',
+            parameters: [],
+            columns: [col(`id${eol}x`, 'integer')],
+          },
+        ],
+        options,
+      );
+      const text = files.map((f) => f.text).join('\n');
+      // Seul « \n » sépare les lignes produites, et aucune ne commence par le code glissé.
+      expect(text).not.toMatch(/[\r\u0085\u2028\u2029]/);
+      expect(text.split('\n').filter((l) => /^\s*\}.*Pwned/.test(l))).toEqual([]);
+      // Commentaires : la fin de ligne est devenue une espace.
+      const name = 'app.rows } public static class Pwned { }';
+      expect(text).toContain(`/// <summary>Fonction ${name}.</summary>\n`);
+      expect(text).toContain(`/// <summary>Ligne renvoyée par ${name}.</summary>\n`);
+      // Chaînes : elle est échappée.
+      expect(text).toContain(
+        `$"SELECT * FROM app.\\"rows${escaped}}} public static class Pwned {{ }}\\"()"`,
+      );
+      expect(text).toContain(`[Column("id${escaped}x")]`);
+    }
+    expect(csString('a\u2028"b\\')).toBe('"a\\u2028\\"b\\\\"');
   });
 });
