@@ -177,7 +177,7 @@ impl AiClient {
         let body = tokio::select! {
             biased;
             _ = cancel.cancelled() => return Ok(None),
-            body = response.text() => body.map_err(|e| err!(Network, ctx.host.clone()).detail(e))?,
+            body = response.text() => body.map_err(|e| err!(Network, ctx.host.clone()).detail(e.without_url()))?,
         };
         if !(200..300).contains(&status) {
             return Err(crate::wire::http_error(&ctx, status, &body));

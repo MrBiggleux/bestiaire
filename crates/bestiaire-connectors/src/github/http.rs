@@ -260,7 +260,7 @@ impl GitHubApi {
         while let Some(chunk) = response
             .chunk()
             .await
-            .map_err(|e| err!(Network, account.label()).detail(e))?
+            .map_err(|e| err!(Network, account.label()).detail(e.without_url()))?
         {
             if bytes.len() + chunk.len() > max_bytes {
                 return Err(too_large());
