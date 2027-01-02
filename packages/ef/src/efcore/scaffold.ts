@@ -457,6 +457,14 @@ function contextClass(entities: Entity[], links: Link[], options: EfCoreOptions)
 const slot = (name: string) => `\uE000${name}\uE000`;
 
 /**
+ * Nom venu de la base dans le texte SQL : la marque des paramètres (U+E000) qu'il contiendrait
+ * est mise de côté, sinon `interpolated` ferait de ce qu'elle entoure une expression C#
+ * « {…} ». Rétablie ensuite par son échappement `\uE000`.
+ */
+const sqlName = (name: string) =>
+  name.replace(/[\uE000\uE001]/g, (c) => `\uE001${c === '\uE000' ? 0 : 1}`);
+
+/**
  * Chaîne interpolée C# (« $"…" ») du texte SQL : guillemets, fins de ligne et accolades
  * échappés.
  */
@@ -464,7 +472,8 @@ const interpolated = (sql: string) =>
   `$"${csEscape(sql)
     .replace(/\{/g, '{{')
     .replace(/\}/g, '}}')
-    .replace(/\uE000([^\uE000]+)\uE000/g, '{$1}')}"`;
+    .replace(/\uE000([^\uE000]+)\uE000/g, '{$1}')
+    .replace(/\uE001([01])/g, '\\uE00$1')}"`;
 
 /**
  * Méthodes du contexte (fichier `Contexte.Functions.cs`) et classes des résultats : lignes
@@ -489,7 +498,7 @@ function routineMethods(
       notes.push({ kind: 'routine-skipped', name: routine.name, detail: 'out' });
       continue;
     }
-    const target = qualifiedName(provider, routine);
+    const target = sqlName(qualifiedName(provider, routine));
     const paramNames = new Set<string>(['cancellationtoken']);
     const params = routine.parameters.map((p, i) => {
       const base = pascal(p.name.replace(/^[@:]/, '') || `param${i + 1}`);

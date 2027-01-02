@@ -173,4 +173,28 @@ describe('code EF Core', () => {
     }
     expect(csString('a\u2028"b\\')).toBe('"a\\u2028\\"b\\\\"');
   });
+
+  it('nom qui porte la marque des paramètres : aucune expression C# dans la requête', () => {
+    const { files } = scaffoldEfCore(
+      [],
+      [],
+      [
+        {
+          schema: 'app',
+          name: 'f\uE000System.Environment.Exit(1)\uE000\uE001',
+          kind: 'function',
+          parameters: [{ name: 'p', dataType: 'text', mode: 'in' }],
+          columns: [],
+          returns: 'integer',
+        },
+      ],
+      options,
+    );
+    const functions = file(files, 'VentesContext.Functions.cs');
+    // Seul le paramètre de la méthode est interpolé ; le nom reste du texte, échappé.
+    expect(functions.match(/(?<!\{)\{[^{}]*\}/g)).toEqual(['{p}']);
+    expect(functions).toContain(
+      '$"SELECT app.\\"f\\uE000System.Environment.Exit(1)\\uE000\\uE001\\"({p}) AS \\"Value\\""',
+    );
+  });
 });
