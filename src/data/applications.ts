@@ -164,6 +164,13 @@ export interface Capture {
   legende: string;
 }
 
+/**
+ * Taille des captures de public/captures/ (toutes en 1440 × 900, vérifié par un test) : donnée
+ * aux <img> (`width`, `height`) pour que le navigateur réserve leur place avant de les recevoir.
+ */
+export const LARGEUR_CAPTURE = 1440;
+export const HAUTEUR_CAPTURE = 900;
+
 export interface Fonction {
   icone: IconePoint;
   titre: string;

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { Application } from '../data/applications';
+import { HAUTEUR_CAPTURE, LARGEUR_CAPTURE, type Application } from '../data/applications';
 import { useT } from '../i18n';
 import { IconeApp } from './IconeApp';
 import { Visionneuse } from './Visionneuse';
@@ -34,8 +34,17 @@ export function Captures({ app }: { app: Application }) {
         aria-label={t('captures.agrandir', { legende: capture.legende })}
       >
         {/* Astuce React : changer la `key` recrée l'élément, ce qui rejoue l'animation CSS
-            d'apparition à chaque nouvelle image. */}
-        <img key={capture.fichier} src={`captures/${capture.fichier}`} alt={capture.legende} />
+            d'apparition à chaque nouvelle image. `fetchPriority="high"` : c'est la plus grande
+            image de la page, le navigateur la demande avant les autres. */}
+        <img
+          key={capture.fichier}
+          src={`captures/${capture.fichier}`}
+          alt={capture.legende}
+          width={LARGEUR_CAPTURE}
+          height={HAUTEUR_CAPTURE}
+          fetchPriority="high"
+          decoding="async"
+        />
       </button>
       <p className="capture-legende">{capture.legende}</p>
       {captures.length > 1 && (
@@ -49,7 +58,14 @@ export function Captures({ app }: { app: Application }) {
               className="capture-miniature"
               onClick={() => setActive(i)}
             >
-              <img src={`captures/${c.fichier}`} alt="" loading="lazy" />
+              <img
+                src={`captures/${c.fichier}`}
+                alt=""
+                width={LARGEUR_CAPTURE}
+                height={HAUTEUR_CAPTURE}
+                loading="lazy"
+                decoding="async"
+              />
             </button>
           ))}
         </div>

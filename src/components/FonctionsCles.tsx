@@ -1,6 +1,12 @@
 import { Check, Maximize2 } from 'lucide-react';
 import { memo, useMemo, useState } from 'react';
-import type { Application, Capture, Fonction } from '../data/applications';
+import {
+  HAUTEUR_CAPTURE,
+  LARGEUR_CAPTURE,
+  type Application,
+  type Capture,
+  type Fonction,
+} from '../data/applications';
 import { useRevele } from '../hooks/useRevele';
 import { useT } from '../i18n';
 import { BadgeAVenir } from './BadgeAVenir';
@@ -120,7 +126,14 @@ function CaptureFonction({ capture, onClick }: { capture: Capture; onClick: () =
       onClick={onClick}
       aria-label={t('captures.agrandir', { legende: capture.legende })}
     >
-      <img src={`captures/${capture.fichier}`} alt={capture.legende} loading="lazy" />
+      <img
+        src={`captures/${capture.fichier}`}
+        alt={capture.legende}
+        width={LARGEUR_CAPTURE}
+        height={HAUTEUR_CAPTURE}
+        loading="lazy"
+        decoding="async"
+      />
       <span className="fonction-agrandir" aria-hidden>
         <Maximize2 size={16} />
       </span>

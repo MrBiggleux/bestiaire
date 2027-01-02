@@ -77,7 +77,7 @@ function Equation({ app, rang }: { app: Application; rang: number }) {
       </span>
       <span className="equation-signe">=</span>
       <Lien href={`#/${app.id}`} className="equation-nom">
-        <IconeApp app={app} taille={28} />
+        <IconeApp app={app} taille={28} differee />
         {app.nom}
       </Lien>
     </li>

@@ -1178,6 +1178,8 @@ main {
 }
 .capture-principale img {
   width: 100%;
+  /* `height: auto` : les attributs width / height de l'image ne fixent pas sa hauteur. */
+  height: auto;
   aspect-ratio: 16 / 10;
   object-fit: cover;
   object-position: top left;
@@ -1222,6 +1224,7 @@ main {
   border-color: var(--app-1);
 }
 .capture-miniature img {
+  height: auto;
   aspect-ratio: 16 / 10;
   object-fit: cover;
   object-position: top left;
@@ -1458,6 +1461,7 @@ main {
 }
 .fonction-capture img {
   width: 100%;
+  height: auto;
   aspect-ratio: 16 / 10;
   object-fit: cover;
   object-position: top left;
