@@ -132,10 +132,12 @@ announces a new release. It copies the installers from the applications' release
 (`npm run releases`, repositories in `scripts/depots.json`), builds the site and deploys it to GitHub
 Pages: `https://mrbiggleux.github.io/bestiaire/`.
 
-The applications themselves read their downloads and updates from
-`https://bestiaire-apps.runasp.net` (address chosen on 2 November 2026; manifest read by Gitsune's
-update: `https://bestiaire-apps.runasp.net/telechargements/manifeste.json`). This workflow does not
-publish to that address.
+The update manifests written by `npm run manifeste` (`updates/stable.json` and `beta.json`, see
+"Automatic updates" above) carry absolute addresses under `https://bestiaire-apps.runasp.net`
+(address chosen on 2 November 2026, `site` in `scripts/mises-a-jour.json`): only the applications
+listed in that file read them, Kagiryu alone today. Gitsune is not one of them: it updates itself
+from the GitHub releases of its own repository (the `latest.json` attached to each release), and
+reads nothing from this site. This workflow does not publish to that address.
 
 The repository is public: GitHub Pages and the Actions minutes of standard runners are free.
 
@@ -155,9 +157,14 @@ To be set once in the repository:
 
 ### Republishing when an application makes a release
 
-Add this at the end of an application's release workflow (with, in that repository, a
-`BESTIAIRE_TOKEN` secret: a fine-grained token limited to the `bestiaire` repository, permission
-**Contents: Read and write**):
+Add this at the end of an application's release workflow, with a `BESTIAIRE_TOKEN` secret in that
+repository. The token is only used to send the `release-publiee` event (`repository_dispatch`) to this
+repository; it reads no release (that is `RELEASES_TOKEN`, read-only, above). Create a fine-grained
+token limited to the `bestiaire` repository alone, with the single permission
+**Contents: Read and write**: GitHub asks for write access to "Contents" to create a repository
+dispatch event, and refuses the call with **Contents: Read-only**. No other permission is needed.
+Since that permission also allows pushing to this repository, give the token a short expiry and keep
+`main` protected:
 
 ```yaml
 - name: Republish the Bestiaire website

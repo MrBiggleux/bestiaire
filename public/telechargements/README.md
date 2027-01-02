@@ -65,9 +65,11 @@ telechargements/
 
 ## Update signatures
 
-The suite's applications (Gitsune, Baku…) update themselves from this site: they read `manifeste.json`, download
-their system's installer, check its size and SHA-256 checksum and, when a minisign public key is compiled in
-(`GITSUNE_UPDATE_PUBKEY`, `BAKU_UPDATE_PUBKEY`…), its signature: an unsigned file is then refused.
+An application of the suite that updates itself from this site reads `manifeste.json`, downloads its system's
+installer, checks its size and SHA-256 checksum and, when a minisign public key is compiled in
+(`BAKU_UPDATE_PUBKEY`…), its signature: an unsigned file is then refused. Not every application does: Gitsune
+updates itself from the GitHub releases of its own repository (`latest.json`) and does not read this manifest, and
+the applications of `scripts/mises-a-jour.json` read the `updates/` manifests ("Automatic updates", below).
 
 An installer's signature is a **separate entry** of `fichiers`, served next to it:
 
