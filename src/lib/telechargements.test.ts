@@ -17,10 +17,13 @@ import {
   type VersionPubliee,
 } from './telechargements';
 import { traduire, type CleMessage } from '../i18n';
+import { en } from '../i18n/locales/en';
+import { fr } from '../i18n/locales/fr';
+import { sr } from '../i18n/locales/sr';
 
-const tFr = (cle: CleMessage) => traduire('fr', cle);
-const tEn = (cle: CleMessage) => traduire('en', cle);
-const tSr = (cle: CleMessage) => traduire('sr', cle);
+const tFr = (cle: CleMessage) => traduire(fr, cle);
+const tEn = (cle: CleMessage) => traduire(en, cle);
+const tSr = (cle: CleMessage) => traduire(sr, cle);
 
 function fichier(nom: string, partiel: Partial<Fichier>): Fichier {
   return {
