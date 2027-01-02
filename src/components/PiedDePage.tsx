@@ -19,7 +19,7 @@ export function PiedDePage() {
         <nav className="pied-apps" aria-label={t('entete.applications')}>
           {applications.map((app) => (
             <Lien key={app.id} href={`#/${app.id}`} data-app={app.id}>
-              <IconeApp app={app} taille={20} />
+              <IconeApp app={app} taille={20} differee />
               {app.nom}
             </Lien>
           ))}

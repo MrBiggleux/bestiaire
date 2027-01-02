@@ -67,7 +67,7 @@
   {
     "name": "en-tête Cookie",
     "input": "Cookie: session_id=42ab; theme=dark",
-    "expected": "Cookie: ••••••; theme=dark"
+    "expected": "Cookie: ••••••"
   },
   {
     "name": "ligne sans secret",
@@ -153,5 +153,110 @@
     "name": "mots qui contiennent une clé",
     "input": "monkey_business=1 tokenizer=gpt PublicKeyName=x",
     "expected": "monkey_business=1 tokenizer=gpt PublicKeyName=x"
+  },
+  {
+    "name": "plusieurs cookies",
+    "input": "Cookie: a=1; session=xyz; theme=dark\nHost: example.com",
+    "expected": "Cookie: ••••••\nHost: example.com"
+  },
+  {
+    "name": "en-tête Set-Cookie",
+    "input": "Set-Cookie: sid=\"abc123\"; Path=/; HttpOnly\nContent-Type: text/html",
+    "expected": "Set-Cookie: ••••••\nContent-Type: text/html"
+  },
+  {
+    "name": "en-tête Authorization, schéma token",
+    "input": "> Authorization: token abcdef123456\n> Accept: */*",
+    "expected": "> Authorization: ••••••\n> Accept: */*"
+  },
+  {
+    "name": "en-tête Authorization, schéma ApiKey",
+    "input": "Authorization: ApiKey k3y-value_1",
+    "expected": "Authorization: ••••••"
+  },
+  {
+    "name": "en-tête Authorization, schéma SSWS",
+    "input": "authorization: SSWS 00abcDEF-ghi",
+    "expected": "authorization: ••••••"
+  },
+  {
+    "name": "en-tête Proxy-Authorization",
+    "input": "Proxy-Authorization: Custom abc def\nHost: example.com",
+    "expected": "Proxy-Authorization: ••••••\nHost: example.com"
+  },
+  {
+    "name": "jeton Bearer court",
+    "input": "Authorization: Bearer abc",
+    "expected": "Authorization: ••••••"
+  },
+  {
+    "name": "jeton Bearer suivi d'un texte",
+    "input": "Authorization: Bearer abc.def-123456 rejected (401)",
+    "expected": "Authorization: Bearer •••••• rejected (401)"
+  },
+  {
+    "name": "en-tête Authorization entre guillemets",
+    "input": "{'Authorization': 'token abcdef123456', 'Accept': 'json'}",
+    "expected": "{'Authorization': ••••••, 'Accept': 'json'}"
+  },
+  {
+    "name": "noms composés du JSON",
+    "input": "{\"dbPassword\": \"hun\\\"ter2\", \"JwtSecret\": \"s3cr3t\", \"x-api-key\": \"k-123\", \"pageSize\": 20}",
+    "expected": "{\"dbPassword\": \"••••••\", \"JwtSecret\": \"••••••\", \"x-api-key\": \"••••••\", \"pageSize\": 20}"
+  },
+  {
+    "name": "noms composés",
+    "input": "SmtpPassword=hunter2 githubToken: abc123 port=25",
+    "expected": "SmtpPassword=•••••• githubToken: •••••• port=25"
+  },
+  {
+    "name": "noms ordinaires qui finissent ou commencent comme une clé",
+    "input": "tokenizer: fast, passwordPolicy: strict, bypass=true, compass: north, basic_auth=off",
+    "expected": "tokenizer: fast, passwordPolicy: strict, bypass=true, compass: north, basic_auth=off"
+  },
+  {
+    "name": "phrase secrète",
+    "input": "passphrase=correct-horse key_passphrase: \"battery staple\" next",
+    "expected": "passphrase=•••••• key_passphrase: •••••• next"
+  },
+  {
+    "name": "chaîne de connexion, valeur avec des espaces",
+    "input": "Server=db;Password=my secret phrase;Encrypt=true",
+    "expected": "Server=db;Password=••••••;Encrypt=true"
+  },
+  {
+    "name": "logfmt suivi d'un point-virgule",
+    "input": "password=abc user=bob; done",
+    "expected": "password=•••••• user=bob; done"
+  },
+  {
+    "name": "clé privée PEM tronquée",
+    "input": "key:\n-----BEGIN OPENSSH PRIVATE KEY-----\nb3Blbn\nAAAA",
+    "expected": "key:\n-----BEGIN PRIVATE KEY-----••••••-----END PRIVATE KEY-----"
+  },
+  {
+    "name": "clé privée PGP",
+    "input": "-----BEGIN PGP PRIVATE KEY BLOCK-----\n\nlQOYBF\n=abcd\n-----END PGP PRIVATE KEY BLOCK-----\nend",
+    "expected": "-----BEGIN PRIVATE KEY-----••••••-----END PRIVATE KEY-----\nend"
+  },
+  {
+    "name": "adresses e-mail entourées de ponctuation",
+    "input": "<jane.doe@example.com>, -bob+tag@mail.example.org.",
+    "expected": "<••••••@example.com>, ••••••@mail.example.org."
+  },
+  {
+    "name": "jeton d'annulation et curseur de page : pas des secrets",
+    "input": "Task RunAsync(CancellationToken cancellationToken = default);\nawait f(cancellationToken: ct);\n\"nextPageToken\": \"CAESBQ\", continuation_token=abc123; page-token: xyz",
+    "expected": "Task RunAsync(CancellationToken cancellationToken = default);\nawait f(cancellationToken: ct);\n\"nextPageToken\": \"CAESBQ\", continuation_token=abc123; page-token: xyz"
+  },
+  {
+    "name": "booléens et valeurs vides jamais masqués",
+    "input": "withCredentials: true, \"useToken\": \"false\", password=null; secret = undefined",
+    "expected": "withCredentials: true, \"useToken\": \"false\", password=null; secret = undefined"
+  },
+  {
+    "name": "nom composé qui reste un secret",
+    "input": "accessToken = abc123def; githubToken: ghx, \"pageApiToken\": \"zzz\", dbPassword=true1",
+    "expected": "accessToken = ••••••; githubToken: ••••••, \"pageApiToken\": \"••••••\", dbPassword=••••••"
   }
 ]

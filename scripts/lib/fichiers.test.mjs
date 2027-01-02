@@ -138,6 +138,41 @@ describe('comparerVersions', () => {
     ]);
   });
 
+  it('compare les préversions identifiant par identifiant (semver, § 11)', () => {
+    // L'exemple de la spécification, dans l'ordre.
+    const ordre = [
+      '1.0.0-alpha',
+      '1.0.0-alpha.1',
+      '1.0.0-alpha.beta',
+      '1.0.0-beta',
+      '1.0.0-beta.2',
+      '1.0.0-beta.11',
+      '1.0.0-rc.1',
+      '1.0.0',
+    ];
+    expect([...ordre].reverse().sort(comparerVersions)).toEqual(ordre);
+    // Un nombre passe avant un texte, deux textes se comparent dans l'ordre ASCII.
+    expect(comparerVersions('1.0.0-1', '1.0.0-alpha')).toBeLessThan(0);
+    expect(comparerVersions('1.0.0-Beta', '1.0.0-alpha')).toBeLessThan(0);
+  });
+
+  it('distingue deux préversions qui contiennent un tiret', () => {
+    expect(comparerVersions('1.0.0-rc-1', '1.0.0-rc-2')).toBeLessThan(0);
+    expect(comparerVersions('1.0.0-rc-2', '1.0.0-rc-1')).toBeGreaterThan(0);
+    expect(comparerVersions('1.0.0-rc-1', '1.0.0-rc-1')).toBe(0);
+    expect(comparerVersions('1.0.0-rc-1', '1.0.0')).toBeLessThan(0);
+    expect(['1.0.0-rc-2', '1.0.0', '1.0.0-rc-1'].sort(comparerVersions)).toEqual([
+      '1.0.0-rc-1',
+      '1.0.0-rc-2',
+      '1.0.0',
+    ]);
+  });
+
+  it('ignore les métadonnées de construction', () => {
+    expect(comparerVersions('1.0.0+build.5', '1.0.0')).toBe(0);
+    expect(comparerVersions('1.0.0-rc.1+a-b', '1.0.0-rc.1')).toBe(0);
+  });
+
   it('reconnaît les noms de dossier de version', () => {
     expect(MOTIF_VERSION.test('0.3.0')).toBe(true);
     expect(MOTIF_VERSION.test('1.0.0-beta.1')).toBe(true);

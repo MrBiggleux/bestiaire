@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { infoLangue, type Langue } from '../i18n';
 import { analyserMarkdown, type ElementListe, type Morceau } from '../lib/markdown';
 
@@ -37,7 +37,10 @@ function Liste({ elements }: { elements: ElementListe[] }): ReactNode {
  * porte alors une `key`, comme dans un `map` ordinaire.
  */
 export function NotesVersion({ texte, langue }: { texte: string; langue?: Langue }) {
-  const blocs = analyserMarkdown(texte);
+  // Astuce React : `useMemo` garde le résultat de l'analyse d'un rendu à l'autre, tant que le
+  // texte ne change pas. Sans lui, le Markdown serait analysé de nouveau à chaque rendu du
+  // parent (changement de thème, de langue de l'interface, ouverture d'un dépliant…).
+  const blocs = useMemo(() => analyserMarkdown(texte), [texte]);
   return (
     <div className="notes-version" lang={langue && infoLangue(langue).locale}>
       {blocs.map((bloc, i) => {

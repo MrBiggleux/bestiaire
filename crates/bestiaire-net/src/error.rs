@@ -211,9 +211,13 @@ pub async fn check_status(response: reqwest::Response) -> Result<reqwest::Respon
 
 /// Erreur structurée d'un échec de transport (délai, connexion, adresse refusée…). Un refus
 /// de la protection contre la SSRF garde l'hôte refusé en sujet et ses adresses en détail
-/// ([`crate::ssrf::refused_detail`]).
+/// ([`crate::ssrf::refused_detail`]). L'adresse entière ne part jamais dans le détail : le chemin
+/// d'un webhook ou un paramètre est parfois le secret, et le détail finit à l'écran et dans les
+/// journaux. L'hôte reste le sujet.
 pub fn net_error(e: reqwest::Error) -> Error {
     let host = e.url().and_then(|u| u.host_str()).unwrap_or_default().to_owned();
+    // reqwest ajoute « for url (…) » à son message : retirée avant la mise en forme.
+    let e = e.without_url();
     if let Some(blocked) = crate::ssrf::blocked_cause(&e) {
         let mut error = blocked.to_error();
         if error.subject.is_none() {

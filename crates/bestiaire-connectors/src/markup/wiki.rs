@@ -413,18 +413,19 @@ fn inline(text: &str) -> Vec<Inline> {
         if let Some(make) = emphasis(marker) {
             let width = marker.len();
             let next = chars.get(i + width).copied();
-            if is_boundary(previous) && next.is_some_and(|n| !n.is_whitespace() && n != c) {
-                if let Some(end) = closing(&chars, i + width, marker) {
-                    flush(&mut plain, &mut out);
-                    let inner: String = chars[i + width..end].iter().collect();
-                    let children = inline(&inner);
-                    match make {
-                        Some(make) => push_inline(&mut out, make(children)),
-                        None => children.into_iter().for_each(|child| push_inline(&mut out, child)),
-                    }
-                    i = end + width;
-                    continue;
+            if is_boundary(previous)
+                && next.is_some_and(|n| !n.is_whitespace() && n != c)
+                && let Some(end) = closing(&chars, i + width, marker)
+            {
+                flush(&mut plain, &mut out);
+                let inner: String = chars[i + width..end].iter().collect();
+                let children = inline(&inner);
+                match make {
+                    Some(make) => push_inline(&mut out, make(children)),
+                    None => children.into_iter().for_each(|child| push_inline(&mut out, child)),
                 }
+                i = end + width;
+                continue;
             }
         }
         plain.push(c);

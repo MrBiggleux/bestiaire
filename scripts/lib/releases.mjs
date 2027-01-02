@@ -4,7 +4,7 @@
  * scripts/recuperer-releases.mjs et ses tests.
  */
 import { comparerVersions, decrireFichiers } from './fichiers.mjs';
-import { FICHIERS_FRAICHEUR } from './mises-a-jour.mjs';
+import { FICHIERS_FRAICHEUR, estPreversion } from './mises-a-jour.mjs';
 
 /**
  * Version d'un tag : `v0.3.0`, `0.3.0`, `loggy-v0.1.0` (release-please avec composant),
@@ -37,6 +37,58 @@ export function fichiersUtiles(release, { miseAJour = false } = {}) {
 }
 
 /**
+ * Sans empreinte annoncée, un fichier plus petit que cela (signature, manifeste…) est toujours
+ * repris : une signature refaite garde la même taille, et le reprendre ne coûte rien.
+ */
+export const PETIT_FICHIER = 1_000_000;
+
+/**
+ * Empreinte SHA-256 qu'annonce GitHub pour un fichier de release (`digest: "sha256:<hex>"`,
+ * absente des releases anciennes) : 64 chiffres hexadécimaux en minuscules, ou `null`.
+ */
+export function empreinteAnnoncee(asset) {
+  const trouve = /^sha256:([0-9a-f]{64})$/i.exec(asset?.digest ?? '');
+  return trouve ? trouve[1].toLowerCase() : null;
+}
+
+/**
+ * Le fichier déjà présent est-il encore celui de la release ? `local` : `{ taille, modifie,
+ * sha256 }` du fichier sur le disque (`modifie` en millisecondes ; `sha256` n'est utile que si
+ * la release annonce une empreinte), `null` s'il manque.
+ *
+ * - Avec une empreinte annoncée : seule l'égalité des empreintes compte. La taille ne prouve
+ *   rien : une signature refaite a la même longueur, un installateur reconstruit peut l'avoir.
+ * - Sans empreinte (release ancienne) : un petit fichier est toujours repris ; un gros est gardé
+ *   s'il a la même taille et si la release ne l'a pas remplacé depuis qu'il a été téléchargé
+ *   (`updated_at` du fichier de la release, pas plus récent que le fichier local).
+ */
+export function estAJour(asset, local) {
+  if (!local || local.taille !== asset.size) return false;
+  const annoncee = empreinteAnnoncee(asset);
+  if (annoncee) return local.sha256 === annoncee;
+  if (asset.size < PETIT_FICHIER) return false;
+  const remplace = Date.parse(asset.updated_at ?? '');
+  return Number.isFinite(remplace) && Number.isFinite(local.modifie) && remplace <= local.modifie;
+}
+
+/**
+ * Défaut d'un fichier qui vient d'être téléchargé (`recu` : `{ taille, sha256 }`) : le message
+ * de l'erreur, ou `null` s'il est bien celui de la release (taille, et empreinte quand la
+ * release en annonce une). Un fichier en défaut n'est jamais gardé.
+ */
+export function defautDuFichierRecu(asset, recu) {
+  if (recu.taille !== asset.size)
+    return `${asset.name} : ${recu.taille} octets reçus sur ${asset.size}`;
+  const annoncee = empreinteAnnoncee(asset);
+  if (annoncee && recu.sha256 !== annoncee)
+    return (
+      `${asset.name} : empreinte SHA-256 inattendue, fichier refusé ` +
+      `(reçue ${recu.sha256}, annoncée par la release ${annoncee})`
+    );
+  return null;
+}
+
+/**
  * Fichiers de fraîcheur (`freshness.json` et sa signature, produits et signés par
  * l'application) de la release la plus récente qui en a : `{ version, assets }`, ou `null`.
  */
@@ -58,7 +110,10 @@ export function fraicheurDepuisReleases(releases) {
 /**
  * Releases à publier, de la plus récente à la plus ancienne : publiées (pas de brouillon),
  * avec une version dans le tag et au moins un installateur, une seule par version, `max` au
- * plus. La dernière version finale est toujours gardée, même derrière des préversions.
+ * plus. La dernière version finale est toujours gardée, même derrière des préversions. Une
+ * préversion : un suffixe dans le numéro (`1.0.0-beta.1`) ou la case « pre-release » de GitHub,
+ * même sur un tag de version finale (`v1.3.0`) — la règle du canal `stable` des mises à jour
+ * (`estPreversion`, scripts/lib/mises-a-jour.mjs).
  */
 export function choisirReleases(releases, max) {
   const parVersion = new Map();
@@ -72,7 +127,9 @@ export function choisirReleases(releases, max) {
   }
   const triees = [...parVersion.values()].sort((a, b) => comparerVersions(b.version, a.version));
   const retenues = triees.slice(0, Math.max(1, max));
-  const finale = triees.find((r) => !r.version.includes('-'));
+  const finale = triees.find(
+    (r) => !estPreversion({ version: r.version, prerelease: r.release.prerelease }),
+  );
   if (finale && !retenues.includes(finale)) retenues[retenues.length - 1] = finale;
   return retenues;
 }

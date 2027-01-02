@@ -194,10 +194,10 @@ impl JiraConnector {
         let reply = self
             .write(Method::POST, &site, &path, &json!({ "fields": fields }))
             .await?;
-        if reply.status == StatusCode::BAD_REQUEST {
-            if let Some(error) = refused_fields(&reply.body) {
-                return Err(error);
-            }
+        if reply.status == StatusCode::BAD_REQUEST
+            && let Some(error) = refused_fields(&reply.body)
+        {
+            return Err(error);
         }
         if !reply.is_success() {
             return Err(http_error(&site, &reply));
@@ -243,10 +243,10 @@ impl JiraConnector {
         if reply.status == StatusCode::NOT_FOUND {
             return Err(err!(IssueNotFound, key));
         }
-        if reply.status == StatusCode::BAD_REQUEST {
-            if let Some(error) = refused_fields(&reply.body) {
-                return Err(error);
-            }
+        if reply.status == StatusCode::BAD_REQUEST
+            && let Some(error) = refused_fields(&reply.body)
+        {
+            return Err(error);
         }
         if !reply.is_success() {
             return Err(http_error(&site, &reply));

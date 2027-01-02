@@ -63,7 +63,7 @@ whole repository, packages included (same rules).
 
 ## Rust crates
 
-2024 edition, `rust-version` 1.85 (like Gitsune), common version (`[workspace.package]`). No
+2024 edition, `rust-version` 1.96 (what the dependencies require), common version (`[workspace.package]`). No
 Tauri, no translated text: errors carry a code that each application's interface translates.
 
 - **`bestiaire-secrets`** (from Inkoi `d5ddf2a`): `SecretStore`, `KeyringStore` (the system
@@ -107,6 +107,10 @@ Tauri, no translated text: errors carry a code that each application's interface
   | `benchmark`    | `198.18.0.0/15` (RFC 2544)                   | a proxy's "fake DNS" (Zscaler, Netskope…) |
   | `unique-local` | `fc00::/7`                                   | IPv6 local network                        |
   | `reserved`     | null, broadcast, documentation, `240/4`…     | non-routable address                      |
+
+  An IPv6 address that carries an IPv4 one (NAT64 `64:ff9b::/96`, 6to4 `2002::/16`) gets the
+  category of that IPv4 address, and stays public when it is public; Teredo `2001::/32`, the
+  local-use NAT64 prefix `64:ff9b:1::/48` and the former site-local `fec0::/10` are `reserved`.
 
   On the interface side, `parseBlockedAddresses` from `@bestiaire/connectors` reads this
   detail; for all these categories, the application can offer the site's "local network" option
@@ -186,7 +190,13 @@ generation, position)`), each one bounded (`set_max_bytes`, 32 MiB by default: t
     default (empty `IngestConfig`); `IngestPorts { http, udp, syslog, otlp, network }` gives
     loopback addresses, all interfaces only with `network`; bounded submissions (`MAX_BODY`
     16 MiB, `otlp::MAX_INFLATED` 64 MiB decompressed, one datagram, `syslog::MAX_MESSAGE` 256 KiB
-    without a line ending). Opening failures as text (`IngestStatus.error`, Loginu's) and coded
+    without a line ending); bounded number of streams created by the network
+    (`stream::set_max_streams`, 64 by default: beyond it HTTP and OTLP answer `429`, UDP and
+    syslog drop the submission; `stream::append` for the application's own streams is not
+    bounded) and of syslog TCP connections (`syslog::MAX_CONNECTIONS`). A web page cannot write
+    to the streams: an HTTP request with an `Origin` header gets `403` (`router()` included),
+    and a port opened on the loopback only serves requests whose `Host` names it (`localhost`,
+    `127.0.0.1`, `[::1]`, `host.docker.internal`…; DNS rebinding). Opening failures as text (`IngestStatus.error`, Loginu's) and coded
     (`failures`: protocol, address, `inUse`, `denied`). Suggested ports: 5341 (Seq), 7071 (UDP),
     5514 (syslog, 514 requires privileges), 4318 (OTLP).
 
@@ -502,9 +512,15 @@ on_text)` → `AiText`; `check_key` (Claude, OpenAI, Gemini: model list, one pag
   - `Ai::new(AiClient, Arc<dyn SecretStore>)` (`.with_policy(Policy::from_env("LOGINU_AI"))`):
     `key`, `set_key` (empty: deletes), `key_status` → `KeyStatus` (booleans only),
     `check(provider, typed key?)`, `models(&Target, typed key?)`, `stream(op_id, …)`,
-    `complete(op_id, &Target, &Prompt, on_text)`, `cancel(op_id)`. Workstation rule (`Policy`:
-    `off`, `0`, `false`, `no`, `disabled`; `local`: the local model only, not the compatible
-    endpoint) applied to sending, checks and lists.
+    `complete(op_id, &Target, &Prompt, on_text)`, `cancel(op_id)`. Workstation rule (`Policy`)
+    applied to sending, checks and lists; it fails closed: unset, empty, `on`, `1`, `true`,
+    `yes`, `enabled` or `all` allow everything; `local`, `local-only` or `local_only` allow the
+    local model only (not the compatible endpoint), and only at an address of the computer or
+    of the local network (`Policy::check_target`, `bestiaire_net::ssrf::is_local_host`: a
+    loopback, private, link-local or unique-local IP address, `localhost`, a single-label name,
+    or a name in `.localhost`, `.local`, `.lan`, `.internal` or `.home.arpa`; no DNS lookup);
+    `off`, `0`, `false`, `no`, `disabled`, `disable`, `none` and any other value disable the
+    helpers (`aiDisabled`).
   - `copilot`: CLI searched in the PATH and the usual folders (`program`, `Cli::locate`) or chosen
     (`Cli::at`, `AiClient::with_copilot`); `status` (version, account: variable, `copilot login`,
     `gh`, without networking), `login(on_code)` (code from `copilot login --device-code`, an older
@@ -514,8 +530,11 @@ on_text)` → `AiText`; `check_key` (Claude, OpenAI, Gemini: model list, one pag
   - Instructions (`prompt`): `AiOptions` (flattened `Target` + `language`), `prompt_language`
     (`fr` → `French`), `system_prompt(intro, rules)`, `tagged`, `bounded`, `tail`,
     `bounded_lines`, `os_name`, `MASK_RULE`.
-  - Masking: `redact` (same patterns as Loginu's `redact.ts`: `key=value`, JSON, `Bearer`, JWT,
-    credentials in an address, prefixes `sk-`, `ghp_`, `AKIA`, `AIza`…, PEM, e-mails), `Redactor`
+  - Masking: `redact` (same patterns as Loginu's `redact.ts`: `key=value`, compound key names
+    such as `dbPassword` (but not `cancellationToken`, paging cursors such as `nextPageToken`,
+    nor the values `true`, `false`, `null`, `default`…), JSON, `Bearer`, JWT, whole `Authorization` / `Cookie` header values,
+    credentials in an address, prefixes `sk-`, `ghp_`, `AKIA`, `AIza`…, Slack and Discord
+    webhooks, PEM and PGP private keys, even truncated, e-mails), `Redactor`
     (values known to the application, at least 3 characters, longest first, then `redact`),
     `url_credentials`, `MASK`. Cases shared with `@bestiaire/ai`:
     `packages/ai/src/redact.cases.json`.
@@ -563,7 +582,9 @@ on_text)` → `AiText`; `check_key` (Claude, OpenAI, Gemini: model list, one pag
   - `shells`: `system_shells()` (Windows: PowerShell 7, Windows PowerShell, cmd, Git Bash; macOS
     and Linux: zsh, bash, fish, sh, as login shells on macOS; the default first: `$SHELL`,
     otherwise PowerShell), `find_program` / `find_program_or` (`PATH`, then the usual places;
-    `PATHEXT` on Windows). The interface asks for a profile, never a free-form command line.
+    `PATHEXT` on Windows; relative entries such as `.` are ignored, here as in the lookups of
+    `bestiaire-ai`, `bestiaire-agents` and `bestiaire-analysis`: a program lying in the working
+    folder, possibly an unknown repository, is never picked). The interface asks for a profile, never a free-form command line.
   - Errors `{ code, subject?, detail? }`: `pty`, `spawn` (subject: the program), `io`, `closed`.
     Real tests with `/bin/sh` (Unix): output, input, size, environment, prompt (and refusal when
     the echo stays on), program left in the background, registry.

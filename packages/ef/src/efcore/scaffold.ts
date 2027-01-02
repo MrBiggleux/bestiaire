@@ -6,7 +6,15 @@ import type { DbRoutine, DbTable } from '../schema';
 import { isIdentity, plural, singular, storeType, unique } from '../edmx/model';
 import { qualifiedName } from '../sqlNames';
 import type { DbColumn, DbProvider, DbRelation } from '../schema';
-import { clrType, csIdentifier, csString, pascal, propertyType, type ClrType } from './csharp';
+import {
+  clrType,
+  csEscape,
+  csIdentifier,
+  csString,
+  pascal,
+  propertyType,
+  type ClrType,
+} from './csharp';
 
 export interface EfCoreOptions {
   /** Espace de noms des classes (« Ventes.Data »). */
@@ -448,14 +456,24 @@ function contextClass(entities: Entity[], links: Link[], options: EfCoreOptions)
 /** Paramètre dans le texte SQL, remplacé par « {nom} » une fois le texte échappé. */
 const slot = (name: string) => `\uE000${name}\uE000`;
 
-/** Chaîne interpolée C# (« $"…" ») du texte SQL : guillemets et accolades échappés. */
+/**
+ * Nom venu de la base dans le texte SQL : la marque des paramètres (U+E000) qu'il contiendrait
+ * est mise de côté, sinon `interpolated` ferait de ce qu'elle entoure une expression C#
+ * « {…} ». Rétablie ensuite par son échappement `\uE000`.
+ */
+const sqlName = (name: string) =>
+  name.replace(/[\uE000\uE001]/g, (c) => `\uE001${c === '\uE000' ? 0 : 1}`);
+
+/**
+ * Chaîne interpolée C# (« $"…" ») du texte SQL : guillemets, fins de ligne et accolades
+ * échappés.
+ */
 const interpolated = (sql: string) =>
-  `$"${sql
-    .replace(/\\/g, '\\\\')
-    .replace(/"/g, '\\"')
+  `$"${csEscape(sql)
     .replace(/\{/g, '{{')
     .replace(/\}/g, '}}')
-    .replace(/\uE000([^\uE000]+)\uE000/g, '{$1}')}"`;
+    .replace(/\uE000([^\uE000]+)\uE000/g, '{$1}')
+    .replace(/\uE001([01])/g, '\\uE00$1')}"`;
 
 /**
  * Méthodes du contexte (fichier `Contexte.Functions.cs`) et classes des résultats : lignes
@@ -480,7 +498,7 @@ function routineMethods(
       notes.push({ kind: 'routine-skipped', name: routine.name, detail: 'out' });
       continue;
     }
-    const target = qualifiedName(provider, routine);
+    const target = sqlName(qualifiedName(provider, routine));
     const paramNames = new Set<string>(['cancellationtoken']);
     const params = routine.parameters.map((p, i) => {
       const base = pascal(p.name.replace(/^[@:]/, '') || `param${i + 1}`);
@@ -618,5 +636,14 @@ function routineMethods(
   return files;
 }
 
+/**
+ * Texte d'un commentaire de documentation `///`. Une fin de ligne (U+0085, U+2028 et U+2029
+ * compris) y devient une espace : elle fermerait le commentaire, et la suite du nom (venu de
+ * la base) serait écrite comme du code.
+ */
 const escapeXml = (text: string) =>
-  text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  text
+    .replace(/[\r\n\u0085\u2028\u2029]+/g, ' ')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');

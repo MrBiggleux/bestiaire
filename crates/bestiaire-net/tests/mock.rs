@@ -316,6 +316,24 @@ async fn serveur_injoignable() {
 }
 
 #[tokio::test]
+async fn adresse_secrete_absente_de_l_erreur() {
+    // L'adresse d'un webhook est son secret : ni son chemin ni ses paramètres dans l'erreur.
+    let address = TcpListener::bind("127.0.0.1:0").await.unwrap().local_addr().unwrap();
+    let client = local();
+    let e = client
+        .send(client.post(format!(
+            "http://{address}/services/T0/chemin-secret?sig=parametre-secret"
+        )))
+        .await
+        .unwrap_err();
+    assert_eq!(e.code, ErrorCode::Network);
+    assert_eq!(e.subject.as_deref(), Some("127.0.0.1"));
+    assert!(e.detail.is_some());
+    let text = format!("{} {e}", serde_json::to_string(&e).unwrap());
+    assert!(!text.contains("secret") && !text.contains("/services"), "{text}");
+}
+
+#[tokio::test]
 async fn ssrf_adresse_ip_locale_refusee() {
     let (base, seen) = serve(vec![reply(200, "{}")]).await;
     let client = public();

@@ -143,10 +143,16 @@ impl WebhookConnector {
     /// Envoie `body` en JSON ; rend le statut tel quel, même en erreur : c'est au service d'en
     /// juger. Jamais répété.
     pub async fn post(&self, url: &str, body: &Value) -> Result<u16> {
-        let url = Url::parse(url)
-            .ok()
+        let parsed = Url::parse(url).ok();
+        // Jamais l'adresse entière, là non plus : l'hôte seul, ou rien si elle est illisible.
+        let host = parsed
+            .as_ref()
+            .and_then(|u| u.host_str())
+            .unwrap_or_default()
+            .to_owned();
+        let url = parsed
             .filter(|u| matches!(u.scheme(), "http" | "https"))
-            .ok_or_else(|| err!(InvalidUrl, url))?;
+            .ok_or_else(|| err!(InvalidUrl, host))?;
         let client = self.client.as_ref().map_err(Clone::clone)?;
         let response = client.send_unchecked(client.post(url).json(body)).await?;
         Ok(response.status().as_u16())
@@ -180,6 +186,36 @@ mod tests {
         assert_eq!(result.unwrap_err().code, ErrorCode::InvalidUrl);
         let missing = WebhookConnector::new(config()).invoke("post", json!({})).await;
         assert_eq!(missing.unwrap_err(), Error::invalid_input("url"));
+    }
+
+    #[tokio::test]
+    async fn never_reports_the_whole_address() {
+        // Le chemin d'un webhook est son secret : aucune erreur ne doit le porter.
+        let free = tokio::net::TcpListener::bind("127.0.0.1:0")
+            .await
+            .unwrap()
+            .local_addr()
+            .unwrap();
+        let webhook = WebhookConnector::local(config());
+        for (url, code, subject) in [
+            (
+                format!("http://{free}/services/T0/secret-path?sig=secret-param"),
+                ErrorCode::Network,
+                Some("127.0.0.1"),
+            ),
+            (
+                "ftp://example.com/secret-path".to_owned(),
+                ErrorCode::InvalidUrl,
+                Some("example.com"),
+            ),
+            ("hooks example com secret-path".to_owned(), ErrorCode::InvalidUrl, None),
+        ] {
+            let error = webhook.post(&url, &json!({})).await.unwrap_err();
+            assert_eq!(error.code, code, "{error}");
+            assert_eq!(error.subject.as_deref(), subject, "{error}");
+            let text = format!("{} {error}", serde_json::to_string(&error).unwrap());
+            assert!(!text.contains("secret"), "{text}");
+        }
     }
 
     #[tokio::test]

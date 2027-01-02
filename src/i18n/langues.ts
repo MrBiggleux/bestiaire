@@ -1,12 +1,4 @@
 import { FR, GB, RS } from 'country-flag-icons/react/3x2';
-import type { TextesApplications } from '../data/applications';
-import { applicationsEn } from './applications/en';
-import { applicationsFr } from './applications/fr';
-import { applicationsSr } from './applications/sr';
-import type { Messages } from './index';
-import { en } from './locales/en';
-import { fr } from './locales/fr';
-import { sr } from './locales/sr';
 
 export interface InfoLangue {
   code: string;
@@ -16,36 +8,17 @@ export interface InfoLangue {
   locale: string;
   /** Drapeau en SVG, comme dans Datanuki (les drapeaux emoji ne s'affichent pas sous Windows). */
   drapeau: typeof FR;
-  messages: Messages;
-  applications: TextesApplications;
 }
 
-/** Mêmes langues, mêmes locales et même ordre que les applications de la suite. */
+/**
+ * Mêmes langues, mêmes locales et même ordre que les applications de la suite. Ici, ce qui
+ * sert à les présenter (nom, drapeau, locale) ; leurs textes sont dans un lot par langue
+ * (`lots/<langue>.ts`), chargé à la demande par `chargerTextes` (index.ts).
+ */
 export const LANGUES = [
-  {
-    code: 'fr',
-    nom: 'Français',
-    locale: 'fr-FR',
-    drapeau: FR,
-    messages: fr,
-    applications: applicationsFr,
-  },
-  {
-    code: 'en',
-    nom: 'English',
-    locale: 'en-GB',
-    drapeau: GB,
-    messages: en,
-    applications: applicationsEn,
-  },
-  {
-    code: 'sr',
-    nom: 'Srpski',
-    locale: 'sr-Latn-RS',
-    drapeau: RS,
-    messages: sr,
-    applications: applicationsSr,
-  },
+  { code: 'fr', nom: 'Français', locale: 'fr-FR', drapeau: FR },
+  { code: 'en', nom: 'English', locale: 'en-GB', drapeau: GB },
+  { code: 'sr', nom: 'Srpski', locale: 'sr-Latn-RS', drapeau: RS },
 ] as const satisfies readonly InfoLangue[];
 
 export type Langue = (typeof LANGUES)[number]['code'];

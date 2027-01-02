@@ -17,10 +17,13 @@ import {
   type VersionPubliee,
 } from './telechargements';
 import { traduire, type CleMessage } from '../i18n';
+import { en } from '../i18n/locales/en';
+import { fr } from '../i18n/locales/fr';
+import { sr } from '../i18n/locales/sr';
 
-const tFr = (cle: CleMessage) => traduire('fr', cle);
-const tEn = (cle: CleMessage) => traduire('en', cle);
-const tSr = (cle: CleMessage) => traduire('sr', cle);
+const tFr = (cle: CleMessage) => traduire(fr, cle);
+const tEn = (cle: CleMessage) => traduire(en, cle);
+const tSr = (cle: CleMessage) => traduire(sr, cle);
 
 function fichier(nom: string, partiel: Partial<Fichier>): Fichier {
   return {
@@ -91,6 +94,12 @@ describe('derniereVersion', () => {
 
   it('préfère la dernière version finale à une préversion plus récente', () => {
     expect(derniereVersion([v('1.0.0-beta.1'), v('0.9.0'), v('0.8.0')])?.version).toBe('0.9.0');
+  });
+
+  it('ne propose pas une release marquée préversion, même avec un numéro de version finale', () => {
+    const marquee = { ...v('1.3.0'), prerelease: true };
+    expect(derniereVersion([marquee, v('1.2.0')])?.version).toBe('1.2.0');
+    expect(derniereVersion([marquee])?.version).toBe('1.3.0');
   });
 
   it('propose une préversion quand il n’y a qu’elle', () => {

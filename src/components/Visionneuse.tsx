@@ -53,7 +53,12 @@ export function Visionneuse({
     >
       {image && (
         <>
-          <img key={image.fichier} src={`captures/${image.fichier}`} alt={image.legende} />
+          <img
+            key={image.fichier}
+            src={`captures/${image.fichier}`}
+            alt={image.legende}
+            decoding="async"
+          />
           <div className="visionneuse-barre">
             {images.length > 1 && (
               <button

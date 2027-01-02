@@ -37,7 +37,7 @@ Transitions API: an application's icon glides from its card to the header of its
 
 ## Development
 
-Prerequisite: Node.js 22.
+Prerequisite: Node.js 22 or later.
 
 ```sh
 npm install
@@ -132,12 +132,21 @@ announces a new release. It copies the installers from the applications' release
 (`npm run releases`, repositories in `scripts/depots.json`), builds the site and deploys it to GitHub
 Pages: `https://mrbiggleux.github.io/bestiaire/`.
 
-The applications themselves read their downloads and updates from
-`https://bestiaire-apps.runasp.net` (address chosen on 2 November 2026; manifest read by Gitsune's
-update: `https://bestiaire-apps.runasp.net/telechargements/manifeste.json`). This workflow does not
-publish to that address.
+The update manifests written by `npm run manifeste` (`updates/stable.json` and `beta.json`, see
+"Automatic updates" above) carry absolute addresses under `https://bestiaire-apps.runasp.net`
+(address chosen on 2 November 2026, `site` in `scripts/mises-a-jour.json`): only the applications
+listed in that file read them, Kagiryu alone today. Gitsune is not one of them: it updates itself
+from the GitHub releases of its own repository (the `latest.json` attached to each release), and
+reads nothing from this site. This workflow does not publish to that address.
 
 The repository is public: GitHub Pages and the Actions minutes of standard runners are free.
+
+`npm run releases` checks every file it downloads against the SHA-256 digest announced by the GitHub
+release (when the release has one) and refuses a file that doesn't match; a file already on disk is
+only kept if it has that digest. A request refused for a passing reason (rate limit, GitHub outage,
+network) is tried again a few times. If the repository of a published application still can't be read
+(expired token, repository missing from the token's list…), the workflow stops there instead of
+publishing the site without that application; run locally, the script only warns and carries on.
 
 To be set once in the repository:
 
@@ -155,9 +164,14 @@ To be set once in the repository:
 
 ### Republishing when an application makes a release
 
-Add this at the end of an application's release workflow (with, in that repository, a
-`BESTIAIRE_TOKEN` secret: a fine-grained token limited to the `bestiaire` repository, permission
-**Contents: Read and write**):
+Add this at the end of an application's release workflow, with a `BESTIAIRE_TOKEN` secret in that
+repository. The token is only used to send the `release-publiee` event (`repository_dispatch`) to this
+repository; it reads no release (that is `RELEASES_TOKEN`, read-only, above). Create a fine-grained
+token limited to the `bestiaire` repository alone, with the single permission
+**Contents: Read and write**: GitHub asks for write access to "Contents" to create a repository
+dispatch event, and refuses the call with **Contents: Read-only**. No other permission is needed.
+Since that permission also allows pushing to this repository, give the token a short expiry and keep
+`main` protected:
 
 ```yaml
 - name: Republish the Bestiaire website
@@ -188,6 +202,13 @@ On Windows (PowerShell), the token is given separately: `$env:GH_TOKEN = '…'`,
 
 The site is static: just put the contents of `dist/` at the root of the site on the host (`www`,
 `public_html`…), at the root of a domain or in a sub-folder.
+
+The built `index.html` carries its Content-Security-Policy in a `<meta>` tag (written by
+`npm run build`, `scripts/lib/csp.mjs`): the browser only accepts the site's own scripts, styles and
+images, and the site's own address for the download manifest, so nothing needs to be set on the host
+for it. One directive can't be given that way: to forbid other sites from showing this one in a frame,
+have the host send the HTTP header `Content-Security-Policy: frame-ancestors 'none'`, where the host
+lets you set headers (GitHub Pages doesn't).
 
 ### Automatically, at every publication
 
@@ -220,7 +241,9 @@ into the `FTP_CLE` secret, then delete that file from the workstation.
 Uploads are incremental: the checksum of each uploaded file is kept on the host
 (`.deploiement-bestiaire.json`), and only new or changed files are sent again (installers already
 online are not), with the pages last. Only files of a previous deployment that no longer exist are
-deleted: a `.htaccess` or any other file put there by hand is never touched. **Installers** missing
+deleted: a `.htaccess` or any other file put there by hand is never touched, and an entry of that
+file whose name could lead outside the site's folder (`..`, absolute path…) is ignored with a
+warning. **Installers** missing
 from the built site are never deleted without an explicit request: they stay online (without being
 offered by the site), so that a deployment from a workstation doesn't erase the CI's, and vice versa.
 To clean up, tick "elaguer" when running the workflow by hand, or `npm run deployer -- --elaguer`

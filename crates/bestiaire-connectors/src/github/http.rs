@@ -192,10 +192,10 @@ impl GitHubApi {
         .map_err(|e| Error::from(e).subject(account.label()))?;
         let status = response.status();
         let headers = response.headers().clone();
-        if let Some(rate) = RateLimit::from_headers(&headers) {
-            if let Ok(mut rates) = self.rates.lock() {
-                rates.insert(rate_key(account), rate);
-            }
+        if let Some(rate) = RateLimit::from_headers(&headers)
+            && let Ok(mut rates) = self.rates.lock()
+        {
+            rates.insert(rate_key(account), rate);
         }
         let text = response.text().await.unwrap_or_default();
         Ok(Reply { status, headers, text })
@@ -260,7 +260,7 @@ impl GitHubApi {
         while let Some(chunk) = response
             .chunk()
             .await
-            .map_err(|e| err!(Network, account.label()).detail(e))?
+            .map_err(|e| err!(Network, account.label()).detail(e.without_url()))?
         {
             if bytes.len() + chunk.len() > max_bytes {
                 return Err(too_large());
@@ -441,33 +441,32 @@ pub(crate) fn checked(account: &GitHubAccount, reply: Reply) -> Result<Reply> {
 pub(crate) fn http_error(account: &GitHubAccount, reply: &Reply) -> Error {
     let status = reply.status.as_u16();
     let message = api_message(&reply.text);
-    if status == 403 {
-        if let Some(sso) = reply.header("x-github-sso").filter(|v| v.contains("required")) {
-            let url = sso.split_once("url=").map_or("", |(_, url)| url.trim());
-            return err!(SsoRequired, account.host_name()).detail(url);
-        }
+    if status == 403
+        && let Some(sso) = reply.header("x-github-sso").filter(|v| v.contains("required"))
+    {
+        let url = sso.split_once("url=").map_or("", |(_, url)| url.trim());
+        return err!(SsoRequired, account.host_name()).detail(url);
     }
-    if matches!(status, 403 | 404) {
-        if let (Some(granted), Some(accepted)) =
+    if matches!(status, 403 | 404)
+        && let (Some(granted), Some(accepted)) =
             (reply.header("x-oauth-scopes"), reply.header("x-accepted-oauth-scopes"))
+    {
+        let granted: Vec<&str> = granted.split(',').map(str::trim).collect();
+        let accepted: Vec<&str> = accepted.split(',').map(str::trim).filter(|s| !s.is_empty()).collect();
+        if let Some(first) = accepted.first()
+            && !accepted.iter().any(|scope| covers(&granted, scope))
         {
-            let granted: Vec<&str> = granted.split(',').map(str::trim).collect();
-            let accepted: Vec<&str> = accepted.split(',').map(str::trim).filter(|s| !s.is_empty()).collect();
-            if let Some(first) = accepted.first() {
-                if !accepted.iter().any(|scope| covers(&granted, scope)) {
-                    return err!(MissingScope, *first).detail(format!("{status} {message}"));
-                }
-            }
+            return err!(MissingScope, *first).detail(format!("{status} {message}"));
         }
     }
     let code = status_code(reply.status, &reply.headers).unwrap_or(bestiaire_net::ErrorCode::Api);
     let mut detail = format!("{status} {message}");
     if let Some(retry_after) = reply.header("retry-after") {
         detail.push_str(&format!(" (retry-after: {retry_after})"));
-    } else if code == bestiaire_net::ErrorCode::RateLimited {
-        if let Some(reset) = reply.header("x-ratelimit-reset") {
-            detail.push_str(&format!(" (reset: {reset})"));
-        }
+    } else if code == bestiaire_net::ErrorCode::RateLimited
+        && let Some(reset) = reply.header("x-ratelimit-reset")
+    {
+        detail.push_str(&format!(" (reset: {reset})"));
     }
     Error::from(bestiaire_net::Error::new(code))
         .subject(account.label())

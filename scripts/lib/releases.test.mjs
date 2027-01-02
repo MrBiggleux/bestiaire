@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
+  PETIT_FICHIER,
   choisirReleases,
+  defautDuFichierRecu,
+  empreinteAnnoncee,
+  estAJour,
   fichiersUtiles,
   completerHistorique,
   fraicheurDepuisReleases,
@@ -97,6 +101,85 @@ describe('fraicheurDepuisReleases', () => {
   });
 });
 
+describe('empreinteAnnoncee', () => {
+  it('lit l’empreinte SHA-256 d’un fichier de release', () => {
+    expect(empreinteAnnoncee({ digest: `sha256:${'AB'.repeat(32)}` })).toBe('ab'.repeat(32));
+  });
+
+  it('ignore une empreinte absente ou d’une autre forme', () => {
+    expect(empreinteAnnoncee({})).toBeNull();
+    expect(empreinteAnnoncee({ digest: null })).toBeNull();
+    expect(empreinteAnnoncee({ digest: `sha512:${'ab'.repeat(64)}` })).toBeNull();
+    expect(empreinteAnnoncee({ digest: 'sha256:abc' })).toBeNull();
+    expect(empreinteAnnoncee(undefined)).toBeNull();
+  });
+});
+
+describe('estAJour', () => {
+  const a = 'a'.repeat(64);
+  const b = 'b'.repeat(64);
+  const signature = { name: 'App_1.0.0_x64-setup.exe.sig', size: 420, digest: `sha256:${a}` };
+  const ancien = {
+    name: 'App_1.0.0_x64-setup.exe',
+    size: 40 * PETIT_FICHIER,
+    updated_at: '2026-10-20T10:00:00Z',
+  };
+  const telecharge = Date.parse('2026-10-21T08:00:00Z');
+
+  it('reprend un fichier absent ou d’une autre taille', () => {
+    expect(estAJour(signature, null)).toBe(false);
+    expect(estAJour(signature, { taille: 419, modifie: telecharge, sha256: a })).toBe(false);
+  });
+
+  it('ne garde un fichier que si son empreinte est celle de la release', () => {
+    expect(estAJour(signature, { taille: 420, modifie: telecharge, sha256: a })).toBe(true);
+    // Signature refaite : même longueur, autre contenu.
+    expect(estAJour(signature, { taille: 420, modifie: telecharge, sha256: b })).toBe(false);
+    // Empreinte locale inconnue : on ne suppose rien.
+    expect(estAJour(signature, { taille: 420, modifie: telecharge })).toBe(false);
+  });
+
+  it('sans empreinte, reprend toujours un petit fichier', () => {
+    const sans = { name: signature.name, size: 420, updated_at: '2026-10-20T10:00:00Z' };
+    expect(estAJour(sans, { taille: 420, modifie: telecharge })).toBe(false);
+  });
+
+  it('sans empreinte, garde un gros fichier que la release n’a pas remplacé depuis', () => {
+    expect(estAJour(ancien, { taille: ancien.size, modifie: telecharge })).toBe(true);
+    // Fichier de la release remplacé après le téléchargement : même taille, mais à reprendre.
+    const remplace = { ...ancien, updated_at: '2026-10-22T09:00:00Z' };
+    expect(estAJour(remplace, { taille: ancien.size, modifie: telecharge })).toBe(false);
+    // Date inconnue : à reprendre.
+    const sansDate = { ...ancien, updated_at: undefined };
+    expect(estAJour(sansDate, { taille: ancien.size, modifie: telecharge })).toBe(false);
+  });
+});
+
+describe('defautDuFichierRecu', () => {
+  const a = 'a'.repeat(64);
+  const b = 'b'.repeat(64);
+  const fichier = { name: 'App_1.0.0_x64-setup.exe', size: 10, digest: `sha256:${a}` };
+
+  it('accepte le fichier de la release', () => {
+    expect(defautDuFichierRecu(fichier, { taille: 10, sha256: a })).toBeNull();
+    // Release ancienne, sans empreinte : la taille seule.
+    expect(defautDuFichierRecu({ name: 'x.exe', size: 10 }, { taille: 10, sha256: b })).toBeNull();
+  });
+
+  it('refuse un fichier tronqué', () => {
+    expect(defautDuFichierRecu(fichier, { taille: 7, sha256: a })).toBe(
+      'App_1.0.0_x64-setup.exe : 7 octets reçus sur 10',
+    );
+  });
+
+  it('refuse un fichier dont l’empreinte n’est pas celle de la release', () => {
+    const defaut = defautDuFichierRecu(fichier, { taille: 10, sha256: b });
+    expect(defaut).toContain('App_1.0.0_x64-setup.exe : empreinte SHA-256 inattendue');
+    expect(defaut).toContain(a);
+    expect(defaut).toContain(b);
+  });
+});
+
 describe('choisirReleases', () => {
   it('ignore brouillons, tags sans version et releases sans installateur', () => {
     const choisies = choisirReleases(
@@ -123,6 +206,21 @@ describe('choisirReleases', () => {
       2,
     );
     expect(choisies.map((r) => r.version)).toEqual(['1.0.0-rc.2', '0.9.0']);
+  });
+
+  it('ne prend pas pour finale une release marquée « pre-release » sur GitHub', () => {
+    // `v1.3.0` a un numéro de version finale, mais GitHub la dit préversion.
+    const choisies = choisirReleases(
+      [release('v1.3.0', { prerelease: true }), release('v1.2.0'), release('v1.1.0')],
+      1,
+    );
+    expect(choisies.map((r) => r.version)).toEqual(['1.2.0']);
+    // Avec de la place, elle est gardée à côté de la dernière version finale.
+    const deux = choisirReleases(
+      [release('v1.3.0', { prerelease: true }), release('v1.2.0'), release('v1.1.0')],
+      2,
+    );
+    expect(deux.map((r) => r.version)).toEqual(['1.3.0', '1.2.0']);
   });
 
   it('ne garde qu’une release par version (la première, la plus récente)', () => {

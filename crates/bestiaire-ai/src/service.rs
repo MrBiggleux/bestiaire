@@ -8,6 +8,8 @@
 
 use std::sync::Arc;
 
+use bestiaire_net::reqwest::Url;
+use bestiaire_net::ssrf::is_local_host;
 use bestiaire_secrets::SecretStore;
 use serde::{Deserialize, Serialize};
 
@@ -18,14 +20,16 @@ use crate::message::{AiText, Prompt, Reply, Request, StreamEvent};
 use crate::provider::Provider;
 use crate::transcribe::{Audio, Transcription};
 
-/// Règle du poste (`LOGINU_AI=off`, `local`…) : postes d'entreprise.
+/// Règle du poste (`LOGINU_AI=off`, `local`…) : postes d'entreprise. C'est un contrôle
+/// d'administration : une valeur mal écrite ferme tout, elle n'ouvre rien.
 #[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct Policy {
     /// Aucune aide IA, quels que soient les réglages.
     pub disabled: bool,
     /// Seul le modèle local est permis (un point d'accès compatible OpenAI, même sur le
-    /// réseau de l'entreprise, n'est pas local).
+    /// réseau de l'entreprise, n'est pas local), et son adresse doit désigner l'ordinateur ou
+    /// le réseau local ([`Policy::check_target`]).
     pub local_only: bool,
     /// Variable lue, sujet de l'erreur `aiDisabled`.
     #[serde(skip)]
@@ -33,19 +37,22 @@ pub struct Policy {
 }
 
 impl Policy {
-    /// Lecture d'une valeur : `off`, `0`, `false`, `no`, `disabled` désactivent ; `local` ne
-    /// permet que le modèle local ; toute autre valeur (ou aucune) permet tout.
+    /// Lecture d'une valeur (casse et espaces ignorés) : aucune valeur, une valeur vide, `on`,
+    /// `1`, `true`, `yes`, `enabled` ou `all` permettent tout ; `local`, `local-only` ou
+    /// `local_only` ne permettent que le modèle local ; `off`, `0`, `false`, `no`, `disabled`,
+    /// `disable`, `none` désactivent, comme toute autre valeur : une faute de frappe (`locale`,
+    /// `of`) ne doit pas tout permettre.
     pub fn parse(value: Option<&str>) -> Self {
         match value.map(|v| v.trim().to_ascii_lowercase()).as_deref() {
-            Some("off" | "0" | "false" | "no" | "disabled") => Policy {
-                disabled: true,
-                ..Policy::default()
-            },
-            Some("local") => Policy {
+            None | Some("" | "on" | "1" | "true" | "yes" | "enabled" | "all") => Policy::default(),
+            Some("local" | "local-only" | "local_only") => Policy {
                 local_only: true,
                 ..Policy::default()
             },
-            _ => Policy::default(),
+            Some(_) => Policy {
+                disabled: true,
+                ..Policy::default()
+            },
         }
     }
 
@@ -66,11 +73,34 @@ impl Policy {
         if self.allows(provider) {
             return Ok(());
         }
+        Err(self.refusal())
+    }
+
+    /// Comme [`Self::check`], pour une demande entière : sous la règle `local`, l'adresse du
+    /// modèle local doit en plus désigner l'ordinateur ou le réseau local
+    /// ([`bestiaire_net::ssrf::is_local_host`], d'après son écriture, sans résolution DNS) ;
+    /// sinon un « modèle local » réglé sur `https://relais.exemple.com/v1` enverrait tout au
+    /// dehors. Même erreur `aiDisabled`, l'hôte refusé en détail.
+    pub fn check_target(self, target: &Target) -> Result<()> {
+        self.check(target.provider)?;
+        let endpoint = target.endpoint.as_deref().map(str::trim).unwrap_or_default();
+        // Sans adresse, rien ne part : le client rend `aiServerUnreachable`.
+        if !self.local_only || endpoint.is_empty() {
+            return Ok(());
+        }
+        match Url::parse(endpoint) {
+            Ok(url) if is_local_host(&url) => Ok(()),
+            Ok(url) => Err(self.refusal().detail(url.host_str().unwrap_or_default())),
+            Err(_) => Err(self.refusal()),
+        }
+    }
+
+    fn refusal(self) -> Error {
         let mut error = Error::new(crate::ErrorCode::AiDisabled);
         if let Some(variable) = self.variable {
             error = error.subject(variable);
         }
-        Err(error)
+        error
     }
 }
 
@@ -189,7 +219,7 @@ impl Ai {
     /// Modèles proposés (service en ligne, serveur local ou point d'accès compatible), avec
     /// la clé saisie (`key`) ou celle du trousseau : sert aussi de test de connexion.
     pub async fn models(&self, target: &Target, key: Option<String>) -> Result<Vec<String>> {
-        self.policy.check(target.provider)?;
+        self.policy.check_target(target)?;
         let key = self.key_or_stored(target.provider, key).await?;
         self.client.models(target, key.as_deref()).await
     }
@@ -204,7 +234,7 @@ impl Ai {
         on_event: impl FnMut(&StreamEvent) + Send,
     ) -> Result<Reply> {
         let provider = target.provider;
-        self.policy.check(provider)?;
+        self.policy.check_target(target)?;
         let key = self.key_or_stored(provider, None).await?;
         self.jobs
             .run(op_id, |cancel| async move {
@@ -245,7 +275,7 @@ impl Ai {
         language: Option<&str>,
     ) -> Result<Option<Transcription>> {
         let provider = target.provider;
-        self.policy.check(provider)?;
+        self.policy.check_target(target)?;
         let key = self.key_or_stored(provider, None).await?;
         self.jobs
             .run(op_id, |cancel| async move {
@@ -273,11 +303,24 @@ mod tests {
     #[test]
     fn regle_du_poste() {
         assert_eq!(Policy::parse(None), Policy::default());
-        assert!(Policy::parse(Some(" OFF ")).disabled);
-        assert!(Policy::parse(Some("0")).disabled);
+        for allowed in ["", "  ", "on", "1", "true", "yes", "enabled", "all", " On "] {
+            assert_eq!(Policy::parse(Some(allowed)), Policy::default(), "{allowed:?}");
+        }
+        for disabled in [" OFF ", "0", "false", "no", "disabled", "disable", "none"] {
+            let policy = Policy::parse(Some(disabled));
+            assert!(policy.disabled && !policy.local_only, "{disabled:?}");
+        }
+        // Valeur inconnue ou mal écrite : tout est fermé, rien n'est permis par défaut.
+        for unknown in ["locale", "of", "local only", "2", "non", "offline", "cloud"] {
+            let policy = Policy::parse(Some(unknown));
+            assert!(policy.disabled, "{unknown:?}");
+            assert!(!policy.allows(Provider::Local), "{unknown:?}");
+        }
+        for local in ["local", " Local ", "local-only", "LOCAL_ONLY"] {
+            let policy = Policy::parse(Some(local));
+            assert!(policy.local_only && !policy.disabled, "{local:?}");
+        }
         let local = Policy::parse(Some("local"));
-        assert!(local.local_only && !local.disabled);
-        assert_eq!(Policy::parse(Some("on")), Policy::default());
         assert!(local.allows(Provider::Local));
         // Un point d'accès compatible OpenAI n'est pas local.
         for provider in [Provider::Compatible, Provider::Anthropic, Provider::Copilot] {
@@ -295,6 +338,57 @@ mod tests {
         assert_eq!(
             serde_json::to_value(off).unwrap(),
             serde_json::json!({ "disabled": true, "localOnly": false })
+        );
+    }
+
+    #[test]
+    fn regle_locale_et_adresse_du_modele() {
+        let local = Policy {
+            variable: Some("LOGINU_AI"),
+            ..Policy::parse(Some("local"))
+        };
+        let target = |endpoint: &str| Target::new(Provider::Local, "qwen3").endpoint(endpoint);
+        for endpoint in [
+            "http://localhost:11434/v1",
+            " http://127.0.0.1:1234/v1/ ",
+            "http://[::1]:8080/v1",
+            "http://192.168.1.20:8000/v1",
+            "http://serveur-ia:8000/v1",
+            "https://llm.corp.internal/v1",
+        ] {
+            assert_eq!(local.check_target(&target(endpoint)), Ok(()), "{endpoint}");
+        }
+        // Sans adresse, rien ne part : le client le dira (`aiServerUnreachable`).
+        assert_eq!(local.check_target(&Target::new(Provider::Local, "")), Ok(()));
+        // Un « modèle local » réglé sur un relais extérieur : refusé, l'hôte en détail.
+        for (endpoint, host) in [
+            ("https://relay.example.com/v1", Some("relay.example.com")),
+            ("http://localhost@relay.example.com/v1", Some("relay.example.com")),
+            ("http://8.8.8.8/v1", Some("8.8.8.8")),
+            ("http://[64:ff9b::808:808]/v1", Some("[64:ff9b::808:808]")),
+            ("relay.example.com/v1", None),
+        ] {
+            let error = local.check_target(&target(endpoint)).unwrap_err();
+            assert_eq!(
+                (error.code, error.subject.as_deref(), error.detail.as_deref()),
+                (ErrorCode::AiDisabled, Some("LOGINU_AI"), host),
+                "{endpoint}"
+            );
+        }
+        // Les autres fournisseurs restent refusés, avec ou sans adresse locale.
+        let compatible = Target::new(Provider::Compatible, "").endpoint("http://localhost:1234/v1");
+        assert_eq!(local.check_target(&compatible).unwrap_err().code, ErrorCode::AiDisabled);
+        // Sans la règle `local`, l'adresse est libre.
+        assert_eq!(
+            Policy::default().check_target(&target("https://relay.example.com/v1")),
+            Ok(())
+        );
+        assert_eq!(
+            Policy::parse(Some("off"))
+                .check_target(&target("http://localhost/v1"))
+                .unwrap_err()
+                .code,
+            ErrorCode::AiDisabled
         );
     }
 

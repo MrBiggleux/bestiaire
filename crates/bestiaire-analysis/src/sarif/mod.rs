@@ -452,10 +452,10 @@ impl Run {
         let id = result.rule_id.as_deref().or(reference.and_then(|r| r.id.as_deref()));
         let component = self.component(reference.and_then(|r| r.tool_component.as_ref()));
         let index = reference.and_then(|r| r.index).or(result.rule_index);
-        if let Some(rule) = index.and_then(|i| component.rules.get(i)) {
-            if id.is_none_or(|id| id == rule.id) {
-                return Some(rule);
-            }
+        if let Some(rule) = index.and_then(|i| component.rules.get(i))
+            && id.is_none_or(|id| id == rule.id)
+        {
+            return Some(rule);
         }
         let id = id?;
         std::iter::once(&self.tool.driver)

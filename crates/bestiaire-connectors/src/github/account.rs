@@ -294,10 +294,10 @@ fn keep_token(auth: &mut GitHubAuth, previous: Option<&GitHubAuth>) {
     let previous = previous.filter(|old| std::mem::discriminant(*old) == std::mem::discriminant(&*auth));
     if let (Some(token), Some(old)) = (auth.token_mut().filter(|t| t.is_empty()), previous) {
         *token = old.token().unwrap_or_default().to_owned();
-        if let (GitHubAuth::Oauth { scopes, .. }, GitHubAuth::Oauth { scopes: old, .. }) = (auth, old) {
-            if scopes.is_empty() {
-                scopes.clone_from(old);
-            }
+        if let (GitHubAuth::Oauth { scopes, .. }, GitHubAuth::Oauth { scopes: old, .. }) = (auth, old)
+            && scopes.is_empty()
+        {
+            scopes.clone_from(old);
         }
     }
 }

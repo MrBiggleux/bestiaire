@@ -5,6 +5,7 @@ import { IconeApp } from '../components/IconeApp';
 import { Lien } from '../components/Lien';
 import { LogoBestiaire } from '../components/LogoBestiaire';
 import type { Application } from '../data/applications';
+import { usePauseHorsEcran } from '../hooks/usePauseHorsEcran';
 import { useRevele } from '../hooks/useRevele';
 import { useCatalogue, useT, type CleMessage } from '../i18n';
 
@@ -77,7 +78,7 @@ function Equation({ app, rang }: { app: Application; rang: number }) {
       </span>
       <span className="equation-signe">=</span>
       <Lien href={`#/${app.id}`} className="equation-nom">
-        <IconeApp app={app} taille={28} />
+        <IconeApp app={app} taille={28} differee />
         {app.nom}
       </Lien>
     </li>
@@ -136,6 +137,8 @@ function TransparenceIA() {
 export function Accueil() {
   const t = useT();
   const applications = useCatalogue();
+  // La ronde ne tourne que lorsqu'on la voit : en pause hors de l'écran et onglet caché.
+  const ronde = usePauseHorsEcran<HTMLElement>();
   const versApplications = () =>
     document.getElementById('applications')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
@@ -164,18 +167,16 @@ export function Accueil() {
             </Lien>
           </div>
         </div>
-        <nav className="heros-ronde" aria-label={t('accueil.ronde')}>
+        <nav ref={ronde} className="heros-ronde" aria-label={t('accueil.ronde')}>
           <div className="ronde-centre" aria-hidden>
             <LogoBestiaire taille={120} anime />
           </div>
           {applications.map((app, i) => (
-            <Lien
+            // L'orbite porte l'icône autour de l'emblème ; le lien tourne en sens inverse pour
+            // rester droit (voir site.css, « La ronde »).
+            <span
               key={app.id}
-              href={`#/${app.id}`}
-              className="ronde-icone"
-              data-app={app.id}
-              aria-label={`${app.nom}, ${app.categorie}`}
-              title={app.nom}
+              className="ronde-orbite"
               style={
                 {
                   '--angle': `${(i * 360) / applications.length - 90}deg`,
@@ -183,8 +184,16 @@ export function Accueil() {
                 } as CSSProperties
               }
             >
-              <IconeApp app={app} taille={76} />
-            </Lien>
+              <Lien
+                href={`#/${app.id}`}
+                className="ronde-icone"
+                data-app={app.id}
+                aria-label={`${app.nom}, ${app.categorie}`}
+                title={app.nom}
+              >
+                <IconeApp app={app} taille={76} />
+              </Lien>
+            </span>
           ))}
         </nav>
       </section>

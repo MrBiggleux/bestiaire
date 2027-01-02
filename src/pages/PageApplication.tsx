@@ -122,7 +122,7 @@ export function PageApplication({ app }: { app: Application }) {
       <nav className="voisines" aria-label={t('application.autres')}>
         <Lien href={`#/${precedente.id}`} className="voisine" data-app={precedente.id}>
           <ArrowLeft size={18} aria-hidden />
-          <IconeApp app={precedente} taille={36} />
+          <IconeApp app={precedente} taille={36} differee />
           <span>
             <small>{t('application.precedente')}</small>
             {precedente.nom}
@@ -133,7 +133,7 @@ export function PageApplication({ app }: { app: Application }) {
             <small>{t('application.suivante')}</small>
             {suivante.nom}
           </span>
-          <IconeApp app={suivante} taille={36} />
+          <IconeApp app={suivante} taille={36} differee />
           <ArrowRight size={18} aria-hidden />
         </Lien>
       </nav>

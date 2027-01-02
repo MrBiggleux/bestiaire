@@ -39,10 +39,11 @@ on:
   repository_dispatch:
     types: [release-publiee]
 
+# Le moins possible par défaut : lire le dépôt. Les droits de publication sur GitHub Pages
+# (`pages: write`, `id-token: write`) ne vont qu'à la tâche qui déploie, pas à celle qui installe
+# les dépendances, récupère les installateurs et construit le site.
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 # Une publication à la fois ; celle en cours va au bout.
 concurrency:
@@ -54,15 +55,31 @@ jobs:
     name: Construire le site
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    permissions:
+      contents: read
+      # actions/configure-pages lit les réglages de Pages (lecture seule).
+      pages: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Le jeton du workflow ne reste pas dans .git/config : les étapes suivantes (scripts
+          # des dépendances, construction) n'ont pas à pouvoir s'en servir.
+          persist-credentials: false
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: 22
+          node-version: 24
           cache: npm
 
-      - run: npm ci
+      # Sans les scripts d'installation des dépendances : ni le site ni ses tests n'en ont besoin.
+      - run: npm ci --ignore-scripts
+
+      # Le seul script utile, nommé : le module natif de ssh2 (chiffrement), facultatif, mais
+      # sans lequel un envoi SFTP est près de deux fois plus lent. Son script d'installation ne
+      # fait jamais échouer l'étape : si la compilation échoue, ssh2 chiffre par Node.
+      - name: Module natif de ssh2 (envoi SFTP)
+        if: startsWith(vars.FTP_SERVEUR, 'sftp://')
+        run: npm rebuild ssh2
 
       - name: Vérifications
         run: npm run format:check && npm run lint && npm run typecheck && npm test
@@ -128,6 +145,10 @@ jobs:
     if: vars.GITHUB_PAGES != 'non'
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    # Les seuls droits qu'il faut à actions/deploy-pages ; cette tâche ne lit pas le dépôt.
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deploiement.outputs.page_url }}

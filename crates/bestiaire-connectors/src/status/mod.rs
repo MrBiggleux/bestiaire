@@ -385,7 +385,10 @@ impl StatusClient {
         };
         let subject = source.page_url();
         let reply = self.client.send(self.client.get(&url)).await.map_err(Error::from)?;
-        let bytes = reply.bytes().await.map_err(|e| err!(Network, subject).detail(e))?;
+        let bytes = reply
+            .bytes()
+            .await
+            .map_err(|e| err!(Network, subject).detail(e.without_url()))?;
         let value: Value = serde_json::from_slice(&bytes).map_err(|e| err!(UnexpectedResponse, subject).detail(e))?;
         Ok(parse(source, &value))
     }

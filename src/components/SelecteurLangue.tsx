@@ -56,7 +56,8 @@ export function SelecteurLangue() {
               <button
                 type="button"
                 onClick={() => {
-                  choisirLangue(l.code);
+                  // La page bascule quand les textes de la langue sont arrivés (choisirLangue).
+                  void choisirLangue(l.code);
                   setOuvert(false);
                 }}
               >

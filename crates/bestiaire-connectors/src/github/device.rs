@@ -7,7 +7,8 @@
 //! 1. [`GitHubApi::device_start`] : `POST /login/device/code` → code utilisateur, adresse,
 //!    durée de validité, intervalle d'interrogation ;
 //! 2. [`GitHubApi::device_poll`] (un essai) ou [`GitHubApi::device_wait`] (jusqu'au bout) :
-//!    `POST /login/oauth/access_token` toutes les `interval` secondes ;
+//!    `POST /login/oauth/access_token` toutes les `interval` secondes (jamais moins d'une
+//!    seconde, même si le serveur répond `interval: 0`) ;
 //!    `authorization_pending` : attendre, `slow_down` : allonger l'intervalle (celui que
 //!    GitHub renvoie, sinon + 5 s), `expired_token` → [`crate::ErrorCode::DeviceCodeExpired`],
 //!    `access_denied` → [`crate::ErrorCode::AuthorizationDenied`].
@@ -34,6 +35,9 @@ const GRANT_TYPE: &str = "urn:ietf:params:oauth:grant-type:device_code";
 /// Intervalle par défaut et allongement après `slow_down` (RFC 8628, § 3.5).
 const DEFAULT_INTERVAL: u64 = 5;
 const SLOW_DOWN_STEP: u64 = 5;
+/// Intervalle minimal : un serveur qui répond `interval: 0` (ou un code bâti par l'application)
+/// ne doit pas lancer des interrogations sans pause.
+const MIN_INTERVAL: u64 = 1;
 
 /// Code à afficher à l'utilisateur. `device_code` sert à interroger GitHub : il reste dans le
 /// moteur (le connecteur ne l'envoie pas à l'interface).
@@ -133,7 +137,11 @@ impl GitHubApi {
             user_code,
             verification_uri,
             expires_in: body["expires_in"].as_u64().unwrap_or(900),
-            interval: body["interval"].as_u64().unwrap_or(DEFAULT_INTERVAL),
+            // Absent ou nul : l'intervalle par défaut.
+            interval: body["interval"]
+                .as_u64()
+                .filter(|&seconds| seconds > 0)
+                .unwrap_or(DEFAULT_INTERVAL),
         })
     }
 
@@ -186,7 +194,7 @@ impl GitHubApi {
         cancel: Option<&Notify>,
     ) -> Result<AccessToken> {
         let deadline = Instant::now() + Duration::from_secs(code.expires_in);
-        let mut interval = code.interval;
+        let mut interval = code.interval.max(MIN_INTERVAL);
         loop {
             match self.device_poll(account, client_id, &code.device_code).await? {
                 DevicePoll::Authorized(token) => return Ok(token),

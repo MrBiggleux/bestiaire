@@ -266,7 +266,15 @@ async function main() {
     const releases = await historiqueDe(app);
     const historique = completerHistorique(releases ?? [], historiqueDesVersions(versions));
     const dates = new Map(historique.map((h) => [h.version, h.date]));
-    for (const v of versions) v.date = dates.get(v.version) || v.date;
+    // Préversion d'après la release (case « pre-release » de GitHub), même sans suffixe dans le
+    // numéro : le site ne la propose pas comme version principale (`derniereVersion`).
+    const preversions = new Set(
+      historique.filter((h) => h.prerelease === true).map((h) => h.version),
+    );
+    for (const v of versions) {
+      v.date = dates.get(v.version) || v.date;
+      if (preversions.has(v.version) && !v.version.includes('-')) v.prerelease = true;
+    }
 
     // Dates et préversions des manifestes de mise à jour : celles des releases seulement
     // (sinon, la date du dossier de la version).

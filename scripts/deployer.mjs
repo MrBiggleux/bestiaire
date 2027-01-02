@@ -38,6 +38,7 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import {
   ETAT,
+  cheminsSurs,
   dossiersVides,
   estInstallateur,
   ecrireEtat,
@@ -153,8 +154,16 @@ async function verifierHote(empreinte) {
   return demanderOui('Faire confiance à ce serveur pour cette fois ? (o/N) ');
 }
 
+/** Nom venu d'ailleurs (fichier d'état du serveur) affiché sans ses caractères de contrôle. */
+const montrer = (nom) => JSON.stringify(String(nom).slice(0, 200));
+
 const dist = path.resolve(options.dist);
-const local = await inventaire(dist).catch(() => ({}));
+// Un fichier de `dist/` au nom inhabituel (barre oblique inverse, caractère de contrôle) n'est
+// pas envoyé : son nom ne ferait pas un chemin distant fiable.
+const { surs: local, refuses: nomsRefuses } = cheminsSurs(await inventaire(dist).catch(() => ({})));
+for (const nom of nomsRefuses) {
+  console.warn(`Attention : fichier ignoré, nom inattendu : ${montrer(nom)}.`);
+}
 if (!local['index.html']) echouer(`Pas de site construit dans ${dist} : lancer \`npm run build\`.`);
 
 // --- Envoi ----------------------------------------------------------------------------------
@@ -170,7 +179,13 @@ try {
   }
   const { racine } = distant;
   const chemin = (nom) => path.posix.join(racine, nom);
-  const etat = options.tout ? null : lireEtat((await distant.lire(chemin(ETAT))) ?? '');
+  const etat = options.tout
+    ? null
+    : lireEtat((await distant.lire(chemin(ETAT))) ?? '', (nom) =>
+        console.warn(
+          `Attention : entrée ignorée dans ${ETAT} (chemin refusé, ni envoyé ni supprimé) : ${montrer(nom)}.`,
+        ),
+      );
   const { envois, suppressions, gardes } = planifier(local, etat, { elaguer: options.elaguer });
 
   const tailles = new Map(

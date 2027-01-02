@@ -27,7 +27,7 @@ export function CarteApp({ app, rang }: { app: Application; rang: number }) {
         {app.kanji}
       </span>
       <div className="carte-tete">
-        <IconeApp app={app} taille={64} transition />
+        <IconeApp app={app} taille={64} transition differee />
         {app.statut === 'developpement' && (
           <span className="badge badge-dev">{t('commun.enDeveloppement')}</span>
         )}

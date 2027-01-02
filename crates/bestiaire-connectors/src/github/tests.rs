@@ -73,14 +73,14 @@ async fn device_flow_waits_slows_down_then_saves_the_account() {
             vec![Reply::value(
                 200,
                 json!({ "device_code": "dc-1", "user_code": "WDJB-MJHT", "verification_uri": "{base}/login/device",
-                        "expires_in": 900, "interval": 0 }),
+                        "expires_in": 900, "interval": 1 }),
             )],
         ),
         (
             "POST /login/oauth/access_token",
             vec![
                 Reply::value(200, json!({ "error": "authorization_pending" })),
-                Reply::value(200, json!({ "error": "slow_down", "interval": 1 })),
+                Reply::value(200, json!({ "error": "slow_down", "interval": 2 })),
                 Reply::value(
                     200,
                     json!({ "access_token": "gho_secret", "token_type": "bearer", "scope": "repo,read:org,read:project" }),
@@ -111,8 +111,9 @@ async fn device_flow_waits_slows_down_then_saves_the_account() {
         .invoke("login_wait", json!({ "flowId": started["flowId"] }))
         .await
         .unwrap();
-    // `slow_down` : l'intervalle passe à celui que GitHub demande (1 s).
-    assert!(start.elapsed() >= Duration::from_secs(1), "{:?}", start.elapsed());
+    // Une seconde d'attente, puis `slow_down` : l'intervalle passe à celui que GitHub demande
+    // (2 s).
+    assert!(start.elapsed() >= Duration::from_secs(3), "{:?}", start.elapsed());
     assert_eq!(done["check"]["login"], "camille");
     assert_eq!(done["check"]["missingScopes"], json!([]));
     assert_eq!(done["account"]["auth"]["type"], "oauth");
@@ -173,6 +174,8 @@ async fn device_flow_failures_are_coded() {
     .await;
     let account = GitHubAccount::new(&base, GitHubAuth::None).unwrap();
     let started = api().device_start(&account, "Iv1.x", &["repo"]).await.unwrap();
+    // `interval: 0` du serveur : l'intervalle par défaut de GitHub (5 s), pas une boucle serrée.
+    assert_eq!(started.interval, 5);
     let error = api().device_wait(&account, "Iv1.x", &started, None).await.unwrap_err();
     assert_eq!(error.code, ErrorCode::DeviceCodeExpired);
 
@@ -214,6 +217,24 @@ async fn device_flow_failures_are_coded() {
     };
     let error = api().device_wait(&account, "Iv1.x", &short, None).await.unwrap_err();
     assert_eq!(error.code, ErrorCode::DeviceCodeExpired);
+
+    // Intervalle nul dans un code bâti par l'application : une seconde au moins entre deux
+    // interrogations (deux en 2 s de validité, pas des milliers).
+    let (base, seen) = serve(vec![(
+        "POST /login/oauth/access_token",
+        200,
+        json!({ "error": "authorization_pending" }),
+    )])
+    .await;
+    let account = GitHubAccount::new(&base, GitHubAuth::None).unwrap();
+    let hasty = DeviceCode {
+        expires_in: 2,
+        interval: 0,
+        ..started.clone()
+    };
+    let error = api().device_wait(&account, "Iv1.x", &hasty, None).await.unwrap_err();
+    assert_eq!(error.code, ErrorCode::DeviceCodeExpired);
+    assert_eq!(requests(&seen).len(), 2);
 
     // Annulée par l'application.
     let cancel = tokio::sync::Notify::new();

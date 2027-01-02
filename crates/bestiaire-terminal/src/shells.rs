@@ -54,7 +54,10 @@ fn extensions() -> Vec<String> {
     }
 }
 
-/// Premier `name` exécutable dans `dirs` (avec les extensions données, s'il n'en a pas).
+/// Premier `name` exécutable dans `dirs` (avec les extensions données, s'il n'en a pas). Un
+/// dossier relatif (`.`, `bin`, une entrée vide du `PATH`) est ignoré : il se lirait depuis le
+/// dossier courant, qui peut être un dépôt inconnu, et un programme posé là serait lancé à la
+/// place du vrai.
 pub fn find_in<I>(dirs: I, name: &str, extensions: &[String]) -> Option<PathBuf>
 where
     I: IntoIterator,
@@ -63,7 +66,7 @@ where
     let has_ext = Path::new(name).extension().is_some();
     for dir in dirs {
         let dir = dir.as_ref();
-        if dir.as_os_str().is_empty() {
+        if !dir.is_absolute() {
             continue;
         }
         let plain = dir.join(name);
@@ -80,10 +83,10 @@ where
     None
 }
 
-/// Dossiers du `PATH` de l'application.
+/// Dossiers du `PATH` de l'application, sans ses entrées relatives (voir [`find_in`]).
 pub fn path_dirs() -> Vec<PathBuf> {
     env::var_os("PATH")
-        .map(|p| env::split_paths(&p).collect())
+        .map(|p| env::split_paths(&p).filter(|dir| dir.is_absolute()).collect())
         .unwrap_or_default()
 }
 
@@ -221,6 +224,17 @@ mod tests {
             find_in([&dir], "autre", &[".exe".to_string()]),
             Some(dir.join("autre.exe"))
         );
+        // Le même dossier écrit depuis le dossier courant (`../../tmp/…`) : ignoré, comme `.`.
+        #[cfg(unix)]
+        {
+            let depth = std::env::current_dir().unwrap().components().count();
+            let relative = PathBuf::from("../".repeat(depth)).join(dir.strip_prefix("/").unwrap());
+            assert!(relative.join("outil").is_file(), "{relative:?}");
+            assert_eq!(find_in([&relative], "outil", &[]), None);
+            assert_eq!(find_in([&relative, &dir], "outil", &[]), Some(tool.clone()));
+        }
+        assert_eq!(find_in([".", "", "src"], "shells.rs", &[]), None);
+        assert!(path_dirs().iter().all(|d| d.is_absolute()));
         std::fs::remove_dir_all(&dir).unwrap();
     }
 
