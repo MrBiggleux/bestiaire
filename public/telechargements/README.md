@@ -40,7 +40,9 @@ telechargements/
 - **Application folder**: the identifier from `src/data/applications.ts` (`gitsune`, `datanuki`, `loginu`,
   `makeneko`, `snapitachi`, `galerisu`, `kodama`, `kagiryu`, `inkoi`).
 - **Version folder**: `1.2.3` or `1.2.3-beta.1` (without `v`). The site offers the most recent final version
-  and, failing that, the most recent pre-release; the others are listed under "Previous versions".
+  and, failing that, the most recent pre-release; the others are listed under "Previous versions". A release
+  marked as a pre-release on GitHub counts as a pre-release even when its tag looks final (`v1.3.0`): the
+  manifest then carries `"prerelease": true` on that version (read from `historique.json`).
 - **Files**: as Tauri produces them (`src-tauri/target/release/bundle/…` or the GitHub releases). System,
   architecture and format are read from the name:
 

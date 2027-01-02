@@ -36,6 +36,11 @@ export interface VersionPubliee {
   /** Date du fichier le plus récent (AAAA-MM-JJ). */
   date: string;
   notes?: string;
+  /**
+   * Release marquée « pre-release » sur GitHub alors que son numéro est celui d'une version
+   * finale (`1.3.0`) : écrit par scripts/manifeste.mjs, d'après l'historique.
+   */
+  prerelease?: boolean;
   fichiers: Fichier[];
 }
 
@@ -144,7 +149,7 @@ export function historiqueDe(manifeste: Manifeste, id: string): NoteDeVersion[] 
   return (app?.versions ?? []).map((v) => ({
     version: v.version,
     date: v.date,
-    prerelease: v.version.includes('-'),
+    prerelease: estPreversion(v),
     notes: v.notes ?? '',
   }));
 }
@@ -182,11 +187,17 @@ export function notesDans(
   return { texte, langue: originale, nonTraduites: langue !== originale };
 }
 
-const estPreversion = (version: string) => version.includes('-');
+/**
+ * Préversion : un suffixe dans le numéro (`1.0.0-beta.1`), ou marquée comme telle par sa
+ * release (même règle que scripts/lib/mises-a-jour.mjs, `estPreversion`).
+ */
+function estPreversion(version: Pick<VersionPubliee, 'version' | 'prerelease'>): boolean {
+  return version.prerelease === true || version.version.includes('-');
+}
 
 /** Version à proposer : la plus récente version finale, sinon la plus récente préversion. */
 export function derniereVersion(versions: VersionPubliee[]): VersionPubliee | undefined {
-  return versions.find((v) => !estPreversion(v.version)) ?? versions[0];
+  return versions.find((v) => !estPreversion(v)) ?? versions[0];
 }
 
 /**

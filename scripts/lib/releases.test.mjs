@@ -208,6 +208,21 @@ describe('choisirReleases', () => {
     expect(choisies.map((r) => r.version)).toEqual(['1.0.0-rc.2', '0.9.0']);
   });
 
+  it('ne prend pas pour finale une release marquée « pre-release » sur GitHub', () => {
+    // `v1.3.0` a un numéro de version finale, mais GitHub la dit préversion.
+    const choisies = choisirReleases(
+      [release('v1.3.0', { prerelease: true }), release('v1.2.0'), release('v1.1.0')],
+      1,
+    );
+    expect(choisies.map((r) => r.version)).toEqual(['1.2.0']);
+    // Avec de la place, elle est gardée à côté de la dernière version finale.
+    const deux = choisirReleases(
+      [release('v1.3.0', { prerelease: true }), release('v1.2.0'), release('v1.1.0')],
+      2,
+    );
+    expect(deux.map((r) => r.version)).toEqual(['1.3.0', '1.2.0']);
+  });
+
   it('ne garde qu’une release par version (la première, la plus récente)', () => {
     const a = release('v0.2.0');
     const choisies = choisirReleases([a, release('loggy-v0.2.0')], 3);

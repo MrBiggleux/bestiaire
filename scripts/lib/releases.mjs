@@ -4,7 +4,7 @@
  * scripts/recuperer-releases.mjs et ses tests.
  */
 import { comparerVersions, decrireFichiers } from './fichiers.mjs';
-import { FICHIERS_FRAICHEUR } from './mises-a-jour.mjs';
+import { FICHIERS_FRAICHEUR, estPreversion } from './mises-a-jour.mjs';
 
 /**
  * Version d'un tag : `v0.3.0`, `0.3.0`, `loggy-v0.1.0` (release-please avec composant),
@@ -110,7 +110,10 @@ export function fraicheurDepuisReleases(releases) {
 /**
  * Releases à publier, de la plus récente à la plus ancienne : publiées (pas de brouillon),
  * avec une version dans le tag et au moins un installateur, une seule par version, `max` au
- * plus. La dernière version finale est toujours gardée, même derrière des préversions.
+ * plus. La dernière version finale est toujours gardée, même derrière des préversions. Une
+ * préversion : un suffixe dans le numéro (`1.0.0-beta.1`) ou la case « pre-release » de GitHub,
+ * même sur un tag de version finale (`v1.3.0`) — la règle du canal `stable` des mises à jour
+ * (`estPreversion`, scripts/lib/mises-a-jour.mjs).
  */
 export function choisirReleases(releases, max) {
   const parVersion = new Map();
@@ -124,7 +127,9 @@ export function choisirReleases(releases, max) {
   }
   const triees = [...parVersion.values()].sort((a, b) => comparerVersions(b.version, a.version));
   const retenues = triees.slice(0, Math.max(1, max));
-  const finale = triees.find((r) => !r.version.includes('-'));
+  const finale = triees.find(
+    (r) => !estPreversion({ version: r.version, prerelease: r.release.prerelease }),
+  );
   if (finale && !retenues.includes(finale)) retenues[retenues.length - 1] = finale;
   return retenues;
 }

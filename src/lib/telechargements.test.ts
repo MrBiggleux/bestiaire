@@ -93,6 +93,12 @@ describe('derniereVersion', () => {
     expect(derniereVersion([v('1.0.0-beta.1'), v('0.9.0'), v('0.8.0')])?.version).toBe('0.9.0');
   });
 
+  it('ne propose pas une release marquée préversion, même avec un numéro de version finale', () => {
+    const marquee = { ...v('1.3.0'), prerelease: true };
+    expect(derniereVersion([marquee, v('1.2.0')])?.version).toBe('1.2.0');
+    expect(derniereVersion([marquee])?.version).toBe('1.3.0');
+  });
+
   it('propose une préversion quand il n’y a qu’elle', () => {
     expect(derniereVersion([v('0.1.0-beta.2')])?.version).toBe('0.1.0-beta.2');
     expect(derniereVersion([])).toBeUndefined();

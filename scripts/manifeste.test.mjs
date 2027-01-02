@@ -47,4 +47,22 @@ describe('manifeste.mjs', () => {
       taille: 12,
     });
   });
+
+  it('reporte sur une version la case « pre-release » de sa release', async () => {
+    await deposer('gitsune/1.3.0/Gitsune_1.3.0_x64-setup.exe', 'préversion');
+    await deposer('gitsune/1.2.0/Gitsune_1.2.0_x64-setup.exe', 'finale');
+    await deposer(
+      'gitsune/historique.json',
+      JSON.stringify([
+        { version: '1.3.0', date: '2026-11-02', prerelease: true, notes: '' },
+        { version: '1.2.0', date: '2026-10-20', prerelease: false, notes: '' },
+      ]),
+    );
+
+    const { versions } = (await produire()).applications.gitsune;
+    expect(versions.map((v) => [v.version, v.prerelease])).toEqual([
+      ['1.3.0', true],
+      ['1.2.0', undefined],
+    ]);
+  });
 });
