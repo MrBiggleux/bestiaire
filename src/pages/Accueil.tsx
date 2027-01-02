@@ -5,6 +5,7 @@ import { IconeApp } from '../components/IconeApp';
 import { Lien } from '../components/Lien';
 import { LogoBestiaire } from '../components/LogoBestiaire';
 import type { Application } from '../data/applications';
+import { usePauseHorsEcran } from '../hooks/usePauseHorsEcran';
 import { useRevele } from '../hooks/useRevele';
 import { useCatalogue, useT, type CleMessage } from '../i18n';
 
@@ -136,6 +137,8 @@ function TransparenceIA() {
 export function Accueil() {
   const t = useT();
   const applications = useCatalogue();
+  // La ronde ne tourne que lorsqu'on la voit : en pause hors de l'écran et onglet caché.
+  const ronde = usePauseHorsEcran<HTMLElement>();
   const versApplications = () =>
     document.getElementById('applications')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
@@ -164,7 +167,7 @@ export function Accueil() {
             </Lien>
           </div>
         </div>
-        <nav className="heros-ronde" aria-label={t('accueil.ronde')}>
+        <nav ref={ronde} className="heros-ronde" aria-label={t('accueil.ronde')}>
           <div className="ronde-centre" aria-hidden>
             <LogoBestiaire taille={120} anime />
           </div>

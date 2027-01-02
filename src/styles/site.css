@@ -532,6 +532,13 @@ main {
 .heros-ronde:focus-within .ronde-icone img {
   animation-play-state: paused;
 }
+/* Hors de l'écran ou onglet caché (hooks/usePauseHorsEcran.ts) : tout s'arrête, la ronde, le
+   flottement des icônes et l'emblème. L'animation de `--tour` se calcule à chaque image sur le
+   fil principal, même quand personne ne la voit ; elle reprend où elle en était au retour. */
+.heros-ronde.en-pause,
+.heros-ronde.en-pause * {
+  animation-play-state: paused;
+}
 @keyframes ronde {
   to {
     --tour: 360deg;
