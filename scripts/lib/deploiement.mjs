@@ -48,16 +48,57 @@ export async function inventaire(dossier) {
   return fichiers;
 }
 
-/** Lit un fichier d'état ; `null` s'il est absent ou illisible (tout sera envoyé). */
-export function lireEtat(texte) {
+/**
+ * Chemin relatif sûr, de la forme que produit `listerFichiers` : segments séparés par `/`, sans
+ * chemin absolu (`/etc/…`, `C:…`), sans segment `..`, `.` ou vide, sans barre oblique inverse
+ * ni caractère de contrôle. Les noms du fichier d'état viennent du serveur : joints au dossier
+ * distant pour envoyer ou supprimer, ils ne doivent jamais pouvoir en sortir.
+ */
+export function estCheminSur(nom) {
+  if (typeof nom !== 'string' || nom === '') return false;
+  if (nom.startsWith('/') || /^[A-Za-z]:/.test(nom)) return false;
+  // eslint-disable-next-line no-control-regex -- les caractères de contrôle sont justement refusés
+  if (/[\\\u0000-\u001f\u007f]/.test(nom)) return false;
+  return nom.split('/').every((segment) => segment !== '' && segment !== '.' && segment !== '..');
+}
+
+/**
+ * Sépare un inventaire (`{ chemin: empreinte }`) en chemins sûrs (`surs`, même forme) et noms
+ * refusés (`refuses`, triés), que l'appelant signale.
+ */
+export function cheminsSurs(fichiers) {
+  const surs = {};
+  const refuses = [];
+  for (const [nom, empreinte] of Object.entries(fichiers ?? {})) {
+    if (estCheminSur(nom)) surs[nom] = empreinte;
+    else refuses.push(nom);
+  }
+  return { surs, refuses: refuses.sort() };
+}
+
+/**
+ * Lit un fichier d'état ; `null` s'il est absent ou illisible (tout sera envoyé). Une entrée
+ * dont le nom n'est pas un chemin sûr (`estCheminSur`) ou dont l'empreinte n'est pas un texte
+ * est ignorée, et passée à `signaler` : un état modifié sur le serveur ne fait ni envoyer ni
+ * supprimer hors du dossier du site.
+ */
+export function lireEtat(texte, signaler = () => {}) {
+  let etat;
   try {
-    const etat = JSON.parse(texte);
-    return etat?.version === 1 && etat.fichiers && typeof etat.fichiers === 'object'
-      ? etat.fichiers
-      : null;
+    etat = JSON.parse(texte);
   } catch {
     return null;
   }
+  const fichiers = etat?.version === 1 ? etat.fichiers : null;
+  if (!fichiers || typeof fichiers !== 'object' || Array.isArray(fichiers)) return null;
+  const valides = Object.fromEntries(
+    Object.entries(fichiers).filter(([, empreinte]) => typeof empreinte === 'string'),
+  );
+  const { surs, refuses } = cheminsSurs(valides);
+  for (const nom of Object.keys(fichiers)) {
+    if (!(nom in valides) || refuses.includes(nom)) signaler(nom);
+  }
+  return surs;
 }
 
 export function ecrireEtat(fichiers, date = new Date()) {
@@ -76,13 +117,15 @@ export const estAGarder = (nom) => estInstallateur(nom) || estFichierMiseAJour(n
 /**
  * Ce qu'il faut envoyer et supprimer pour passer de `distant` (état du dernier déploiement,
  * `null` : inconnu) à `local`. Sans `elaguer`, les installateurs et fichiers de mise à jour
- * absents de `local` sont gardés sur le serveur (`gardes`) au lieu d'être supprimés.
+ * absents de `local` sont gardés sur le serveur (`gardes`) au lieu d'être supprimés. Un nom de
+ * `distant` qui n'est pas un chemin sûr (`estCheminSur`) n'est jamais supprimé ni gardé.
  *
  * Ordre des envois : les pages HTML en dernier, pour qu'elles ne désignent jamais un script ou
  * une feuille de style pas encore arrivés ; les suppressions viennent après tous les envois.
  */
 export function planifier(local, distant, { elaguer = false } = {}) {
-  const precedent = distant ?? {};
+  // Par précaution : `lireEtat` a déjà écarté les noms douteux de l'état du serveur.
+  const precedent = cheminsSurs(distant).surs;
   const envois = Object.keys(local)
     .filter((nom) => precedent[nom] !== local[nom])
     .sort(

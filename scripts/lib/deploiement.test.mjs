@@ -3,9 +3,11 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import {
+  cheminsSurs,
   dossiersVides,
   ecrireEtat,
   estAGarder,
+  estCheminSur,
   estInstallateur,
   etatApres,
   inventaire,
@@ -141,5 +143,74 @@ describe('inventaire', () => {
       'assets/a.js': 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad',
       'index.html': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
     });
+  });
+});
+
+describe('chemins du fichier d’état', () => {
+  const douteux = [
+    '/etc/passwd',
+    '../autre-site/index.html',
+    'assets/../../.htaccess',
+    'telechargements/..',
+    'C:/Windows/system.ini',
+    'assets\\index.js',
+    '..\\..\\secret',
+    'assets/index\n.js',
+    'assets/\u0000index.js',
+    'assets/index\u007f.js',
+    'assets//index.js',
+    './index.html',
+    'assets/./index.js',
+    'assets/',
+    '',
+  ];
+
+  it('accepte les chemins que produit l’inventaire', () => {
+    for (const nom of [
+      'index.html',
+      'assets/index-abc.js',
+      '.deploiement-bestiaire.json',
+      'telechargements/gitsune/0.3.0/Gitsune_0.3.0_x64-setup.exe',
+      'telechargements/kagiryu/updates/stable.json',
+      'captures/écran d’accueil.webp',
+      'a..b/c...d',
+    ])
+      expect(estCheminSur(nom), nom).toBe(true);
+  });
+
+  it('refuse un chemin absolu, un segment « .. », une barre inverse, un caractère de contrôle', () => {
+    for (const nom of douteux) expect(estCheminSur(nom), JSON.stringify(nom)).toBe(false);
+    expect(estCheminSur(undefined)).toBe(false);
+    expect(estCheminSur(42)).toBe(false);
+  });
+
+  it('sépare un inventaire en chemins sûrs et noms refusés', () => {
+    expect(cheminsSurs({ 'index.html': 'a', '../x': 'b', '/y': 'c' })).toEqual({
+      surs: { 'index.html': 'a' },
+      refuses: ['../x', '/y'],
+    });
+    expect(cheminsSurs(null)).toEqual({ surs: {}, refuses: [] });
+  });
+
+  it('ignore et signale les entrées douteuses d’un état lu sur le serveur', () => {
+    const fichiers = { 'index.html': 'a', 'assets/index-1.js': 'b', 'objet.js': { sha: 'x' } };
+    for (const nom of douteux) fichiers[nom] = 'x';
+    const signales = [];
+    const etat = lireEtat(JSON.stringify({ version: 1, fichiers }), (nom) => signales.push(nom));
+    expect(etat).toEqual({ 'index.html': 'a', 'assets/index-1.js': 'b' });
+    expect(signales.sort()).toEqual([...douteux, 'objet.js'].sort());
+  });
+
+  it('ne supprime ni ne garde jamais un chemin douteux', () => {
+    const distant = {
+      'index.html': 'a',
+      'ancien.js': 'b',
+      '../autre-site/index.html': 'x',
+      '/etc/passwd': 'x',
+      'telechargements/gitsune/../../../0.1.0/Gitsune_0.1.0_x64-setup.exe': 'x',
+    };
+    const plan = planifier({ 'index.html': 'a' }, distant);
+    expect(plan).toEqual({ envois: [], suppressions: ['ancien.js'], gardes: [] });
+    expect(dossiersVides(plan.suppressions, { 'index.html': 'a' })).toEqual([]);
   });
 });
