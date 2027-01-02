@@ -37,7 +37,7 @@ Transitions API: an application's icon glides from its card to the header of its
 
 ## Development
 
-Prerequisite: Node.js 22.
+Prerequisite: Node.js 22 or later.
 
 ```sh
 npm install
