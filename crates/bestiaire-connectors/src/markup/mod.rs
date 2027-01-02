@@ -316,16 +316,13 @@ fn tidy_inner(inlines: Vec<Inline>) -> Vec<Inline> {
 
 /// Retire les blancs du début d'une mise en forme (après un blanc ou en début de ligne).
 fn trim_start_inline(inline: &mut Inline) {
-    if let Inline::Strong(children)
-    | Inline::Emph(children)
-    | Inline::Strike(children)
-    | Inline::Link { children, .. } = inline
+    if let Inline::Strong(children) | Inline::Emph(children) | Inline::Strike(children) | Inline::Link { children, .. } =
+        inline
+        && let Some(first) = children.first_mut()
     {
-        if let Some(first) = children.first_mut() {
-            match first {
-                Inline::Text(text) => *text = text.trim_start().to_owned(),
-                other => trim_start_inline(other),
-            }
+        match first {
+            Inline::Text(text) => *text = text.trim_start().to_owned(),
+            other => trim_start_inline(other),
         }
     }
 }

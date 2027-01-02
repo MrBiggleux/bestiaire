@@ -367,11 +367,12 @@ pub(crate) fn decode_json_line(line: &str, line_no: u32) -> Option<Decoded> {
         }
     }
     // Docker json-file : la ligne écrite par l'application est dans `log`.
-    if object.contains_key("log") && object.contains_key("stream") {
-        if let Some(index) = props.iter().position(|(k, _)| k == "log") {
-            let content = props.remove(index).1;
-            props = with_content(content.trim_end_matches(['\n', '\r']), props);
-        }
+    if object.contains_key("log")
+        && object.contains_key("stream")
+        && let Some(index) = props.iter().position(|(k, _)| k == "log")
+    {
+        let content = props.remove(index).1;
+        props = with_content(content.trim_end_matches(['\n', '\r']), props);
     }
     Some(decode_props(props, line_no))
 }
@@ -410,10 +411,10 @@ fn journald_props(fields: impl IntoIterator<Item = (String, String)>) -> Vec<(St
             _ => props.push((key, value)),
         }
     }
-    if !head.iter().any(|(k, _)| k == "logger") {
-        if let Some((_, comm)) = props.iter().find(|(k, _)| k == "_COMM") {
-            head.push(("logger".to_owned(), comm.clone()));
-        }
+    if !head.iter().any(|(k, _)| k == "logger")
+        && let Some((_, comm)) = props.iter().find(|(k, _)| k == "_COMM")
+    {
+        head.push(("logger".to_owned(), comm.clone()));
     }
     head.extend(props);
     head
@@ -1355,11 +1356,12 @@ fn parse_bsd(line: &str, mut i: usize, pri: u8) -> SyslogHeader {
         fields[0] = (i as u32, (i + len) as u32);
         i += len + 1;
         // Hôte, sauf si le mot suivant est déjà le tag (`su:`).
-        if let Some(space) = b[i..].iter().position(|&c| c == b' ') {
-            if space > 0 && b[i + space - 1] != b':' {
-                fields[1] = (i as u32, (i + space) as u32);
-                i += space + 1;
-            }
+        if let Some(space) = b[i..].iter().position(|&c| c == b' ')
+            && space > 0
+            && b[i + space - 1] != b':'
+        {
+            fields[1] = (i as u32, (i + space) as u32);
+            i += space + 1;
         }
     }
     // Tag : `app[pid]: ` ou `app: ` (commence par une lettre, sans espace, 48 caractères

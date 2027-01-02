@@ -560,7 +560,7 @@ impl Cli {
             ticks += 1;
             if signed_in.is_none()
                 && (output.contains("Signed in successfully")
-                    || (ticks % 7 == 0 && config_auth().is_some_and(|now| Some(now) != before)))
+                    || (ticks.is_multiple_of(7) && config_auth().is_some_and(|now| Some(now) != before)))
             {
                 signed_in = Some(Instant::now());
             }

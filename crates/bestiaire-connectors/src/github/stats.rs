@@ -182,10 +182,10 @@ impl GitHubApi {
         login: Option<&str>,
         weeks: Option<u32>,
     ) -> Result<ContributorStats> {
-        if let Some(login) = login {
-            if !safe_name(login) {
-                return Err(Error::invalid_input("login").detail(login));
-            }
+        if let Some(login) = login
+            && !safe_name(login)
+        {
+            return Err(Error::invalid_input("login").detail(login));
         }
         let weeks_count = weeks.unwrap_or(STATS_WEEKS).clamp(1, MAX_STATS_WEEKS);
         let from = now() - i64::from(weeks_count) * WEEK;

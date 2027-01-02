@@ -218,10 +218,10 @@ impl JiraConnector {
                 )
                 .await?;
             for filter in others["values"].as_array().into_iter().flatten() {
-                if let Some(filter) = filter_of(filter, false) {
-                    if !filters.iter().any(|f| f.id == filter.id) {
-                        filters.push(filter);
-                    }
+                if let Some(filter) = filter_of(filter, false)
+                    && !filters.iter().any(|f| f.id == filter.id)
+                {
+                    filters.push(filter);
                 }
             }
         }

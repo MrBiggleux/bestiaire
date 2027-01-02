@@ -63,7 +63,7 @@ whole repository, packages included (same rules).
 
 ## Rust crates
 
-2024 edition, `rust-version` 1.85 (like Gitsune), common version (`[workspace.package]`). No
+2024 edition, `rust-version` 1.96 (what the dependencies require), common version (`[workspace.package]`). No
 Tauri, no translated text: errors carry a code that each application's interface translates.
 
 - **`bestiaire-secrets`** (from Inkoi `d5ddf2a`): `SecretStore`, `KeyringStore` (the system

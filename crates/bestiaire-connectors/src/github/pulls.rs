@@ -314,14 +314,14 @@ pub fn parse_pull_request(n: &Value) -> PullRequest {
         .collect();
     for r in nodes(&n["reviewRequests"]) {
         let who = &r["requestedReviewer"];
-        if let Some(name) = text(&who["login"]).or_else(|| text(&who["name"])) {
-            if !reviewers.iter().any(|x| x.name == name) {
-                reviewers.push(Reviewer {
-                    name,
-                    avatar_url: text(&who["avatarUrl"]),
-                    state: ReviewState::ReviewRequired,
-                });
-            }
+        if let Some(name) = text(&who["login"]).or_else(|| text(&who["name"]))
+            && !reviewers.iter().any(|x| x.name == name)
+        {
+            reviewers.push(Reviewer {
+                name,
+                avatar_url: text(&who["avatarUrl"]),
+                state: ReviewState::ReviewRequired,
+            });
         }
     }
     let review = match n["reviewDecision"].as_str() {

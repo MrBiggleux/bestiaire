@@ -338,10 +338,10 @@ pub fn search_query(repo: &RepoRef, q: &IssueQuery) -> String {
     {
         parts.push(format!("assignee:{login}"));
     }
-    if let Some(milestone) = q.milestone.as_deref().map(|m| m.replace('"', "")) {
-        if !milestone.trim().is_empty() {
-            parts.push(format!("milestone:\"{}\"", milestone.trim()));
-        }
+    if let Some(milestone) = q.milestone.as_deref().map(|m| m.replace('"', ""))
+        && !milestone.trim().is_empty()
+    {
+        parts.push(format!("milestone:\"{}\"", milestone.trim()));
     }
     let search = q.search.trim();
     if !search.is_empty() {
